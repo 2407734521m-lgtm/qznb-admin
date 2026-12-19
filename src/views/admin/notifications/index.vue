@@ -24,8 +24,23 @@
             </ElButton>
           </div>
         </div>
-        <ElCheckbox v-model="allRecipients">发送给全部已加入成员（最多 1000 人）</ElCheckbox>
-        <template v-if="!allRecipients">
+        <!-- wo55-430 收件人模式：全部成员 / 手动勾选 / 选分群，三者互斥，切模式时清空另两种的选择 -->
+        <div>
+          <div class="field-label">收件人模式</div>
+          <div class="chip-row" role="group" aria-label="收件人模式">
+            <ElButton size="small" round :type="recipientMode === 'all' ? 'primary' : 'default'" @click="setRecipientMode('all')">
+              全部成员
+            </ElButton>
+            <ElButton size="small" round :type="recipientMode === 'manual' ? 'primary' : 'default'" @click="setRecipientMode('manual')">
+              手动勾选
+            </ElButton>
+            <ElButton size="small" round :type="recipientMode === 'segment' ? 'primary' : 'default'" @click="setRecipientMode('segment')">
+              选分群
+            </ElButton>
+            <span class="text-xs text-g-500">{{ recipientModeHint }}</span>
+          </div>
+        </div>
+        <template v-if="recipientMode === 'manual'">
           <ElInput v-model="recipientQuery" placeholder="搜索昵称、用户名…" clearable />
           <div class="chip-row">
             <ElButton size="small" @click="selectAllRecipients">全选</ElButton>
@@ -65,6 +80,38 @@
             <p v-if="!filteredPeople.length" class="empty-text">没有匹配成员。</p>
           </div>
         </template>
+        <!-- wo55-430 选分群：只列已启用的分群，选中后实时算人数 -->
+        <template v-if="recipientMode === 'segment'">
+          <div>
+            <div class="field-label">选择分群</div>
+            <ElSelect
+              v-model="selectedSegmentId"
+              placeholder="选择分群"
+              clearable
+              style="width: 100%"
+              :loading="segmentsLoading"
+              @change="onSegmentChange"
+            >
+              <ElOption v-if="!segments.length" label="暂无可用分群" value="" disabled />
+              <ElOption
+                v-for="seg in segments"
+                :key="seg.id"
+                :label="`${seg.name}（${seg.member_count} 人）`"
+                :value="seg.id"
+              />
+            </ElSelect>
+            <p class="mt-1">
+              <RouterLink to="/admin/members/segments" class="segment-create-link">去成员分群页新建</RouterLink>
+            </p>
+            <p v-if="segmentsLoadFailed" class="text-xs text-g-500 mt-1">分群列表加载失败，请刷新页面重试。</p>
+          </div>
+          <p v-if="segmentMatchLoading" class="text-xs text-g-500">正在计算分群人数…</p>
+          <p v-else-if="segmentMatch" class="text-xs text-g-500">
+            该分群当前命中 {{ segmentMatch.count }} 人<template v-if="segmentMatch.members.length"
+              >（前 {{ segmentMatch.members.length }} 名：{{ segmentMatchMembersText }}）</template
+            >
+          </p>
+        </template>
         <div>
           <div class="field-label">通知标题 · 最多 120 字 <span class="text-g-500">{{ noticeTitle.length }}/120</span></div>
           <ElInput v-model="noticeTitle" :maxlength="120" placeholder="通知标题（最多 120 字）" />
@@ -102,8 +149,16 @@
       <div class="text-sm font-bold">上次发送失败，可重试发送</div>
       <p class="text-xs text-g-500 mt-2">
         {{ new Date(failedSend.at).toLocaleString() }} 发送失败：标题「{{ failedSend.title }}」，收件人{{
-          failedSend.allRecipients ? '全部已加入成员' : `${failedSend.recipientIds.length} 位指定成员`
-        }}。点「重试发送」按原内容与原收件人重发一次。
+          failedSend.mode === 'all'
+            ? '全部已加入成员'
+            : failedSend.mode === 'segment'
+              ? `分群「${failedSend.segmentName || ''}」（重试时重新计算人数）`
+              : `${failedSend.recipientIds.length} 位指定成员`
+        }}。{{
+          failedSend.mode === 'segment'
+            ? '点「重试发送」按原内容重发一次，收件人按分群实时重新计算。'
+            : '点「重试发送」按原内容与原收件人重发一次。'
+        }}
       </p>
       <div class="chip-row">
         <ElButton size="small" type="primary" :loading="sending" @click="retryFailedSend">
@@ -491,9 +546,34 @@
     title: string
     body: string
     link: string
-    allRecipients: boolean
+    mode: 'all' | 'manual' | 'segment'
     recipientIds: string[]
+    // wo55-430/433 分群模式失败只记 segment_id，不存静态名单；重试时重新算人数。
+    segmentId: string | null
+    segmentName: string | null
     at: string
+  }
+  // wo55-430 分群行：与 admin_list_member_segments 返回一致（本文件内自用，不新建共享文件）。
+  interface MemberSegment {
+    id: string
+    name: string
+    rules: Record<string, unknown>
+    is_preset: boolean
+    is_enabled: boolean
+    created_by: string | null
+    created_at: string
+    updated_at: string
+    member_count: number
+  }
+  interface SegmentMember {
+    id: string
+    username: string | null
+    display_name: string | null
+  }
+  // wo55-430 match_member_segment_by_id 返回：{count, members:[{id, username, display_name}]}（前 5 名）。
+  interface SegmentMatch {
+    count: number
+    members: SegmentMember[]
   }
 
   const typeLabels: Record<string, string> = {
@@ -552,8 +632,16 @@
   const loaded = ref(false)
   const people = ref<ProfileLite[]>([])
   const composeOpen = ref(false)
-  const allRecipients = ref(true)
+  // wo55-430 收件人模式：全部成员 / 手动勾选 / 选分群，三者互斥。
+  const recipientMode = ref<'all' | 'manual' | 'segment'>('all')
   const selectedRecipients = ref<string[]>([])
+  // wo55-430 分群下拉与实时命中人数（本文件内自己调 list/match RPC，不新建共享文件）。
+  const segments = ref<MemberSegment[]>([])
+  const segmentsLoading = ref(false)
+  const segmentsLoadFailed = ref(false)
+  const selectedSegmentId = ref('')
+  const segmentMatch = ref<SegmentMatch | null>(null)
+  const segmentMatchLoading = ref(false)
   const recipientQuery = ref('')
   const noticeTitle = ref('')
   const noticeBody = ref('')
@@ -651,7 +739,7 @@
           const ids = parsed.filter((id): id is string => typeof id === 'string' && joinedIds.has(id)).slice(0, 100)
           if (ids.length) {
             selectedRecipients.value = ids
-            allRecipients.value = false
+            recipientMode.value = 'manual'
             composeOpen.value = true
             ElMessage.info(`已从成员管理带入 ${ids.length} 位收件人，请填写标题与正文后发送。`)
           }
@@ -674,7 +762,112 @@
 
   onMounted(() => {
     void load()
+    void loadSegments()
   })
+
+  const recipientModeHint = computed(() =>
+    recipientMode.value === 'all'
+      ? '当前模式：全部成员（最多 1000 人）'
+      : recipientMode.value === 'manual'
+        ? '当前模式：手动勾选（最多 100 人）'
+        : '当前模式：选分群（按分群实时计算收件人）'
+  )
+
+  const selectedSegmentName = computed(() => segments.value.find((s) => s.id === selectedSegmentId.value)?.name ?? '')
+
+  const segmentMatchMembersText = computed(() =>
+    (segmentMatch.value?.members ?? []).map((m) => m.display_name || m.username || m.id.slice(0, 8)).join('、')
+  )
+
+  /** wo55-430 切收件模式时清空另两种的选择。 */
+  function setRecipientMode(mode: 'all' | 'manual' | 'segment'): void {
+    recipientMode.value = mode
+    if (mode === 'all') {
+      selectedRecipients.value = []
+      selectedSegmentId.value = ''
+      segmentMatch.value = null
+    } else if (mode === 'manual') {
+      selectedSegmentId.value = ''
+      segmentMatch.value = null
+    } else {
+      selectedRecipients.value = []
+    }
+  }
+
+  /** wo55-430 分群 RPC 未就绪（函数不存在）时给明确提示，不静默失败；其余错误展示后端原文。 */
+  function segmentRpcErr(e: unknown): string {
+    const code = (e as { code?: unknown } | null)?.code
+    const msg = errMsg(e)
+    if (code === 'PGRST202' || msg.includes('Could not find the function')) return '分群功能后端未就绪：' + msg
+    return msg
+  }
+
+  /** wo55-430 分群下拉：只列 is_enabled=true 的分群（超管与普通管理员都能调）。 */
+  async function loadSegments(): Promise<void> {
+    segmentsLoading.value = true
+    segmentsLoadFailed.value = false
+    const { data, error } = await supabase.rpc('admin_list_member_segments')
+    segmentsLoading.value = false
+    if (error) {
+      segmentsLoadFailed.value = true
+      ElMessage.error('分群列表加载失败：' + segmentRpcErr(error))
+      return
+    }
+    // 契约返回数组行；另兼容 {rows:[...]} 包一层写法（字段以契约的 is_enabled/member_count 为准）。
+    const raw = Array.isArray(data) ? data : ((data as { rows?: unknown } | null)?.rows ?? [])
+    if (!Array.isArray(raw)) {
+      segmentsLoadFailed.value = true
+      ElMessage.error('分群列表加载失败：返回格式异常。')
+      return
+    }
+    segments.value = (raw as Array<Record<string, unknown>>)
+      .map((r) => ({
+        id: typeof r.id === 'string' ? r.id : '',
+        name: typeof r.name === 'string' ? r.name : '',
+        rules: (r.rules as Record<string, unknown>) || {},
+        is_preset: r.is_preset === true,
+        is_enabled: (r.is_enabled as boolean | undefined) ?? (r.enabled as boolean | undefined) ?? false,
+        created_by: typeof r.created_by === 'string' ? r.created_by : null,
+        created_at: typeof r.created_at === 'string' ? r.created_at : '',
+        updated_at: typeof r.updated_at === 'string' ? r.updated_at : '',
+        member_count:
+          typeof r.member_count === 'number' ? r.member_count : typeof r.match_count === 'number' ? r.match_count : 0
+      }))
+      .filter((s) => s.id && s.is_enabled)
+  }
+
+  /** wo55-430/433 调 match_member_segment_by_id 实时算人数与前 5 名（不存静态名单）；失败返回 null。 */
+  async function matchSegmentById(segmentId: string): Promise<SegmentMatch | null> {
+    const { data, error } = await supabase.rpc('match_member_segment_by_id', { p_segment_id: segmentId })
+    if (error) {
+      ElMessage.error('分群人数计算失败：' + segmentRpcErr(error))
+      return null
+    }
+    const payload = data as { count?: unknown; members?: unknown } | null
+    if (!payload || typeof payload.count !== 'number' || !Array.isArray(payload.members)) {
+      ElMessage.error('分群人数计算失败：返回格式异常。')
+      return null
+    }
+    return {
+      count: payload.count,
+      members: (payload.members as Array<Record<string, unknown>>).slice(0, 5).map((m) => ({
+        id: typeof m.id === 'string' ? m.id : '',
+        username: typeof m.username === 'string' ? m.username : null,
+        display_name: typeof m.display_name === 'string' ? m.display_name : null
+      }))
+    }
+  }
+
+  /** wo55-430 选分群后实时算人数。 */
+  async function onSegmentChange(): Promise<void> {
+    if (!selectedSegmentId.value) {
+      segmentMatch.value = null
+      return
+    }
+    segmentMatchLoading.value = true
+    segmentMatch.value = await matchSegmentById(selectedSegmentId.value)
+    segmentMatchLoading.value = false
+  }
 
   watch(
     [filter, typeFilter, dateFilter, sortOrder, query, pageSize, adminOnly, unreadOnly, recipientFilter, senderFilter, customRangeOpen, customFrom, customTo, bodyQuery, titleQuery, onlyWithLink, unreadTypeFilter, pinnedOnly, archivedOnly],
@@ -779,13 +972,60 @@
     if (!noticeBody.value.trim() || noticeBody.value.trim().length > 2000) return ElMessage.warning('通知正文需填写，且不超过 2000 字。')
     const link = noticeLink.value.trim() || '/me/notifications'
     if (!link.startsWith('/') || link.startsWith('//') || link.length > 300) return ElMessage.warning('跳转地址必须是站内相对路径。')
+    // wo55-430/433 分群模式：发送前再调一次 match 刷新人数（433），再调分群发送 RPC；0 人不许发送。
+    if (recipientMode.value === 'segment') {
+      const seg = segments.value.find((s) => s.id === selectedSegmentId.value)
+      if (!seg) return ElMessage.warning('请先选择一个分群。')
+      const match = await matchSegmentById(seg.id)
+      if (!match) return
+      if (match.count === 0) return ElMessage.warning('该分群当前没有成员，无法发送。')
+      if (
+        !(await confirmSend(`确认发送站内通知：本次将发给 ${match.count} 人（分群「${seg.name}」）。发送后无法撤回。`, '确认发送'))
+      )
+        return
+      sending.value = true
+      const { data: sent, error } = await supabase.rpc('admin_send_notification_to_segment', {
+        p_segment_id: seg.id,
+        p_title: noticeTitle.value.trim(),
+        p_body: noticeBody.value.trim(),
+        p_link: link
+      })
+      sending.value = false
+      if (error) {
+        // 分群模式失败只记 segment_id，重试时重新算人数。
+        failedSend.value = {
+          title: noticeTitle.value.trim(),
+          body: noticeBody.value.trim(),
+          link,
+          mode: 'segment',
+          recipientIds: [],
+          segmentId: seg.id,
+          segmentName: seg.name,
+          at: new Date().toISOString()
+        }
+        ElMessage.error('发送站内通知失败：' + segmentRpcErr(error))
+        return
+      }
+      failedSend.value = null
+      ElMessage.success('站内通知已创建，成功写入 ' + sent + ' 位成员的通知列表。手机推送或邮件送达不在本功能范围内。')
+      noticeTitle.value = ''
+      noticeBody.value = ''
+      noticeLink.value = '/me/notifications'
+      selectedRecipients.value = []
+      selectedSegmentId.value = ''
+      segmentMatch.value = null
+      composeOpen.value = false
+      await load()
+      return
+    }
     if (!people.value.length) return ElMessage.warning('成员名单尚未成功加载，或目前没有已加入成员，暂不能发送。')
-    if (!allRecipients.value && !selectedRecipients.value.length) return ElMessage.warning('请先选择收件成员。')
-    const recipientCount = allRecipients.value ? people.value.length : selectedRecipients.value.length
-    if (allRecipients.value && recipientCount > 1000) return ElMessage.warning('全体发送人数超过 1000，请改为分批指定成员。')
+    if (recipientMode.value === 'manual' && !selectedRecipients.value.length) return ElMessage.warning('请先选择收件成员。')
+    const isAll = recipientMode.value === 'all'
+    const recipientCount = isAll ? people.value.length : selectedRecipients.value.length
+    if (isAll && recipientCount > 1000) return ElMessage.warning('全体发送人数超过 1000，请改为分批指定成员。')
     if (
       !(await confirmSend(
-        '确认向' + (allRecipients.value ? '全部已加入成员' : '选中的 ' + recipientCount + ' 位成员') + '发送站内通知？发送后无法撤回。',
+        '确认向' + (isAll ? '全部已加入成员' : '选中的 ' + recipientCount + ' 位成员') + '发送站内通知？发送后无法撤回。',
         '确认发送'
       ))
     )
@@ -795,7 +1035,7 @@
       p_title: noticeTitle.value.trim(),
       p_body: noticeBody.value.trim(),
       p_link: link,
-      p_recipient_ids: allRecipients.value ? undefined : selectedRecipients.value
+      p_recipient_ids: isAll ? undefined : selectedRecipients.value
     })
     sending.value = false
     if (error) {
@@ -804,8 +1044,10 @@
         title: noticeTitle.value.trim(),
         body: noticeBody.value.trim(),
         link,
-        allRecipients: allRecipients.value,
+        mode: recipientMode.value,
         recipientIds: [...selectedRecipients.value],
+        segmentId: null,
+        segmentName: null,
         at: new Date().toISOString()
       }
       ElMessage.error('发送站内通知失败：' + errMsg(error))
@@ -817,26 +1059,58 @@
     noticeBody.value = ''
     noticeLink.value = '/me/notifications'
     selectedRecipients.value = []
+    selectedSegmentId.value = ''
+    segmentMatch.value = null
     composeOpen.value = false
     await load()
   }
 
   async function retryFailedSend() {
     if (!failedSend.value) return
+    const failed = failedSend.value
+    // wo55-430/433 分群模式重试：按 segment_id 重新算人数，不用存下的静态名单。
+    if (failed.mode === 'segment' && failed.segmentId) {
+      const seg = segments.value.find((s) => s.id === failed.segmentId)
+      if (!seg) return ElMessage.warning('该分群已不存在或分群列表未加载，无法重试发送。')
+      const match = await matchSegmentById(seg.id)
+      if (!match) return
+      if (match.count === 0) return ElMessage.warning('该分群当前没有成员，无法重试发送。')
+      if (
+        !(await confirmSend(`确认重试发送站内通知：本次将发给 ${match.count} 人（分群「${seg.name}」）。发送后无法撤回。`, '重试发送'))
+      )
+        return
+      sending.value = true
+      const { data: sent, error } = await supabase.rpc('admin_send_notification_to_segment', {
+        p_segment_id: seg.id,
+        p_title: failed.title,
+        p_body: failed.body,
+        p_link: failed.link
+      })
+      sending.value = false
+      if (error) {
+        failedSend.value = { ...failed, at: new Date().toISOString() }
+        ElMessage.error('重试发送失败：' + segmentRpcErr(error))
+        return
+      }
+      failedSend.value = null
+      ElMessage.success('重试发送成功，成功写入 ' + sent + ' 位成员的通知列表。')
+      await load()
+      return
+    }
     if (
       !(await confirmSend('确认按上次失败的内容重新发送站内通知？收件人与上次相同，发送后无法撤回。', '重试发送'))
     )
       return
     sending.value = true
     const { data: sent, error } = await supabase.rpc('admin_send_notification_campaign', {
-      p_title: failedSend.value.title,
-      p_body: failedSend.value.body,
-      p_link: failedSend.value.link,
-      p_recipient_ids: failedSend.value.allRecipients ? undefined : failedSend.value.recipientIds
+      p_title: failed.title,
+      p_body: failed.body,
+      p_link: failed.link,
+      p_recipient_ids: failed.mode === 'all' ? undefined : failed.recipientIds
     })
     sending.value = false
     if (error) {
-      failedSend.value = { ...failedSend.value, at: new Date().toISOString() }
+      failedSend.value = { ...failed, at: new Date().toISOString() }
       ElMessage.error('重试发送失败：' + errMsg(error))
       return
     }
@@ -1515,5 +1789,13 @@
     justify-content: center;
     flex-wrap: wrap;
     margin-top: 16px;
+  }
+
+  /* wo55-430 去成员分群页新建：真链接，指向 /admin/members/segments。 */
+  .segment-create-link {
+    font-size: 12px;
+    color: var(--el-color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 </style>

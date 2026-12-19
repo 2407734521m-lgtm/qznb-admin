@@ -33,3 +33,13 @@
 - **抄的内容**：新设备登录提醒的模型——登录后做设备指纹比对、新设备发邮件提醒、给管理员写异常提醒、一键下线全部会话。只借了这个模型与关键设计，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 PhoenixKit 的代码**。
 - **实际做法（与原计划的出入）**：设备比对与提醒触发在 Edge Function `report-login-device` 里做（它能从请求头读到真实 IP 算网段，PostgREST 调的 RPC 拿不到客户端 IP）；一键下线不调 Supabase Admin API，由 SECURITY DEFINER 的 RPC 直接删 `auth.sessions`；迁移与 Edge Function 在主站 qznb 仓（迁移历史只留一份），新后台本仓只做前端与本文档。详见 `docs/login-anomaly-alerts.md`。
 - **明确声明本站自有代码**：`known_devices` / `login_device_events` / `login_revoke_tokens` 三张表、5 个 RPC（异常列表、成员设备、一键下线、处理事件、token 兑换）、Edge Function `report-login-device`、主站登录钩子与 `/revoke-sessions` 落地页、新后台安全防护页签异常列表与成员详情常用设备区，均为本站自有代码；`email-dispatch` 白名单加 `login-alert` 一行与 `email_delivery_logs` 约束补齐（顺带修了 `admin-account` 与 `maintenance-subscribe` 两路邮件一直在日志落库那步 503 失败的缺口）亦属本站自有改动。
+
+---
+
+## PostHog — 成员分群 + 分群消息（工单 #55 新后台大功能第 3 批，wo55-425~434）
+
+- **来源**：PostHog/posthog，https://github.com/posthog/posthog
+- **有没有许可证**：有，**MIT（核心，`ee/` 目录商业许可）**。
+- **抄的内容**：PostHog Cohorts（分群）的概念与规则组合方式——按字段 + 运算符 + 值的条件行、AND / OR 组合、规则实时算人、不存静态名单。只借了这个概念与规则组合方式，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 PostHog 的代码，不碰 `ee/` 目录**。
+- **实际做法（与原计划的出入）**：分群表、8 个 RPC（匹配、按 id 匹配、列表、新建、更新、删除、分群发通知、分群邮件收件人解析）与三条预置种子、发送记录表在主站 qznb 仓（迁移 `supabase/migrations/20261220000000_member_segments.sql`，已应用生产库并验证通过；迁移历史只留一份），新后台本仓只做前端（成员分群页签：分群列表、规则编辑器、实时预览、预置分群区；发通知 / 发邮件选分群见 notifications / bulkEmail 页签）与本文档。详见 `docs/member-segments.md`。
+- **明确声明本站自有代码**：`member_segments` 表、`segment_send_logs` 表、8 个分群 RPC（`match_member_segment`、`match_member_segment_by_id`、`admin_list_member_segments`、`admin_create_member_segment`、`admin_update_member_segment`、`admin_delete_member_segment`、`admin_send_notification_to_segment`、`admin_resolve_segment_email_recipients`）、三条预置分群种子、新后台「成员分群」页签与发通知 / 发邮件选分群的前端代码，均为本站自有代码。

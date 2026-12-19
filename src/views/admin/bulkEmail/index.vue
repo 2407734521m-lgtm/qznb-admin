@@ -9,7 +9,9 @@
             搜索并勾选收件账号，再填写邮件标题和正文。系统会逐个发送，不会把其他收件人的邮箱地址暴露给彼此。每次最多 100 个账号。
           </p>
         </div>
-        <span class="text-xs text-g-500">已选择 {{ selected.length }} 个账号</span>
+        <span class="text-xs text-g-500">{{
+          emailMode === 'segment' ? (segmentMatch ? `分群 ${selected.length} 人可发送` : '未选分群') : `已选择 ${selected.length} 个账号`
+        }}</span>
       </div>
 
       <div class="compose-form">
@@ -30,10 +32,59 @@
           </div>
         </div>
 
+        <!-- wo55-431 收件方式：手动勾选 / 选分群，二者互斥 -->
         <div>
-          <div class="field-label">搜索收件账号</div>
-          <ElInput v-model="query" placeholder="搜索昵称、姓名或用户名…" clearable />
+          <div class="field-label">选择收件方式</div>
+          <div class="chip-row" role="group" aria-label="收件方式">
+            <ElButton size="small" round :type="emailMode === 'manual' ? 'primary' : 'default'" @click="setEmailMode('manual')">
+              手动勾选
+            </ElButton>
+            <ElButton size="small" round :type="emailMode === 'segment' ? 'primary' : 'default'" @click="setEmailMode('segment')">
+              选分群
+            </ElButton>
+            <span class="text-xs text-g-500">{{ emailMode === 'manual' ? '当前方式：手动勾选' : '当前方式：选分群' }}</span>
+          </div>
         </div>
+
+        <!-- wo55-431 选分群：只列已启用的分群，选中后实时算人数与有/无邮箱人数 -->
+        <div v-if="emailMode === 'segment'">
+          <div class="field-label">选择分群</div>
+          <ElSelect
+            v-model="selectedSegmentId"
+            placeholder="选择分群"
+            clearable
+            style="width: 100%"
+            :loading="segmentsLoading"
+            @change="onSegmentChange"
+          >
+            <ElOption v-if="!segments.length" label="暂无可用分群" value="" disabled />
+            <ElOption
+              v-for="seg in segments"
+              :key="seg.id"
+              :label="`${seg.name}（${seg.member_count} 人）`"
+              :value="seg.id"
+            />
+          </ElSelect>
+          <p class="mt-1">
+            <RouterLink to="/admin/members/segments" class="segment-create-link">去成员分群页新建</RouterLink>
+          </p>
+          <p v-if="segmentsLoadFailed" class="text-xs text-g-500 mt-1">分群列表加载失败，请刷新页面重试。</p>
+          <p v-if="segmentMatchLoading" class="text-xs text-g-500 mt-1">正在计算分群人数…</p>
+          <p v-else-if="segmentMatch" class="text-xs text-g-500 mt-1">
+            分群「{{ selectedSegmentName }}」：共 {{ segmentMatch.total }} 人，其中 {{ segmentMatch.with_email }} 人有邮箱（{{
+              segmentMatch.no_email
+            }}
+            人无邮箱，不会发送），已选 {{ selected.length }} 人<template v-if="segmentMatch.with_email > selected.length"
+              >（对方契约 user_ids 上限 100 人，本次只发前 {{ selected.length }} 人）</template
+            >
+          </p>
+        </div>
+
+        <template v-if="emailMode === 'manual'">
+          <div>
+            <div class="field-label">搜索收件账号</div>
+            <ElInput v-model="query" placeholder="搜索昵称、姓名或用户名…" clearable />
+          </div>
 
         <div class="chip-row">
           <span class="text-xs text-g-500">
@@ -55,6 +106,7 @@
           </label>
           <p v-if="!loading && !filtered.length" class="empty-text">没有匹配的账号。</p>
         </div>
+        </template>
 
         <div>
           <div class="field-label">邮件标题 · 最多 160 字 <span class="text-g-500">{{ subject.length }}/160</span></div>
@@ -67,11 +119,15 @@
         </div>
 
         <ElButton type="primary" :loading="busy" :disabled="busy" class="send-btn" @click="send">
-          {{ busy ? '发送中…' : sentDone ? '已发送' : `发送给已选择的 ${selected.length} 个账号` }}
+          {{ sendButtonLabel }}
         </ElButton>
 
         <p class="text-xs text-g-500">
-          只向你明确勾选的账号发送；请勿发送骚扰、敏感或与社区无关的邮件。发送记录只保存邮件主题、数量和状态，不保存正文或邮箱地址。
+          {{
+            emailMode === 'segment'
+              ? '只向所选分群的成员发送；无邮箱的成员将跳过不发，不会把其他收件人的邮箱地址暴露给彼此。请勿发送骚扰、敏感或与社区无关的邮件。发送记录只保存邮件主题、数量和状态，不保存正文或邮箱地址。'
+              : '只向你明确勾选的账号发送；请勿发送骚扰、敏感或与社区无关的邮件。发送记录只保存邮件主题、数量和状态，不保存正文或邮箱地址。'
+          }}
         </p>
       </div>
     </div>
@@ -184,6 +240,25 @@
     completed_at: string | null
     actor_name: string
   }
+  // wo55-431 分群行：与 admin_list_member_segments 返回一致（本文件内自用，不新建共享文件）。
+  interface MemberSegment {
+    id: string
+    name: string
+    rules: Record<string, unknown>
+    is_preset: boolean
+    is_enabled: boolean
+    created_by: string | null
+    created_at: string
+    updated_at: string
+    member_count: number
+  }
+  // wo55-431 分群收件解析：admin_resolve_segment_email_recipients 返回。
+  interface SegmentResolve {
+    user_ids: string[]
+    total: number
+    with_email: number
+    no_email: number
+  }
   type StatusFilter = 'all' | 'sent' | 'failed' | 'pending'
   type CountSort = 'off' | 'desc' | 'asc'
   type TimeSort = 'desc' | 'asc'
@@ -220,6 +295,14 @@
   const people = ref<Person[]>([])
   const emails = ref<Record<string, string>>({})
   const selected = ref<string[]>([])
+  // wo55-431 收件方式：手动勾选 / 选分群，二者互斥；分群方式只填 selected，不改发送流程。
+  const emailMode = ref<'manual' | 'segment'>('manual')
+  const segments = ref<MemberSegment[]>([])
+  const segmentsLoading = ref(false)
+  const segmentsLoadFailed = ref(false)
+  const selectedSegmentId = ref('')
+  const segmentMatch = ref<SegmentResolve | null>(null)
+  const segmentMatchLoading = ref(false)
   const query = ref('')
   const subject = ref('')
   const body = ref('')
@@ -300,11 +383,128 @@
   const noEmailCount = computed<number>(() => selected.value.filter((id) => !emails.value[id]).length)
   const sendableCount = computed<number>(() => selected.value.length - noEmailCount.value)
 
+  const selectedSegmentName = computed(() => segments.value.find((s) => s.id === selectedSegmentId.value)?.name ?? '')
+  const sendButtonLabel = computed(() =>
+    busy.value
+      ? '发送中…'
+      : sentDone.value
+        ? '已发送'
+        : emailMode.value === 'segment'
+          ? segmentMatch.value
+            ? `发送给分群「${selectedSegmentName.value}」${selected.value.length} 人（有邮箱）`
+            : '请先选择分群'
+          : `发送给已选择的 ${selected.value.length} 个账号`
+  )
+
   onMounted(() => {
     void loadPeople()
     void loadEmails()
     void loadHistory()
+    void loadSegments()
   })
+
+  /** wo55-431 切收件方式时清空另一种的选择。 */
+  function setEmailMode(mode: 'manual' | 'segment'): void {
+    emailMode.value = mode
+    if (mode === 'manual') {
+      selectedSegmentId.value = ''
+      segmentMatch.value = null
+    } else {
+      selected.value = []
+    }
+  }
+
+  /** wo55-431 分群 RPC 未就绪（函数不存在）时给明确提示，不静默失败；其余错误展示后端原文。 */
+  function segmentRpcErr(e: unknown): string {
+    const code = (e as { code?: unknown } | null)?.code
+    const msg = errMsg(e)
+    if (code === 'PGRST202' || msg.includes('Could not find the function')) return '分群功能后端未就绪：' + msg
+    return msg
+  }
+
+  /** wo55-431 分群下拉：只列 is_enabled=true 的分群（超管与普通管理员都能调）。 */
+  async function loadSegments(): Promise<void> {
+    segmentsLoading.value = true
+    segmentsLoadFailed.value = false
+    const { data, error } = await supabase.rpc('admin_list_member_segments')
+    segmentsLoading.value = false
+    if (error) {
+      segmentsLoadFailed.value = true
+      ElMessage.error('分群列表加载失败：' + segmentRpcErr(error))
+      return
+    }
+    // 契约返回数组行；另兼容 {rows:[...]} 包一层写法（字段以契约的 is_enabled/member_count 为准）。
+    const raw = Array.isArray(data) ? data : ((data as { rows?: unknown } | null)?.rows ?? [])
+    if (!Array.isArray(raw)) {
+      segmentsLoadFailed.value = true
+      ElMessage.error('分群列表加载失败：返回格式异常。')
+      return
+    }
+    segments.value = (raw as Array<Record<string, unknown>>)
+      .map((r) => ({
+        id: typeof r.id === 'string' ? r.id : '',
+        name: typeof r.name === 'string' ? r.name : '',
+        rules: (r.rules as Record<string, unknown>) || {},
+        is_preset: r.is_preset === true,
+        is_enabled: (r.is_enabled as boolean | undefined) ?? (r.enabled as boolean | undefined) ?? false,
+        created_by: typeof r.created_by === 'string' ? r.created_by : null,
+        created_at: typeof r.created_at === 'string' ? r.created_at : '',
+        updated_at: typeof r.updated_at === 'string' ? r.updated_at : '',
+        member_count:
+          typeof r.member_count === 'number' ? r.member_count : typeof r.match_count === 'number' ? r.match_count : 0
+      }))
+      .filter((s) => s.id && s.is_enabled)
+  }
+
+  /** wo55-431 调 admin_resolve_segment_email_recipients：返回命中且有邮箱的成员 id（最多 100 个），并把 user_ids 设为 selected。失败返回 null。 */
+  async function resolveSegmentEmails(segmentId: string): Promise<SegmentResolve | null> {
+    segmentMatchLoading.value = true
+    const { data, error } = await supabase.rpc('admin_resolve_segment_email_recipients', { p_segment_id: segmentId })
+    segmentMatchLoading.value = false
+    if (error) {
+      ElMessage.error('分群收件人解析失败：' + segmentRpcErr(error))
+      return null
+    }
+    const payload = data as { user_ids?: unknown; total?: unknown; with_email?: unknown; no_email?: unknown } | null
+    if (
+      !payload ||
+      !Array.isArray(payload.user_ids) ||
+      typeof payload.total !== 'number' ||
+      typeof payload.with_email !== 'number' ||
+      typeof payload.no_email !== 'number'
+    ) {
+      ElMessage.error('分群收件人解析失败：返回格式异常。')
+      return null
+    }
+    const resolved: SegmentResolve = {
+      user_ids: (payload.user_ids as unknown[]).filter((id): id is string => typeof id === 'string'),
+      total: payload.total,
+      with_email: payload.with_email,
+      no_email: payload.no_email
+    }
+    segmentMatch.value = resolved
+    selected.value = resolved.user_ids
+    return resolved
+  }
+
+  /** wo55-431 选分群后解析收件人并填入 selected。 */
+  async function onSegmentChange(): Promise<void> {
+    if (!selectedSegmentId.value) {
+      segmentMatch.value = null
+      selected.value = []
+      return
+    }
+    const resolved = await resolveSegmentEmails(selectedSegmentId.value)
+    if (!resolved) return
+    const seg = segments.value.find((s) => s.id === selectedSegmentId.value)
+    // 实发数 = user_ids 长度（对方契约上限 100 人），不是 with_email；with_email 超 100 时如实说明只发前 100 人。
+    const picked = resolved.user_ids.length
+    ElMessage.info(
+      `分群「${seg?.name ?? ''}」：共 ${resolved.total} 人，其中 ${resolved.with_email} 人有邮箱（${resolved.no_email} 人无邮箱，不会发送），已选 ${picked} 人。` +
+        (resolved.with_email > picked ? `对方契约 user_ids 上限 100 人，本次只发前 ${picked} 人。` : '')
+    )
+    if (resolved.with_email === 0) ElMessage.warning('该分群没有有邮箱的成员，无法发送。')
+  }
 
   async function loadPeople(): Promise<void> {
     const { data, error } = await supabase
@@ -353,6 +553,10 @@
 
   // 受众分组快选（仍取本站成员表，不另建名单库）：单次上限 100 人，超出时取最近加入的 100 人。
   function applyGroup(kind: 'all' | 'recent30'): void {
+    // wo55-431 受众快选属于手动勾选：切回手动模式，避免分群文案与已选名单不一致。
+    emailMode.value = 'manual'
+    selectedSegmentId.value = ''
+    segmentMatch.value = null
     const cutoff = kind === 'recent30' ? Date.now() - 30 * 24 * 60 * 60 * 1000 : 0
     const recentCount = people.value.filter((p) => !cutoff || new Date(p.created_at).getTime() >= cutoff).length
     const ids = people.value
@@ -375,9 +579,33 @@
 
   async function send(): Promise<void> {
     sentDone.value = false
-    if (!selected.value.length) { ElMessage.warning('请先选择收件账号。'); return }
     if (!subject.value.trim() || subject.value.trim().length > 160) { ElMessage.warning('邮件标题需填写，且不超过 160 个字。'); return }
     if (!body.value.trim() || body.value.trim().length > 10000) { ElMessage.warning('邮件内容需填写，且不超过 10000 个字。'); return }
+    // wo55-431/433 分群模式：发送前再调一次 resolve 刷新人数（433），再走现有 Edge Function 发送。
+    if (emailMode.value === 'segment') {
+      const seg = segments.value.find((s) => s.id === selectedSegmentId.value)
+      if (!seg) { ElMessage.warning('请先选择一个分群。'); return }
+      const resolved = await resolveSegmentEmails(seg.id)
+      if (!resolved) return
+      if (resolved.total === 0) { ElMessage.warning('该分群目前没有成员，无法发送。'); return }
+      if (resolved.with_email === 0) { ElMessage.warning('该分群没有有邮箱的成员，无法发送。'); return }
+      // 实发数 = resolve 返回的 user_ids 长度（对方契约上限 100 人），不是 with_email。
+      const sendCount = resolved.user_ids.length
+      try {
+        await ElMessageBox.confirm(
+          `确认向分群「${seg.name}」发送邮件？本次将发给 ${sendCount} 人（有邮箱）。` +
+            (resolved.with_email > sendCount ? `对方契约 user_ids 上限 100 人，本次只发前 ${sendCount} 人。` : '') +
+            '发送后无法撤回。',
+          '确认发送',
+          { confirmButtonText: '确认发送', cancelButtonText: '取消', type: 'warning' }
+        )
+      } catch {
+        return
+      }
+      await doSend(selected.value)
+      return
+    }
+    if (!selected.value.length) { ElMessage.warning('请先选择收件账号。'); return }
     if (selected.value.length > 100) { ElMessage.warning('单次最多选择 100 个账号，请分批发送。'); return }
     try {
       await ElMessageBox.confirm(
@@ -388,6 +616,11 @@
     } catch {
       return
     }
+    await doSend(selected.value)
+  }
+
+  /** 调用已有的 admin-bulk-email Edge Function（不改这个函数）；成功后清空收件选择并刷新记录。 */
+  async function doSend(userIds: string[]): Promise<void> {
     busy.value = true
     ElMessage.info('正在发送邮件，请不要关闭页面…')
     try {
@@ -396,7 +629,7 @@
       } = await supabase.auth.getSession()
       if (!session) throw new Error('登录状态已失效，请重新登录。')
       const { data: result, error: invokeError } = await supabase.functions.invoke('admin-bulk-email', {
-        body: { userIds: selected.value, subject: subject.value.trim(), text: body.value.trim() }
+        body: { userIds, subject: subject.value.trim(), text: body.value.trim() }
       })
       if (invokeError) throw new Error(errMsg(invokeError, '发送失败。请检查邮件服务配置。'))
       const res = result as { sent?: number; failed?: number; detail?: string; error?: string } | null
@@ -410,11 +643,13 @@
       }, 2600)
       await logAdminAction('bulk_email_send', {
         subject: subject.value.trim(),
-        selectedCount: selected.value.length,
+        selectedCount: userIds.length,
         sent: res?.sent || 0,
         failed: res?.failed || 0
       })
       selected.value = []
+      selectedSegmentId.value = ''
+      segmentMatch.value = null
       await loadHistory()
     } catch (e) {
       ElMessage.error(errMsg(e, '发送失败。'))
@@ -556,5 +791,13 @@
 
   .count-failed {
     color: #be123c;
+  }
+
+  /* wo55-431 去成员分群页新建：真链接，指向 /admin/members/segments。 */
+  .segment-create-link {
+    font-size: 12px;
+    color: var(--el-color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 </style>
