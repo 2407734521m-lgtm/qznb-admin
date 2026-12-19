@@ -57,13 +57,13 @@
       </template>
     </div>
 
-    <!-- 方案 A 口径：通道 / 展示名 / 永不降版 / 签名未决，如实呈现，不替用户定方案 -->
+    <!-- 方案 A 口径：通道 / 展示名 / 正常发版不降版 / 签名未决，如实呈现，不替用户定方案 -->
     <div class="art-card p-5 mb-4">
       <h3 class="text-base font-bold">方案 A 口径</h3>
       <dl class="detail-list">
         <div class="detail-row"><span>更新通道</span><span>android-native</span></div>
         <div class="detail-row"><span>展示名</span><span>Android 原生版</span></div>
-        <div class="detail-row"><span>下个待发版本</span><span>序号 19 · 版本名 2.0-batch3（从 19 续编，永不降版）</span></div>
+        <div class="detail-row"><span>下个待发版本</span><span>序号 19 · 版本名 2.0-batch3（从 19 续编，正常发版序号只升不降；回滚会把线上序号降回旧版）</span></div>
         <div class="detail-row"><span>安装包地址</span><span>https://qianzhi.pw/app/releases/19/qianzhi-native-2.0-batch3.apk</span></div>
         <div class="detail-row"><span>正式签名</span><span>未决：独立长期固定签名（只生成一次）与「沿用现有正式签名、不生成新密钥」冲突，需用户明确确认后才执行；签名方案定下、拿到正式签名 APK 后再发首次版本。</span></div>
       </dl>
@@ -152,7 +152,7 @@
     <div class="art-card p-5 mb-4">
       <h3 class="text-base font-bold">发布此版本</h3>
       <p class="text-xs text-g-500 mt-1">
-        发布后只向原生版 App 成员推送；发布后立即生效并写入版本历史，序号改不回旧值，只能再发更高序号的版本。
+        发布后只向原生版 App 成员推送；发布后立即生效并写入版本历史，序号必须比历史最高序号还大。需要回到旧版时用下面的回滚，线上序号会直接降回旧版的号。
       </p>
       <ElButton type="primary" :loading="busy" class="mt-3" @click="() => void publishRelease()">
         {{ busy ? '发布中…' : '确认发布原生版' }}
@@ -187,20 +187,21 @@
       </div>
     </div>
 
-    <!-- 回滚：本站没有“把序号改回旧值”的接口，回滚 = 用旧版内容填表、序号自动取当前序号 +1 再发。历史记录本身不删除。 -->
+    <!-- 回滚：直接调 admin_rollback_native_app_release()，线上序号降回该版本的号，不再抬高序号发旧包。历史记录本身不删除。 -->
     <div class="art-card p-5 mb-4">
       <h3 class="text-base font-bold">回滚</h3>
       <p class="text-xs text-g-500 mt-1">
-        点“用此版本填表”，会把该版本的内容（版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小）填进上方发布表单，
-        序号自动填为当前序号 +1；确认后点「确认发布原生版」即完成回滚。不会删除任何历史记录。
-        回滚同样要过发布校验，但回滚用的旧地址已在发布历史里，序号与地址数字对不上的那条校验会对它放行；SHA-256 与文件大小仍会与实测文件比对，没填就自动填。
+        点“回滚到此版本”，确认后线上序号直接降回该版本的号（版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小都回到该版本），
+        不会删除任何历史记录，历史里会多一行记录这次回滚。
+        已升到坏版的设备会留在那一版，等下次发版（序号比历史最高还大）再升上来。
+        列表里只列序号比当前线上序号低的版本，序号比当前高的回滚不到。
       </p>
-      <p v-if="releases.length <= 1" class="text-sm text-g-500 mt-2">
+      <p v-if="rollbackCandidates.length === 0" class="text-sm text-g-500 mt-2">
         暂无可回滚的原生版旧版（至少发布两版后这里才有上一版）。
       </p>
       <div v-else>
         <div
-          v-for="item in releases.slice(1, 6)"
+          v-for="item in rollbackCandidates.slice(0, 5)"
           :key="item.id"
           class="rollback-row"
         >
@@ -208,7 +209,7 @@
             <div class="text-sm font-bold">{{ item.version_name }} · #{{ item.version_code }}</div>
             <div class="text-xs text-g-500">{{ fmtTime(item.published_at) }}</div>
           </div>
-          <ElButton size="small" @click="() => prefillRollback(item)">用此版本填表</ElButton>
+          <ElButton size="small" @click="() => void rollbackTo(item)">回滚到此版本</ElButton>
         </div>
       </div>
     </div>
@@ -219,8 +220,8 @@
       <div class="steps">
         <div>1. 先拿到正式签名 APK 并放好下载地址（替换网站里的安装包文件，或拿到新的直链）。</div>
         <div>2. SHA-256 与文件大小可以不填：发布时会拉取安装包实测，自动填入真实值；填了就会和实测值比对，对不上拦住不发。</div>
-        <div>3. 在上面把版本号和版本序号一起改大，序号必须比现在的大。</div>
-        <div>4. 发布后立即生效并写入版本历史，序号改不回旧值，只能再发更高序号的版本。</div>
+        <div>3. 在上面把版本号和版本序号一起改大，序号必须比历史最高序号还大。</div>
+        <div>4. 发布后立即生效并写入版本历史。需要回到旧版时用上面的回滚，线上序号会直接降回旧版的号。</div>
         <div>5. 重要版本可以打开强制更新，或把最低可用序号设成新版序号，老版本就必须更了。</div>
       </div>
     </div>
@@ -237,7 +238,8 @@
    * 口径与旧站 src/components/AdminNativeAppCenter.tsx + src/lib/nativeAppRelease.ts
    * （live main 85c99c813719ff9499abe109ed041d01b9aae45b）一致：
    * 后端是 native_app_releases 表 + 8 个 native_app_* 镜像键；
-   * 发布走 admin_publish_native_app_release()、历史走 admin_list_native_app_releases()，
+   * 发布走 admin_publish_native_app_release()、回滚走
+   * admin_rollback_native_app_release()、历史走 admin_list_native_app_releases()，
    * 权限由函数内的 my_role() 检查，前端只做展示与调用，不写死管理员名单。
    * 客户端不直读 native_app_releases 表（RLS 零策略），镜像键只对管理员会话可读。
    * 注意：迁移 20261219132407_native_app_releases.sql 不在 live main 树里（PR #1123 未合并留档），
@@ -295,15 +297,16 @@
 
   /**
    * 前端校验，与 admin_publish_native_app_release() 的后端校验逐项对齐：
-   * 名字 1–40 字；序号为大于当前镜像值的正整数；APK 地址 HTTPS 且 ≤1000 字；
+   * 名字 1–40 字；序号为大于历史最高序号的正整数；APK 地址 HTTPS 且 ≤1000 字；
    * 最低序号在 0 到新序号之间；说明 ≤4000 字。
    * SHA-256 与文件大小可空：空着由发布前实测自动填（见 publishRelease），
    * 填了才验格式——SHA 须为 64 位十六进制，大小须为大于 0 的整数。
    * 序号-地址核对（回滚感知，2026-12-19 晚事故后加）：只有当这个下载地址从未在
    * 发布历史里出现过（全新发布）时，才要求地址里的 /releases/<数字>/ 等于填的
-   * 序号；地址已在历史里出现过的属于重发/回滚，跳过这一条——回滚本来就是拿旧
-   * 地址配新序号（当前序号 +1）再发，严格比对会把回滚拦死。历史读不到时
+   * 序号；地址已在历史里出现过的属于重发，跳过这一条。历史读不到时
    * knownApkUrls 为空，地址按全新处理（fail closed）。
+   * maxCode 是历史最高序号（线上镜像值与发布历史最大值取大者）：回滚会把
+   * 线上序号降回去，只比当前值会在回滚后放行一个后端会拦住的序号。
    * 返回第一条错误文案，通过返回 null。
    */
   function validateNativeReleaseForm(
@@ -317,14 +320,14 @@
       apkSha256: string
       fileSizeText: string
     },
-    currentCode: number,
+    maxCode: number,
     knownApkUrls: string[]
   ): string | null {
     const name = (input.versionName ?? '').trim()
     if (!name || name.length > 40) return '请填写 1～40 个字符的版本名称。'
-    if (!/^\d+$/.test((input.versionCodeText ?? '').trim())) return '新版本序号必须是大于当前版本的正整数。'
+    if (!/^\d+$/.test((input.versionCodeText ?? '').trim())) return '新版本序号必须是大于历史最高序号的正整数。'
     const code = Number(input.versionCodeText.trim())
-    if (!Number.isSafeInteger(code) || code <= currentCode) return '新版本序号必须是大于当前版本的正整数。'
+    if (!Number.isSafeInteger(code) || code <= maxCode) return '新版本序号必须是大于历史最高序号的正整数。'
     const url = (input.apkUrl ?? '').trim()
     if (!/^https:\/\//i.test(url) || url.length > 1000) return '安装包地址必须使用 HTTPS。'
     if (!knownApkUrls.includes(url)) {
@@ -391,6 +394,14 @@
 
   const draftForce = computed(() => vals.value.native_app_force_update === 'true')
   const savedCode = computed(() => Number(saved.value.native_app_version_code || 0) || 0)
+  /** 历史最高序号：线上镜像值与发布历史最大值取大者（回滚降回去后，下次发版仍须比它大）。 */
+  const maxPublishedCode = computed(() => {
+    const fromHistory = releases.value.reduce((m, r) => Math.max(m, r.version_code || 0), 0)
+    return Math.max(savedCode.value, fromHistory)
+  })
+
+  /** 可回滚的目标：只列序号比当前线上序号低的历史版本，高的点它等于把坏版请回来，后端也会拦。 */
+  const rollbackCandidates = computed(() => releases.value.filter((r) => r.version_code < savedCode.value))
   const savedUrl = computed(() => (saved.value.native_app_apk_url ?? '').trim())
   const savedSha = computed(() => (saved.value.native_app_sha256 ?? '').trim())
   const savedSize = computed(() => Number(saved.value.native_app_file_size || 0) || 0)
@@ -429,24 +440,43 @@
     }
   }
 
-  // 回滚：用旧版内容填好发布表单，序号自动取当前序号 +1，再走正常发布流程。历史记录本身不删除。
-  function prefillRollback(release: NativeAppRelease): void {
-    const currentCode = Number(saved.value.native_app_version_code || 0) || 0
-    vals.value = {
-      ...vals.value,
-      native_app_version_name: release.version_name,
-      native_app_version_code: String(currentCode + 1),
-      native_app_apk_url: release.apk_url,
-      native_app_update_notes: release.update_notes,
-      native_app_force_update: String(release.force_update),
-      native_app_min_code: String(release.min_code),
-      native_app_sha256: release.apk_sha256,
-      native_app_file_size: String(release.file_size_bytes)
+  // 回滚：直接调 admin_rollback_native_app_release()，线上序号降回该版本的
+  // 号，不再抬高序号发旧包。历史记录本身不删除，历史里会多一行记录这次回滚。
+  async function rollbackTo(release: NativeAppRelease): Promise<void> {
+    const currentCode = savedCode.value
+    try {
+      await ElMessageBox.confirm(
+        '回滚后线上序号会从 #' + currentCode + ' 直接降回 #' + release.version_code +
+        '（' + release.version_name + '），版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小都回到该版本。' +
+        '已升到坏版的设备会留在那一版，等下次发版（序号比历史最高还大）再升上来。确定回滚？',
+        '确认回滚到 #' + release.version_code,
+        { confirmButtonText: '确认回滚', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
     }
-    msg.value =
-      '已用 ' + release.version_name + '（#' + release.version_code + '）的内容填好原生版发布表单，序号已自动填为 ' +
-      (currentCode + 1) + '。确认无误后点「确认发布原生版」即可回滚到该版本内容。'
-    ElMessage.success(msg.value)
+    busy.value = true
+    try {
+      const { error } = await (supabase as any).rpc('admin_rollback_native_app_release', {
+        p_release_id: release.id
+      })
+      if (error) throw error
+      await logAdminAction('native_app_rollback', {
+        version_name: release.version_name,
+        version_code: release.version_code,
+        rolled_back_from: currentCode
+      }).catch(() => undefined)
+      msg.value =
+        '已回滚：线上序号从 #' + currentCode + ' 降回 #' + release.version_code +
+        '（' + release.version_name + '）。已升到坏版的设备会留在那一版，等下次发版（序号比历史最高还大）再升上来。'
+      ElMessage.success(msg.value)
+      await load()
+    } catch (error) {
+      msg.value = '回滚失败：' + errMsg(error)
+      ElMessage.error(msg.value)
+    } finally {
+      busy.value = false
+    }
   }
 
   async function toggleForce(): Promise<void> {
@@ -466,7 +496,7 @@
   }
 
   async function publishRelease(): Promise<void> {
-    const currentCode = Number(saved.value.native_app_version_code || 0) || 0
+    const maxCode = maxPublishedCode.value
     const formError = validateNativeReleaseForm(
       {
         versionName: vals.value.native_app_version_name ?? '',
@@ -478,7 +508,7 @@
         apkSha256: vals.value.native_app_sha256 ?? '',
         fileSizeText: vals.value.native_app_file_size ?? ''
       },
-      currentCode,
+      maxCode,
       releases.value.map((r) => r.apk_url)
     )
     if (formError) {
