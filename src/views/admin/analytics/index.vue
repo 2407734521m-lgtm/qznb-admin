@@ -135,6 +135,77 @@
         <p v-else class="text-xs text-g-500">点「生成今日日报」后在这里查看今日汇总。</p>
       </div>
 
+      <!-- wo55-449 报表订阅 -->
+      <div class="art-card p-5 mb-4">
+        <div class="flex-cb mb-2">
+          <div>
+            <h3 class="text-base font-bold">报表订阅</h3>
+            <p class="text-xs text-g-500 mt-1">定时 / 周期报表邮件：日报 / 周报 / 月报发到指定管理员邮箱，阈值命中时加急发送。新建、阈值规则、预览本次报表与失败重试去「报表订阅」页签。</p>
+            <p v-if="reportMissingBackend" class="text-xs mt-1" style="color: #b0404f">后端报表接口尚未部署（后端线进行中），本区为空。</p>
+          </div>
+          <div class="head-actions">
+            <ElButton size="small" :loading="reportLoading" @click="loadReportSection">刷新</ElButton>
+            <ElButton size="small" type="primary" @click="goToReportSubscriptions">新增订阅</ElButton>
+          </div>
+        </div>
+
+        <div v-if="reportSubs.length" class="stat-grid mt-3">
+          <div class="art-card stat-card">
+            <div class="stat-value">{{ reportSubs.filter((s) => s.is_enabled).length }}</div>
+            <div class="stat-label">启用中订阅</div>
+            <div class="stat-hint">共 {{ reportSubs.length }} 个订阅</div>
+          </div>
+          <div class="art-card stat-card">
+            <div class="stat-value">{{ reportSent7d }}</div>
+            <div class="stat-label">近 7 天已发送</div>
+            <div class="stat-hint">成功发送的报表邮件数</div>
+          </div>
+          <div class="art-card stat-card">
+            <div class="stat-value">{{ reportFailedCount }}</div>
+            <div class="stat-label">失败待重试</div>
+            <div class="stat-hint">去「报表订阅」页签重试</div>
+          </div>
+        </div>
+
+        <p v-if="reportLoading && !reportSubs.length" class="text-xs text-g-500 mt-2">正在读取订阅…</p>
+        <p v-else-if="!reportSubs.length" class="text-xs text-g-500 mt-2">
+          {{ reportMissingBackend ? '后端报表接口尚未部署，暂无订阅。' : '暂无报表订阅，点右上「新增订阅」添加。' }}
+        </p>
+        <div v-else class="table-wrap mt-2">
+          <ElTable :data="reportSubs" stripe style="width: 100%" :min-width="560">
+            <ElTableColumn prop="recipient_email" label="订阅人" min-width="200" show-overflow-tooltip />
+            <ElTableColumn label="报表类型" min-width="80">
+              <template #default="{ row }">{{ reportTypeLabel(row.report_type) }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="最近发送" min-width="200">
+              <template #default="{ row }">
+                <template v-if="reportLatestSend(row.id)">
+                  <div>{{ reportLatestSend(row.id)!.sent_at ? new Date(reportLatestSend(row.id)!.sent_at!).toLocaleString() : '时间未知' }}</div>
+                  <ElTag :type="reportLatestSend(row.id)!.status === 'sent' ? 'success' : reportLatestSend(row.id)!.status === 'failed' ? 'danger' : 'info'" size="small">
+                    {{ reportLatestSend(row.id)!.status === 'sent' ? '发送成功' : reportLatestSend(row.id)!.status === 'failed' ? '发送失败' : '发送中' }}
+                  </ElTag>
+                  <span v-if="reportLatestSend(row.id)!.opens_count" class="text-xs text-g-500"> · 已打开 {{ reportLatestSend(row.id)!.opens_count }} 次</span>
+                  <span v-else-if="reportLatestSend(row.id)!.status === 'sent'" class="text-xs text-g-500"> · 未打开</span>
+                </template>
+                <span v-else class="text-xs text-g-500">尚未发送</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="状态" min-width="110">
+              <template #default="{ row }">
+                <ElSwitch
+                  :model-value="row.is_enabled"
+                  :loading="reportToggleBusyId === row.id"
+                  :disabled="reportToggleBusyId === row.id"
+                  active-text="启用"
+                  inactive-text="停用"
+                  @change="(v: string | number | boolean) => toggleReportSub(row, v === true)"
+                />
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+      </div>
+
       <!-- wo55-088 成员活跃度 -->
       <div v-if="activityStats" class="stat-grid mb-4">
         <div class="art-card stat-card">
@@ -333,9 +404,17 @@
 
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
-  import { timeAgo } from '@/utils/overview'
+  import { timeAgo, logAdminAction } from '@/utils/overview'
   import { ElMessage } from 'element-plus'
   import { useRouter } from 'vue-router'
+  import {
+    reportTypeLabel,
+    listReportSubscriptions,
+    listReportSends,
+    setReportSubscriptionEnabled,
+    latestSendBySubscription
+  } from '@/utils/reportSubscriptions'
+  import type { ReportSubscription, ReportSend } from '@/utils/reportSubscriptions'
   import Sparkline from './Sparkline.vue'
   import LineChart from './LineChart.vue'
   import type { LineSeries } from './LineChart.vue'
@@ -529,6 +608,7 @@
 
   onMounted(() => {
     void load()
+    void loadReportSection()
   })
 
   const totals = computed(() => data.value?.totals ?? null)
@@ -770,6 +850,59 @@
 
   function goToMembers() {
     void router.push({ name: 'Accounts' })
+  }
+
+  function goToReportSubscriptions() {
+    void router.push({ name: 'ReportSubscriptions' })
+  }
+
+  // wo55-449 数据看板「报表订阅」区：订阅列表、停用开关、最近发送与打开情况。
+  const reportSubs = ref<ReportSubscription[]>([])
+  const reportSends = ref<ReportSend[]>([])
+  const reportLoading = ref(false)
+  const reportMissingBackend = ref(false)
+  const reportToggleBusyId = ref<string | null>(null)
+
+  const reportLatestSendMap = computed(() => latestSendBySubscription(reportSends.value))
+  const reportLatestSend = (subscriptionId: string): ReportSend | undefined => reportLatestSendMap.value.get(subscriptionId)
+  const reportSent7d = computed(() => {
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
+    return reportSends.value.filter((s) => s.status === 'sent' && s.sent_at && new Date(s.sent_at).getTime() >= sevenDaysAgo).length
+  })
+  const reportFailedCount = computed(() => reportSends.value.filter((s) => s.status === 'failed').length)
+
+  async function loadReportSection(): Promise<void> {
+    reportLoading.value = true
+    const [subsRes, sendsRes] = await Promise.all([listReportSubscriptions(), listReportSends(null)])
+    if (subsRes.missingBackend || sendsRes.missingBackend) {
+      reportMissingBackend.value = true
+      reportSubs.value = []
+      reportSends.value = []
+    } else {
+      if (subsRes.error) ElMessage.error('报表订阅加载失败：' + subsRes.error)
+      else reportSubs.value = subsRes.rows
+      if (sendsRes.error) ElMessage.error('报表发送记录加载失败：' + sendsRes.error)
+      else reportSends.value = sendsRes.rows
+    }
+    reportLoading.value = false
+  }
+
+  async function toggleReportSub(row: ReportSubscription, enabled: boolean): Promise<void> {
+    reportToggleBusyId.value = row.id
+    try {
+      const res = await setReportSubscriptionEnabled(row.id, enabled)
+      if (!res.ok) {
+        if (res.missingBackend) reportMissingBackend.value = true
+        throw new Error(res.missingBackend ? '后端报表接口尚未部署（后端线进行中），等后端落库后即可用。' : (res.error ?? '切换订阅状态失败。'))
+      }
+      row.is_enabled = enabled
+      ElMessage.success(enabled ? '订阅已启用。' : '订阅已停用，不再发送报表。')
+      await logAdminAction('report_subscription_toggle', { id: row.id, enabled })
+    } catch (e) {
+      ElMessage.error(e instanceof Error ? e.message : '切换订阅状态失败。')
+    } finally {
+      reportToggleBusyId.value = null
+    }
   }
 
   /** wo55-262 沉寂成员提醒加「发通知」：复用通知中心 handoff（本机键 + 跳通知中心）。 */
@@ -1107,6 +1240,11 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  /* wo55-449 报表订阅区表格横向滚动（手机上不挤坏布局）。 */
+  .table-wrap {
+    overflow-x: auto;
   }
 
   @media (max-width: 900px) {
