@@ -1,6 +1,7 @@
 <!-- 左侧菜单 或 双列菜单 -->
 <template>
   <div
+    ref="sidebarRoot"
     class="layout-sidebar"
     v-if="showLeftMenu || isDualMenu"
     :class="{ 'no-border': menuList.length === 0 }"
@@ -141,6 +142,7 @@
   import SidebarSubmenu from './widget/SidebarSubmenu.vue'
   import { useCommon } from '@/hooks/core/useCommon'
   import { useWindowSize, useTimeoutFn } from '@vueuse/core'
+  import { syncMenuAriaCurrent } from '@/utils/accessibility'
 
   defineOptions({ name: 'ArtSidebarMenu' })
 
@@ -181,6 +183,15 @@
   // 路由相关
   const firstLevelMenuPath = computed(() => route.matched[0]?.path)
   const routerPath = computed(() => String(route.meta.activePath || route.path))
+
+  // 当前页标记：Element Plus 只给活动项加 is-active 样式类，不写 aria-current，
+  // 路由变化后等 DOM 更新完再同步，保证读屏器能读到当前页标记。
+  const sidebarRoot = ref<HTMLElement | null>(null)
+  const syncAriaCurrent = (): void => {
+    nextTick(() => syncMenuAriaCurrent(sidebarRoot.value))
+  }
+  watch(routerPath, syncAriaCurrent)
+  onMounted(syncAriaCurrent)
 
   // 菜单数据
   const firstLevelMenus = computed(() => {
