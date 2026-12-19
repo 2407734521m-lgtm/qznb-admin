@@ -6,12 +6,9 @@
         <div>
           <h3 class="text-base font-bold">报表订阅</h3>
           <p class="text-xs text-g-500 mt-1">
-            定时 / 周期报表邮件：按日报 / 周报 / 月报把站内关键数据定时发到指定管理员邮箱；阈值规则命中时加急发送。订阅人只许超管本人或指定管理员邮箱。
+            定时 / 周期报表邮件：按日报 / 周报 / 月报把站内关键数据定时发到指定管理员邮箱；阈值命中时加急发送。订阅人只许超管本人或指定管理员邮箱。
           </p>
           <p class="text-xs text-g-500 mt-1">来源：Metabase 定时订阅概念（AGPL-3.0），只借概念，本页全部自写，详见仓库根目录 THIRD_PARTY_NOTICES.md。</p>
-          <p v-if="missingBackend" class="text-xs mt-1" style="color: #b0404f">
-            后端报表接口尚未部署（后端线进行中）：本页为前端先行实现，列表与发送记录为空，新增 / 预览 / 重试 / 停用会报「后端接口尚未部署」，等后端落库后即可用。
-          </p>
         </div>
         <ElButton type="primary" :disabled="editorOpen" @click="startCreate">新建订阅</ElButton>
       </div>
@@ -41,7 +38,7 @@
       </div>
     </div>
 
-    <!-- 新建 / 编辑订阅（451 订阅人选择 / 452 报表类型 / 448 阈值规则） -->
+    <!-- 新建 / 编辑订阅（451 订阅人选择 / 452 报表类型与发送时间 / 448 阈值加急） -->
     <div v-if="editorOpen" class="art-card p-5 mb-4">
       <div class="flex-cb mb-2">
         <div>
@@ -54,7 +51,7 @@
       <div class="editor-grid">
         <div class="field-row">
           <span class="field-label">订阅人</span>
-          <ElSelect v-model="editorRecipient" placeholder="选择订阅人邮箱" class="field-control" :loading="recipientLoading">
+          <ElSelect v-model="editorSubscriber" placeholder="选择订阅人邮箱" class="field-control" :loading="recipientLoading">
             <ElOption v-for="o in recipientOptions" :key="o.email" :label="o.label" :value="o.email" />
           </ElSelect>
         </div>
@@ -64,32 +61,44 @@
             <ElRadioButton v-for="t in REPORT_TYPES" :key="t" :value="t">{{ REPORT_TYPE_LABELS[t] }}</ElRadioButton>
           </ElRadioGroup>
         </div>
+        <div class="field-row">
+          <span class="field-label">发送时间</span>
+          <ElTimePicker v-model="editorSendTime" format="HH:mm" value-format="HH:mm" placeholder="选择发送时间" class="field-control" />
+          <span class="text-xs text-g-500">北京时间，每天该时刻由定时器发送</span>
+        </div>
+        <div v-if="editorType === 'weekly'" class="field-row">
+          <span class="field-label">发送 weekday</span>
+          <ElSelect v-model="editorSendWeekday" placeholder="选择星期" class="field-control">
+            <ElOption v-for="d in SEND_WEEKDAYS" :key="d.value" :label="d.label" :value="d.value" />
+          </ElSelect>
+        </div>
+        <div v-if="editorType === 'monthly'" class="field-row">
+          <span class="field-label">发送日期</span>
+          <ElInputNumber v-model="editorSendDay" :min="1" :max="28" :step="1" controls-position="right" class="field-control" />
+          <span class="text-xs text-g-500">每月该日发送（1~28 日）</span>
+        </div>
         <div v-if="!editingId" class="field-row">
           <span class="field-label">启用</span>
           <ElSwitch v-model="editorEnabled" active-text="启用" inactive-text="停用" />
         </div>
       </div>
 
-      <!-- 阈值规则（448） -->
+      <!-- 阈值加急（448）：单一开关 + 倍数，今日举报+反馈 > 前 7 天日均 × 倍数时加急发一份 -->
       <div class="threshold-block">
         <div class="flex-cb mb-2">
           <div>
-            <h4 class="text-sm font-bold">阈值规则（加急发送）</h4>
-            <p class="text-xs text-g-500 mt-1">今日量超过 / 低于均值 × 倍数时加急发一份报表；不设规则则只按周期发送。规则之间全部满足才触发。</p>
+            <h4 class="text-sm font-bold">阈值加急</h4>
+            <p class="text-xs text-g-500 mt-1">开启后，今日举报+反馈超过前 7 天日均 × 倍数时，当天追加一封加急报表；关闭则只按周期发送。</p>
           </div>
-          <ElButton size="small" @click="addThresholdRule">加一条规则</ElButton>
         </div>
-        <p v-if="!editorRules.length" class="text-xs text-g-500">暂无阈值规则，只按周期发送。</p>
-        <div v-for="(rule, idx) in editorRules" :key="idx" class="rule-row">
-          <ElSelect v-model="rule.metric" placeholder="指标" class="rule-metric">
-            <ElOption v-for="m in THRESHOLD_METRICS" :key="m.key" :label="m.label" :value="m.key" />
-          </ElSelect>
-          <ElSelect v-model="rule.op" placeholder="比较方式" class="rule-op">
-            <ElOption v-for="o in THRESHOLD_OPS" :key="o.value" :label="o.label" :value="o.value" />
-          </ElSelect>
-          <ElInputNumber v-model="rule.multiple" :min="0.5" :max="10" :step="0.5" :precision="1" controls-position="right" class="rule-multiple" />
-          <span class="text-xs text-g-500">倍</span>
-          <ElButton size="small" type="danger" plain @click="editorRules.splice(idx, 1)">删除</ElButton>
+        <div class="field-row">
+          <span class="field-label">阈值加急</span>
+          <ElSwitch v-model="editorThresholdEnabled" active-text="开启" inactive-text="关闭" />
+        </div>
+        <div v-if="editorThresholdEnabled" class="field-row mt-3">
+          <span class="field-label">加急倍数</span>
+          <ElInputNumber v-model="editorThresholdMultiplier" :min="1.01" :max="10" :step="0.5" :precision="2" controls-position="right" class="field-control" />
+          <span class="text-xs text-g-500">倍（必须大于 1，默认 2）</span>
         </div>
       </div>
 
@@ -111,17 +120,20 @@
 
       <p v-if="loading && !rows.length" class="empty-text">正在读取订阅…</p>
       <p v-else-if="!loading && !rows.length" class="empty-text">
-        {{ missingBackend ? '后端报表接口尚未部署，暂无订阅。' : '暂无报表订阅，点右上「新建订阅」添加。' }}
+        暂无报表订阅，点右上「新建订阅」添加。
       </p>
 
       <div v-else class="table-wrap">
         <ElTable :data="rows" stripe style="width: 100%" :min-width="720">
-          <ElTableColumn prop="recipient_email" label="订阅人" min-width="200" show-overflow-tooltip />
-          <ElTableColumn label="报表类型" min-width="80">
-            <template #default="{ row }">{{ reportTypeLabel(row.report_type) }}</template>
+          <ElTableColumn prop="subscriber_email" label="订阅人" min-width="200" show-overflow-tooltip />
+          <ElTableColumn label="报表类型" min-width="140">
+            <template #default="{ row }">
+              <div>{{ reportTypeLabel(row.report_type) }}</div>
+              <div class="text-xs text-g-500">{{ describeSendSchedule(row) }}</div>
+            </template>
           </ElTableColumn>
-          <ElTableColumn label="阈值规则" min-width="220" show-overflow-tooltip>
-            <template #default="{ row }">{{ describeThresholdRules(row.threshold_rules) }}</template>
+          <ElTableColumn label="阈值加急" min-width="180" show-overflow-tooltip>
+            <template #default="{ row }">{{ describeThreshold(row.threshold_enabled, row.threshold_multiplier) }}</template>
           </ElTableColumn>
           <ElTableColumn label="最近发送" min-width="190">
             <template #default="{ row }">
@@ -130,7 +142,7 @@
                 <ElTag :type="latestSend(row.id)!.status === 'sent' ? 'success' : latestSend(row.id)!.status === 'failed' ? 'danger' : 'info'" size="small">
                   {{ latestSend(row.id)!.status === 'sent' ? '发送成功' : latestSend(row.id)!.status === 'failed' ? '发送失败' : '发送中' }}
                 </ElTag>
-                <span v-if="latestSend(row.id)!.opens_count" class="text-xs text-g-500"> · 已打开 {{ latestSend(row.id)!.opens_count }} 次</span>
+                <span v-if="latestSend(row.id)!.status === 'sent'" class="text-xs text-g-500"> · {{ latestSend(row.id)!.opened_at ? '已打开' : '未打开' }}</span>
               </template>
               <span v-else class="text-xs text-g-500">尚未发送</span>
             </template>
@@ -173,7 +185,7 @@
 
       <p v-if="logsLoading && !visibleSends.length" class="empty-text">正在读取发送记录…</p>
       <p v-else-if="!visibleSends.length" class="empty-text">
-        {{ onlyFailed ? '暂无失败的发送记录。' : missingBackend ? '后端报表接口尚未部署，暂无发送记录。' : '暂无发送记录。' }}
+        {{ onlyFailed ? '暂无失败的发送记录。' : '暂无发送记录。' }}
       </p>
       <div v-else class="table-wrap">
         <ElTable :data="visibleSends" stripe style="width: 100%" :min-width="720">
@@ -191,9 +203,9 @@
               </ElTag>
             </template>
           </ElTableColumn>
-          <ElTableColumn label="打开情况" min-width="110">
+          <ElTableColumn label="打开情况" min-width="160">
             <template #default="{ row }">
-              {{ row.opened_at ? `已打开（${row.opens_count ?? 1} 次）` : '未打开' }}
+              {{ row.opened_at ? `已打开（${new Date(row.opened_at).toLocaleString()}）` : '未打开' }}
             </template>
           </ElTableColumn>
           <ElTableColumn prop="error_message" label="失败原因" min-width="180" show-overflow-tooltip />
@@ -220,7 +232,6 @@
       <p v-if="previewData?.period_label" class="text-xs text-g-500 mb-2">统计口径：{{ previewData.period_label }}</p>
       <p v-if="previewData?.generated_at" class="text-xs text-g-500 mb-2">生成于：{{ new Date(previewData.generated_at).toLocaleString() }}</p>
       <pre v-if="previewData?.text" class="report-pre">{{ previewData.text }}</pre>
-      <div v-else-if="previewData?.html" class="report-html" v-html="previewData.html" />
       <p v-else class="text-xs text-g-500">后端未返回报表内容。</p>
       <template #footer>
         <ElButton type="primary" @click="previewOpen = false">关闭</ElButton>
@@ -236,27 +247,26 @@
   import {
     REPORT_TYPES,
     REPORT_TYPE_LABELS,
+    SEND_WEEKDAYS,
     reportTypeLabel,
-    THRESHOLD_METRICS,
-    THRESHOLD_OPS,
-    describeThresholdRules,
+    describeThreshold,
+    describeSendSchedule,
     listReportSubscriptions,
     createReportSubscription,
     updateReportSubscription,
     setReportSubscriptionEnabled,
     previewReport,
-    listReportSends,
+    listReportSendLogs,
     retryReportSend,
     latestSendBySubscription,
     rpcErrMsg
   } from '@/utils/reportSubscriptions'
-  import type { ReportSubscription, ReportSend, ReportPreview, ReportType, ThresholdRule } from '@/utils/reportSubscriptions'
+  import type { ReportSubscription, ReportSendLog, ReportPreview, ReportType } from '@/utils/reportSubscriptions'
 
   const rows = ref<ReportSubscription[]>([])
-  const sends = ref<ReportSend[]>([])
+  const sends = ref<ReportSendLog[]>([])
   const loading = ref(false)
   const logsLoading = ref(false)
-  const missingBackend = ref(false)
   const onlyFailed = ref(false)
   const toggleBusyId = ref<string | null>(null)
   const retryBusyId = ref<string | null>(null)
@@ -265,10 +275,14 @@
   // 编辑器
   const editorOpen = ref(false)
   const editingId = ref<string | null>(null)
-  const editorRecipient = ref('')
+  const editorSubscriber = ref('')
   const editorType = ref<ReportType>('daily')
+  const editorSendTime = ref('08:00')
+  const editorSendWeekday = ref(1)
+  const editorSendDay = ref(1)
   const editorEnabled = ref(true)
-  const editorRules = ref<ThresholdRule[]>([])
+  const editorThresholdEnabled = ref(true)
+  const editorThresholdMultiplier = ref(2)
   const saveBusy = ref(false)
 
   // 订阅人候选（451）：超管本人邮箱置顶 + 管理员邮箱（admin_member_accounts role=admin/super_admin）。
@@ -292,7 +306,7 @@
   })
 
   const latestSendMap = computed(() => latestSendBySubscription(sends.value))
-  const latestSend = (subscriptionId: string): ReportSend | undefined => latestSendMap.value.get(subscriptionId)
+  const latestSend = (subscriptionId: string): ReportSendLog | undefined => latestSendMap.value.get(subscriptionId)
   const visibleSends = computed(() => (onlyFailed.value ? sends.value.filter((s) => s.status === 'failed') : sends.value))
 
   onMounted(() => {
@@ -300,17 +314,10 @@
     void loadRecipients()
   })
 
-  function backendMissingMsg(): string {
-    return '后端报表接口尚未部署（后端线进行中），等后端落库后即可用。'
-  }
-
   async function loadList(): Promise<void> {
     loading.value = true
     const res = await listReportSubscriptions()
-    if (res.missingBackend) {
-      missingBackend.value = true
-      rows.value = []
-    } else if (res.error) {
+    if (res.error) {
       ElMessage.error('订阅列表加载失败：' + res.error)
       rows.value = []
     } else {
@@ -321,11 +328,8 @@
 
   async function loadSends(): Promise<void> {
     logsLoading.value = true
-    const res = await listReportSends(null)
-    if (res.missingBackend) {
-      missingBackend.value = true
-      sends.value = []
-    } else if (res.error) {
+    const res = await listReportSendLogs()
+    if (res.error) {
       ElMessage.error('发送记录加载失败：' + res.error)
       sends.value = []
     } else {
@@ -379,19 +383,27 @@
 
   function startCreate(): void {
     editingId.value = null
-    editorRecipient.value = recipientOptions.value[0]?.email ?? ''
+    editorSubscriber.value = recipientOptions.value[0]?.email ?? ''
     editorType.value = 'daily'
+    editorSendTime.value = '08:00'
+    editorSendWeekday.value = 1
+    editorSendDay.value = 1
     editorEnabled.value = true
-    editorRules.value = []
+    editorThresholdEnabled.value = true
+    editorThresholdMultiplier.value = 2
     editorOpen.value = true
   }
 
   function startEdit(row: ReportSubscription): void {
     editingId.value = row.id
-    editorRecipient.value = row.recipient_email
+    editorSubscriber.value = row.subscriber_email
     editorType.value = row.report_type
+    editorSendTime.value = (row.send_time ?? '08:00').slice(0, 5)
+    editorSendWeekday.value = row.send_weekday ?? 1
+    editorSendDay.value = row.send_day ?? 1
     editorEnabled.value = row.is_enabled
-    editorRules.value = (row.threshold_rules ?? []).map((r) => ({ ...r }))
+    editorThresholdEnabled.value = row.threshold_enabled
+    editorThresholdMultiplier.value = Number(row.threshold_multiplier ?? 2)
     editorOpen.value = true
   }
 
@@ -400,19 +412,19 @@
     editingId.value = null
   }
 
-  function addThresholdRule(): void {
-    editorRules.value.push({ metric: 'new_members', op: 'gt_avg_multiple', multiple: 2 })
-  }
-
   function validateEditor(): string | null {
-    if (!editorRecipient.value) return '请选择订阅人。'
-    if (!recipientOptions.value.some((o) => o.email.toLowerCase() === editorRecipient.value.toLowerCase())) {
+    if (!editorSubscriber.value) return '请选择订阅人。'
+    if (!recipientOptions.value.some((o) => o.email.toLowerCase() === editorSubscriber.value.toLowerCase())) {
       return '订阅人只许超管本人或指定管理员邮箱。'
     }
-    for (const r of editorRules.value) {
-      if (!r.metric) return '阈值规则的指标不能为空。'
-      if (!(r.multiple > 0)) return '阈值规则的倍数必须大于 0。'
+    if (!/^\d{2}:\d{2}$/.test(editorSendTime.value)) return '发送时间格式应为 HH:mm（如 08:00）。'
+    if (editorType.value === 'weekly' && (editorSendWeekday.value < 0 || editorSendWeekday.value > 6)) {
+      return '周报须选择发送 weekday（周日~周六）。'
     }
+    if (editorType.value === 'monthly' && (editorSendDay.value < 1 || editorSendDay.value > 28)) {
+      return '月报发送日期须在 1~28 日之间。'
+    }
+    if (editorThresholdEnabled.value && !(editorThresholdMultiplier.value > 1)) return '阈值加急倍数必须大于 1。'
     return null
   }
 
@@ -427,29 +439,35 @@
       if (editingId.value) {
         const res = await updateReportSubscription({
           id: editingId.value,
-          recipient_email: editorRecipient.value,
+          subscriber_email: editorSubscriber.value,
           report_type: editorType.value,
-          threshold_rules: editorRules.value
+          send_time: editorSendTime.value,
+          send_weekday: editorType.value === 'weekly' ? editorSendWeekday.value : null,
+          send_day: editorType.value === 'monthly' ? editorSendDay.value : null,
+          threshold_enabled: editorThresholdEnabled.value,
+          threshold_multiplier: editorThresholdMultiplier.value
         })
         if (!res.ok) {
-          if (res.missingBackend) missingBackend.value = true
-          throw new Error(res.missingBackend ? backendMissingMsg() : (res.error ?? '保存订阅失败。'))
+          throw new Error(res.error ?? '保存订阅失败。')
         }
         ElMessage.success('订阅已保存。')
-        await logAdminAction('report_subscription_update', { id: editingId.value, recipient: editorRecipient.value, type: editorType.value })
+        await logAdminAction('report_subscription_update', { id: editingId.value, recipient: editorSubscriber.value, type: editorType.value })
       } else {
         const res = await createReportSubscription({
-          recipient_email: editorRecipient.value,
+          subscriber_email: editorSubscriber.value,
           report_type: editorType.value,
-          threshold_rules: editorRules.value,
+          send_time: editorSendTime.value,
+          send_weekday: editorType.value === 'weekly' ? editorSendWeekday.value : null,
+          send_day: editorType.value === 'monthly' ? editorSendDay.value : null,
+          threshold_enabled: editorThresholdEnabled.value,
+          threshold_multiplier: editorThresholdMultiplier.value,
           is_enabled: editorEnabled.value
         })
         if (!res.ok) {
-          if (res.missingBackend) missingBackend.value = true
-          throw new Error(res.missingBackend ? backendMissingMsg() : (res.error ?? '新建订阅失败。'))
+          throw new Error(res.error ?? '新建订阅失败。')
         }
         ElMessage.success('订阅已新建。')
-        await logAdminAction('report_subscription_create', { recipient: editorRecipient.value, type: editorType.value })
+        await logAdminAction('report_subscription_create', { recipient: editorSubscriber.value, type: editorType.value })
       }
       closeEditor()
       await loadAll()
@@ -466,8 +484,7 @@
     try {
       const res = await setReportSubscriptionEnabled(row.id, enabled)
       if (!res.ok) {
-        if (res.missingBackend) missingBackend.value = true
-        throw new Error(res.missingBackend ? backendMissingMsg() : (res.error ?? '切换订阅状态失败。'))
+        throw new Error(res.error ?? '切换订阅状态失败。')
       }
       row.is_enabled = enabled
       ElMessage.success(enabled ? '订阅已启用。' : '订阅已停用，不再发送报表。')
@@ -479,17 +496,16 @@
     }
   }
 
-  // 446：预览本次报表。
+  // 446：预览本次报表（用该订阅的报表类型调 admin_generate_report，前端拼文本）。
   async function openPreview(row: ReportSubscription): Promise<void> {
     previewBusyId.value = row.id
     try {
-      const res = await previewReport(row.id)
+      const res = await previewReport(row)
       if (!res.preview) {
-        if (res.missingBackend) missingBackend.value = true
-        throw new Error(res.missingBackend ? backendMissingMsg() : res.error || '预览报表失败。')
+        throw new Error(res.error || '预览报表失败。')
       }
       previewData.value = res.preview
-      previewTitle.value = `预览本次报表 · ${reportTypeLabel(row.report_type)} · ${row.recipient_email}`
+      previewTitle.value = `${res.preview.title} · ${row.subscriber_email}`
       previewOpen.value = true
     } catch (e) {
       ElMessage.error(rpcErrMsg(e, '预览报表失败。'))
@@ -499,7 +515,7 @@
   }
 
   // 450：重试一条失败的发送记录。
-  async function retrySend(send: ReportSend): Promise<void> {
+  async function retrySend(send: ReportSendLog): Promise<void> {
     try {
       await ElMessageBox.confirm(
         `重新给 ${send.recipient_email ?? '该订阅人'} 发一次${send.report_type ? reportTypeLabel(send.report_type) : '报表'}吗？`,
@@ -513,11 +529,11 @@
     try {
       const res = await retryReportSend(send.id)
       if (!res.ok) {
-        if (res.missingBackend) missingBackend.value = true
-        throw new Error(res.missingBackend ? backendMissingMsg() : (res.error ?? '重试发送失败。'))
+        throw new Error(res.error ?? '重试发送失败。')
       }
-      ElMessage.success('重试已发送。')
-      await logAdminAction('report_send_retry', { send_id: send.id, recipient: send.recipient_email })
+      // 后端重试只是把记录置回 pending、retry_count +1，实际重发由 report-scheduler 下一轮执行。
+      ElMessage.success('已加入重试队列，定时器下一轮执行重发。')
+      await logAdminAction('report_send_retry', { log_id: send.id, recipient: send.recipient_email })
       await loadSends()
     } catch (e) {
       ElMessage.error(rpcErrMsg(e, '重试发送失败。'))
@@ -588,24 +604,8 @@
     border-top: 1px dashed var(--el-border-color);
   }
 
-  .rule-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-top: 8px;
-  }
-
-  .rule-metric {
-    width: 170px;
-  }
-
-  .rule-op {
-    width: 150px;
-  }
-
-  .rule-multiple {
-    width: 130px;
+  .mt-3 {
+    margin-top: 12px;
   }
 
   .editor-actions {
@@ -645,24 +645,9 @@
     margin: 0;
   }
 
-  .report-html {
-    font-size: 13px;
-    line-height: 1.7;
-    max-height: 55vh;
-    overflow: auto;
-  }
-
   @media (max-width: 640px) {
     .stat-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .rule-metric {
-      width: 140px;
-    }
-
-    .rule-op {
-      width: 130px;
     }
   }
 </style>

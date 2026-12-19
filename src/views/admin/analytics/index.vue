@@ -140,8 +140,7 @@
         <div class="flex-cb mb-2">
           <div>
             <h3 class="text-base font-bold">报表订阅</h3>
-            <p class="text-xs text-g-500 mt-1">定时 / 周期报表邮件：日报 / 周报 / 月报发到指定管理员邮箱，阈值命中时加急发送。新建、阈值规则、预览本次报表与失败重试去「报表订阅」页签。</p>
-            <p v-if="reportMissingBackend" class="text-xs mt-1" style="color: #b0404f">后端报表接口尚未部署（后端线进行中），本区为空。</p>
+            <p class="text-xs text-g-500 mt-1">定时 / 周期报表邮件：日报 / 周报 / 月报发到指定管理员邮箱，阈值命中时加急发送。新建、阈值加急、预览本次报表与失败重试去「报表订阅」页签。</p>
           </div>
           <div class="head-actions">
             <ElButton size="small" :loading="reportLoading" @click="loadReportSection">刷新</ElButton>
@@ -169,11 +168,11 @@
 
         <p v-if="reportLoading && !reportSubs.length" class="text-xs text-g-500 mt-2">正在读取订阅…</p>
         <p v-else-if="!reportSubs.length" class="text-xs text-g-500 mt-2">
-          {{ reportMissingBackend ? '后端报表接口尚未部署，暂无订阅。' : '暂无报表订阅，点右上「新增订阅」添加。' }}
+          暂无报表订阅，点右上「新增订阅」添加。
         </p>
         <div v-else class="table-wrap mt-2">
           <ElTable :data="reportSubs" stripe style="width: 100%" :min-width="560">
-            <ElTableColumn prop="recipient_email" label="订阅人" min-width="200" show-overflow-tooltip />
+            <ElTableColumn prop="subscriber_email" label="订阅人" min-width="200" show-overflow-tooltip />
             <ElTableColumn label="报表类型" min-width="80">
               <template #default="{ row }">{{ reportTypeLabel(row.report_type) }}</template>
             </ElTableColumn>
@@ -184,7 +183,7 @@
                   <ElTag :type="reportLatestSend(row.id)!.status === 'sent' ? 'success' : reportLatestSend(row.id)!.status === 'failed' ? 'danger' : 'info'" size="small">
                     {{ reportLatestSend(row.id)!.status === 'sent' ? '发送成功' : reportLatestSend(row.id)!.status === 'failed' ? '发送失败' : '发送中' }}
                   </ElTag>
-                  <span v-if="reportLatestSend(row.id)!.opens_count" class="text-xs text-g-500"> · 已打开 {{ reportLatestSend(row.id)!.opens_count }} 次</span>
+                  <span v-if="reportLatestSend(row.id)!.opened_at" class="text-xs text-g-500"> · 已打开</span>
                   <span v-else-if="reportLatestSend(row.id)!.status === 'sent'" class="text-xs text-g-500"> · 未打开</span>
                 </template>
                 <span v-else class="text-xs text-g-500">尚未发送</span>
@@ -410,11 +409,11 @@
   import {
     reportTypeLabel,
     listReportSubscriptions,
-    listReportSends,
+    listReportSendLogs,
     setReportSubscriptionEnabled,
     latestSendBySubscription
   } from '@/utils/reportSubscriptions'
-  import type { ReportSubscription, ReportSend } from '@/utils/reportSubscriptions'
+  import type { ReportSubscription, ReportSendLog } from '@/utils/reportSubscriptions'
   import Sparkline from './Sparkline.vue'
   import LineChart from './LineChart.vue'
   import type { LineSeries } from './LineChart.vue'
@@ -858,13 +857,12 @@
 
   // wo55-449 数据看板「报表订阅」区：订阅列表、停用开关、最近发送与打开情况。
   const reportSubs = ref<ReportSubscription[]>([])
-  const reportSends = ref<ReportSend[]>([])
+  const reportSends = ref<ReportSendLog[]>([])
   const reportLoading = ref(false)
-  const reportMissingBackend = ref(false)
   const reportToggleBusyId = ref<string | null>(null)
 
   const reportLatestSendMap = computed(() => latestSendBySubscription(reportSends.value))
-  const reportLatestSend = (subscriptionId: string): ReportSend | undefined => reportLatestSendMap.value.get(subscriptionId)
+  const reportLatestSend = (subscriptionId: string): ReportSendLog | undefined => reportLatestSendMap.value.get(subscriptionId)
   const reportSent7d = computed(() => {
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
     return reportSends.value.filter((s) => s.status === 'sent' && s.sent_at && new Date(s.sent_at).getTime() >= sevenDaysAgo).length
@@ -873,17 +871,11 @@
 
   async function loadReportSection(): Promise<void> {
     reportLoading.value = true
-    const [subsRes, sendsRes] = await Promise.all([listReportSubscriptions(), listReportSends(null)])
-    if (subsRes.missingBackend || sendsRes.missingBackend) {
-      reportMissingBackend.value = true
-      reportSubs.value = []
-      reportSends.value = []
-    } else {
-      if (subsRes.error) ElMessage.error('报表订阅加载失败：' + subsRes.error)
-      else reportSubs.value = subsRes.rows
-      if (sendsRes.error) ElMessage.error('报表发送记录加载失败：' + sendsRes.error)
-      else reportSends.value = sendsRes.rows
-    }
+    const [subsRes, sendsRes] = await Promise.all([listReportSubscriptions(), listReportSendLogs()])
+    if (subsRes.error) ElMessage.error('报表订阅加载失败：' + subsRes.error)
+    else reportSubs.value = subsRes.rows
+    if (sendsRes.error) ElMessage.error('报表发送记录加载失败：' + sendsRes.error)
+    else reportSends.value = sendsRes.rows
     reportLoading.value = false
   }
 
@@ -892,8 +884,7 @@
     try {
       const res = await setReportSubscriptionEnabled(row.id, enabled)
       if (!res.ok) {
-        if (res.missingBackend) reportMissingBackend.value = true
-        throw new Error(res.missingBackend ? '后端报表接口尚未部署（后端线进行中），等后端落库后即可用。' : (res.error ?? '切换订阅状态失败。'))
+        throw new Error(res.error ?? '切换订阅状态失败。')
       }
       row.is_enabled = enabled
       ElMessage.success(enabled ? '订阅已启用。' : '订阅已停用，不再发送报表。')
