@@ -67,6 +67,43 @@
       </div>
       <p v-if="loadError" class="err-text">读取失败：{{ loadError }}</p>
 
+      <!-- 手机窄屏（≤768px）：筛选默认收起、导出收进菜单，打开先看到成员卡片；桌面宽屏不受影响 -->
+      <div class="mobile-filter-toolbar">
+        <ElButton size="small" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起筛选' : '筛选' + (activeFilterCount > 0 ? ` · ${activeFilterCount}` : '') }}
+        </ElButton>
+        <ElDropdown trigger="click">
+          <ElButton size="small">
+            导出 / 批量
+            <ElIcon class="el-icon--right"><ArrowDown /></ElIcon>
+          </ElButton>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem @click="exportFilteredCsv">导出当前筛选 CSV</ElDropdownItem>
+              <ElDropdownItem @click="exportFilteredJson">导出当前筛选 JSON</ElDropdownItem>
+              <ElDropdownItem :disabled="dormantMembers.length === 0" @click="exportDormantCsv">
+                导出沉寂成员 CSV（{{ dormantMembers.length }}）
+              </ElDropdownItem>
+              <ElDropdownItem :disabled="dormantMembers.length === 0" @click="notifyDormantMembers">
+                给沉寂成员发通知（{{ dormantMembers.length }}）
+              </ElDropdownItem>
+              <ElDropdownItem :disabled="selected.size === 0" @click="exportSelectedCsv">
+                导出已选成员 CSV{{ selected.size > 0 ? `（${selected.size}）` : '' }}
+              </ElDropdownItem>
+              <ElDropdownItem :disabled="selected.size === 0" @click="copySelectedQqNumbers">
+                复制已选成员 QQ 号{{ selected.size > 0 ? `（${selected.size}）` : '' }}
+              </ElDropdownItem>
+              <ElDropdownItem @click="downloadImportTemplate">下载导入模板</ElDropdownItem>
+              <ElDropdownItem @click="triggerImportFile">导入校验预览</ElDropdownItem>
+              <ElDropdownItem @click="selectPage">选择本页</ElDropdownItem>
+              <ElDropdownItem @click="selectFiltered">选择筛选结果</ElDropdownItem>
+              <ElDropdownItem @click="selected = new Set()">清空选择</ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+      </div>
+
+      <div class="filter-panel" :class="{ 'filter-panel-open': filtersOpen }">
       <div class="filter-row">
         <ElInput v-model="query" placeholder="搜索用户名、真实姓名、QQ 号、邮箱或账号 ID，支持拼音首字母（如 wz 搜王志）" clearable class="search-input" />
         <ElInput v-model="noteKeyword" placeholder="按用户名或备注关键词搜索" clearable class="note-input" />
@@ -256,7 +293,13 @@
         </div>
       </div>
 
-      <div class="actions-row">
+      <div class="filter-panel-foot">
+        <ElButton size="small" @click="clearAllFilters">清除筛选</ElButton>
+        <ElButton size="small" @click="filtersOpen = false">收起筛选</ElButton>
+      </div>
+      </div>
+
+      <div class="actions-row actions-row-main">
         <ElButton size="small" @click="exportFilteredCsv">导出当前筛选 CSV</ElButton>
         <ElButton size="small" @click="exportFilteredJson">导出当前筛选 JSON</ElButton>
         <ElButton size="small" :disabled="dormantMembers.length === 0" @click="exportDormantCsv">
@@ -918,6 +961,30 @@
     isMobile.value = e.matches
   }
   const lastActiveBucket = ref<LastActiveBucket>('all')
+  // 手机窄屏：筛选区默认收起，只留「筛选」按钮；桌面宽屏不受影响。
+  const filtersOpen = ref(false)
+  const activeFilterCount = computed(() => {
+    let n = 0
+    if (query.value.trim()) n++
+    if (noteKeyword.value.trim()) n++
+    if (status.value !== 'all') n++
+    if (roleFilter.value !== 'all') n++
+    if (platformFilter.value !== 'all') n++
+    if (muteFilter.value !== 'all') n++
+    if (lastActiveBucket.value !== 'all') n++
+    if (joinedDaysBucket.value !== 'all') n++
+    if (onlyNoted.value) n++
+    if (onlyDupQq.value) n++
+    if (onlyNeverOnline.value) n++
+    if (avatarFilter.value !== 'all') n++
+    if (onlyLongMute.value) n++
+    if (onlyExpiringMute.value) n++
+    if (joinedFrom.value || joinedTo.value) n++
+    if (onlyTodayJoined.value) n++
+    if (onlyThisMonthJoined.value) n++
+    if (onlyThisWeekJoined.value) n++
+    return n
+  })
   const importResult = ref<ImportValidation | null>(null)
   const importMode = ref<'dry' | 'real'>('dry')
   const importRun = ref<ImportRun | null>(null)
@@ -2521,5 +2588,46 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 10px;
+  }
+
+  /* 手机窄屏整理：筛选区与导出区默认收起；桌面宽屏一字不动 */
+  .mobile-filter-toolbar {
+    display: none;
+  }
+
+  .filter-panel {
+    display: contents;
+  }
+
+  .filter-panel-foot {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .mobile-filter-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .filter-panel {
+      display: none;
+    }
+
+    .filter-panel-open {
+      display: block;
+    }
+
+    .filter-panel-open .filter-panel-foot {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .actions-row-main {
+      display: none;
+    }
   }
 </style>
