@@ -253,7 +253,12 @@
         "musicDownloads": "Music Downloads",
         "musicShared": "Shared Music Accounts",
         "workbench": "Workbench",
-        "analytics": "Analytics"
+        "analytics": "Analytics",
+        "system": "System & Releases",
+        "appCenter": "App Management",
+        "nativeAppCenter": "Native App Releases",
+        "appClickStats": "App Click Stats",
+        "release": "Releases"
     },
     "widgets": {
       "title": "Components",

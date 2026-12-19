@@ -320,3 +320,65 @@ export const adminWorkbenchRoutes: AppRouteRecord = {
     }
   ]
 }
+
+/**
+ * 管理后台第 6 批页签：应用管理、原生版发布管理、软件点击统计、版本发布。
+ * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：归「系统与发布」（应用、版本、备份、安全与设置）。
+ * 权限照旧站 TABS_ALL 第三列：release 仅超管，其余三者管理员与超管均可。
+ */
+export const adminSystemRoutes: AppRouteRecord = {
+  name: 'AdminSystem',
+  path: '/admin/system',
+  component: '/index/index',
+  meta: {
+    title: 'menus.admin.system',
+    icon: 'ri:settings-3-line',
+    roles: ['R_SUPER', 'R_ADMIN']
+  },
+  children: [
+    {
+      path: 'appCenter',
+      name: 'AppCenter',
+      component: '/admin/appCenter',
+      meta: {
+        title: 'menus.admin.appCenter',
+        icon: 'ri:smartphone-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'nativeAppCenter',
+      name: 'NativeAppCenter',
+      component: '/admin/nativeAppCenter',
+      meta: {
+        title: 'menus.admin.nativeAppCenter',
+        icon: 'ri:android-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'appClickStats',
+      name: 'AppClickStats',
+      component: '/admin/appClickStats',
+      meta: {
+        title: 'menus.admin.appClickStats',
+        icon: 'ri:bar-chart-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'release',
+      name: 'Release',
+      component: '/admin/release',
+      meta: {
+        title: 'menus.admin.release',
+        icon: 'ri:download-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    }
+  ]
+}

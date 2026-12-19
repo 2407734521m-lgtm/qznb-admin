@@ -253,7 +253,12 @@
         "musicDownloads": "音乐下载记录",
         "musicShared": "音乐共享账号",
         "workbench": "工作台",
-        "analytics": "数据分析"
+        "analytics": "数据分析",
+        "system": "系统与发布",
+        "appCenter": "应用管理",
+        "nativeAppCenter": "原生版发布管理",
+        "appClickStats": "软件点击统计",
+        "release": "版本发布"
     },
     "widgets": {
       "title": "组件中心",
