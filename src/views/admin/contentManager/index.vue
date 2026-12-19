@@ -42,6 +42,14 @@
           {{ label }}
         </ElButton>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
+        <!-- wo55-339：导出当前页内容为 CSV（只导当前页已加载行）。 -->
+        <ElButton size="small" :disabled="loading || !visibleRows.length" title="导出当前页内容为 CSV" @click="exportVisibleRowsCsv">
+          导出当前页 CSV
+        </ElButton>
+        <!-- wo55-340：按发布时间排序切换（只重排当前页已加载行展示顺序）。 -->
+        <ElButton size="small" :aria-pressed="contentSortNewest" title="切换内容列表按发布时间的排序" @click="contentSortNewest = !contentSortNewest">
+          {{ contentSortNewest ? '发布时间最新在前' : '发布时间最早在前' }}
+        </ElButton>
       </div>
 
       <!-- 按发布时间范围筛选（只筛当前页已加载行，不改服务端查询、不删内容） -->
@@ -303,6 +311,8 @@
   const dateFrom = ref('')
   const dateTo = ref('')
   const authorFilter = ref('all')
+  // wo55-340：内容列表按发布时间排序切换（默认最新在前；只重排当前页已加载行的展示顺序，不改服务端查询；时间缺失排最后）。
+  const contentSortNewest = ref(true)
   const rows = ref<ContentRow[]>([])
   const total = ref(0)
   const loading = ref(true)
@@ -337,11 +347,20 @@
   })
 
   /** 再按作者点选筛选（只筛当前页已加载行；作者为空的归为「未知作者」）。 */
-  const visibleRows = computed(() =>
-    authorFilter.value === 'all'
+  // wo55-340：末尾再按发布时间重排展示顺序（默认最新在前；时间缺失排最后）。
+  const visibleRows = computed(() => {
+    const base = authorFilter.value === 'all'
       ? dateFilteredRows.value
       : dateFilteredRows.value.filter((row) => (row.authorId ?? '') === authorFilter.value)
-  )
+    return [...base].sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : NaN
+      const tb = b.created_at ? new Date(b.created_at).getTime() : NaN
+      if (Number.isNaN(ta) && Number.isNaN(tb)) return 0
+      if (Number.isNaN(ta)) return 1
+      if (Number.isNaN(tb)) return -1
+      return contentSortNewest.value ? tb - ta : ta - tb
+    })
+  })
 
   /** 各作者在当前已加载行的条数（按条数降序；键是 authorId）。 */
   const authorCounts = computed(() => {
@@ -599,6 +618,33 @@
     dateOpen.value = false
     dateFrom.value = ''
     dateTo.value = ''
+  }
+
+  // wo55-339：导出当前页内容为 CSV（只导 visibleRows，即当前页已加载行；列：标题/作者/状态/时间）。
+  function exportVisibleRowsCsv(): void {
+    if (!visibleRows.value.length) {
+      msg.value = '当前页没有可导出的内容。'
+      return
+    }
+    const exportRows = [
+      ['标题', '作者', '状态', '时间'],
+      ...visibleRows.value.map((row) => [
+        row.title,
+        authorLabel(row.authorId ?? ''),
+        statusText(row),
+        row.created_at || ''
+      ])
+    ]
+    const csv = '\uFEFF' + exportRows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `qznb-content-${kind.value}-` + new Date().toISOString().slice(0, 10) + '.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+    msg.value = `已导出当前页 ${visibleRows.value.length} 条${kindLabel.value}内容。`
+    ElMessage.success(msg.value)
+    void logAdminAction('content_export', { kind: kind.value, count: visibleRows.value.length })
   }
 
   async function moderate(row: ContentRow, action: Action) {

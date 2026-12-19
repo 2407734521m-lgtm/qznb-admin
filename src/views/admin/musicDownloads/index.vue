@@ -157,6 +157,12 @@
             <ElTag :type="statusTag(row.status)">{{ STATUS_LABEL[row.status] || row.status }}</ElTag>
           </template>
         </ElTableColumn>
+        <!-- wo55-352 行复制歌曲信息：只抄歌名/歌手/歌 ID，不含下载链接与失败原因。 -->
+        <ElTableColumn label="操作" width="130">
+          <template #default="{ row }">
+            <ElButton size="small" data-wo="wo55-352" @click="() => void copySongInfo(row)">复制歌曲信息</ElButton>
+          </template>
+        </ElTableColumn>
       </ElTable>
       <div class="mt-3 flex justify-end">
         <ElPagination
@@ -411,6 +417,36 @@
       ElMessage.error('导出失败：' + errMsg(e))
     } finally {
       exporting.value = false
+    }
+  }
+
+  // wo55-352 行复制歌曲信息：只抄当前行已加载的歌名/歌手/歌 ID（exportCsv
+  // 列口径旁的字段：'歌曲' / '歌手' / '歌 ID'），歌手或歌 ID 缺失留空，
+  // 不含下载链接与失败原因；剪贴板写法照本页 exportCsv 的 ElMessage 提示
+  // + 临时文本域兜底。
+  async function copySongInfo(row: DownloadRow): Promise<void> {
+    const text = [
+      '歌名：' + (row.song_name ?? ''),
+      '歌手：' + (row.artist ?? ''),
+      '歌 ID：' + (row.song_id ?? '')
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      ElMessage.success('已复制歌曲信息')
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      try {
+        document.execCommand('copy')
+        ElMessage.success('已复制歌曲信息')
+      } catch {
+        ElMessage.error('复制失败：当前浏览器不允许访问剪贴板，请手动复制。')
+      }
+      ta.remove()
     }
   }
 

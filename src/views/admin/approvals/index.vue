@@ -135,6 +135,10 @@
         <ElButton size="small" :type="onlyMine ? 'primary' : 'default'" @click="toggleOnlyMine">
           {{ onlyMine ? '✓ ' : '' }}只看待我审批（{{ onlyMineCount }}）
         </ElButton>
+        <!-- wo55-346 只看我发起的：只显示当前登录人发起的申请；与「只看待我审批」互斥。 -->
+        <ElButton size="small" :type="onlyMineInitiated ? 'primary' : 'default'" @click="toggleOnlyMineInitiated">
+          {{ onlyMineInitiated ? '✓ ' : '' }}只看我发起的（{{ onlyMineInitiatedCount }}）
+        </ElButton>
         <ElButton size="small" @click="toggleRemainingSort" title="点击切换待审批的剩余期限排序">
           {{ remainingSort === 'asc' ? '剩余最少在前' : '剩余最多在前' }}
         </ElButton>
@@ -157,6 +161,8 @@
         <span class="text-xs text-g-500">勾选待我审批的申请后，点表格上方的「批量驳回」。</span>
       </div>
       <div v-if="onlyMine" class="text-xs text-g-500 mb-2">仅显示待你审批的申请（本人发起的除外）。</div>
+      <!-- wo55-346 我发起的筛选提示。 -->
+      <div v-if="onlyMineInitiated" class="text-xs text-g-500 mb-2">仅显示你发起的申请。</div>
 
       <div class="toolbar">
         <ElInput v-model="searchText" placeholder="搜索申请、目标、申请人、原因…" clearable class="search-input" />
@@ -228,7 +234,7 @@
             <div v-if="row.decided_at" class="cell-sub">处理耗时：{{ formatDuration(new Date(row.decided_at).getTime() - new Date(row.created_at).getTime()) }}</div>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="170">
+        <ElTableColumn label="操作" width="240">
           <template #default="{ row }">
             <template v-if="row.status === 'pending'">
               <ElButton
@@ -249,8 +255,11 @@
               >
                 拒绝申请
               </ElButton>
+              <!-- wo55-345 复制审批摘要：申请 + 目标 + 申请人 + 状态 + 到期时间进剪贴板。 -->
+              <ElButton size="small" @click="() => void copyApprovalSummary(row)">复制审批摘要</ElButton>
             </template>
-            <span v-else class="text-xs text-g-500">—</span>
+            <!-- wo55-345 已处理行同样可复制审批摘要（只读行不给批准/拒绝）。 -->
+            <ElButton v-else size="small" @click="() => void copyApprovalSummary(row)">复制审批摘要</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -364,6 +373,10 @@
   const approvalSort = ref<'default' | 'newest' | 'oldest'>('default')
   const deadlineBucket = ref<DeadlineBucket>('all')
   const onlyMine = ref(false)
+  // wo55-346 只看我发起的开关：只显示我发起的申请（requester_id === me，
+  // 与 wo55-168 本人判定同口径）；与「只看待我审批」互斥；与申请人/状态/
+  // 目标类型筛选叠加；只改展示/筛选，不改审批逻辑与权限。
+  const onlyMineInitiated = ref(false)
   const remainingSort = ref<'asc' | 'desc'>('asc')
   const batchRejectReason = ref('')
   const batchRejectBusy = ref(false)
@@ -454,6 +467,9 @@
   })
 
   const onlyMineCount = computed(() => rows.value.filter((item) => isActionableForMe(item)).length)
+
+  // wo55-346 我发起的计数：我发起的申请数（requester_id === me），从已加载记录派生。
+  const onlyMineInitiatedCount = computed(() => rows.value.filter((item) => item.requester_id === me.value).length)
 
   // 当前登录人的显示名：myName 为主，取不到时用本人发起过的申请上的 requester_name 兜底。
   const myDisplayName = computed(() => {
@@ -553,6 +569,8 @@
       })
     }
     if (onlyMine.value) list = list.filter((item) => isActionableForMe(item))
+    // wo55-346 只看我发起的：只留我发起的申请（requester_id === me）；与上面全部筛选叠加。
+    if (onlyMineInitiated.value) list = list.filter((item) => item.requester_id === me.value)
     if (handlerSelfFilter.value === 'mine') list = list.filter((item) => isHandledByMe(item))
     else if (handlerSelfFilter.value === 'others') {
       list = list.filter((item) => myDisplayName.value !== '' && !!item.decided_by_name && item.decided_by_name !== myDisplayName.value)
@@ -581,12 +599,14 @@
 
   const paged = computed(() => visible.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 
-  watch([filter, applicantFilter, actionTypeFilter, handlerFilter, handlerSelfFilter, deadlineBucket, onlyMine, searchText], () => {
+  watch([filter, applicantFilter, actionTypeFilter, handlerFilter, handlerSelfFilter, deadlineBucket, onlyMine, onlyMineInitiated, searchText], () => {
     page.value = 1
   })
 
   const emptyText = computed(() => {
     if (onlyMine.value) return '没有待你审批的申请。'
+    // wo55-346 我发起的筛选为空时的提示。
+    if (onlyMineInitiated.value) return '没有你发起的审批申请。'
     if (deadlineBucket.value !== 'all') return '该剩余期限分档下没有待审批申请。'
     if (handlerSelfFilter.value === 'mine') return '没有你处理的审批记录。'
     if (handlerSelfFilter.value === 'others') return '没有他人处理的审批记录。'
@@ -629,7 +649,37 @@
     if (onlyMine.value) onlyMine.value = false
     else {
       onlyMine.value = true
+      // wo55-346 与「只看我发起的」互斥：点一个、另一个关掉。
+      onlyMineInitiated.value = false
       filter.value = 'pending'
+    }
+  }
+
+  // wo55-346 只看我发起的开关：只显示我发起的申请；与「只看待我审批」互斥。
+  function toggleOnlyMineInitiated() {
+    if (onlyMineInitiated.value) onlyMineInitiated.value = false
+    else {
+      onlyMineInitiated.value = true
+      onlyMine.value = false
+    }
+  }
+
+  // wo55-345 审批行复制审批摘要：申请 + 目标 + 申请人 + 状态 + 到期时间
+  // 拼成纯文本进剪贴板，只复制当前行已加载字段；到期时间缺失留空，不编造；
+  // 复制完只给轻提示，剪贴板不可用时只报失败、不拦审核。
+  async function copyApprovalSummary(item: ApprovalRequest): Promise<void> {
+    const text = [
+      `申请：${actionLabel(item)}`,
+      `目标：${item.target_name}`,
+      `申请人：${item.requester_name}`,
+      `状态：${statusLabel[item.status]}`,
+      `到期时间：${item.expires_at ? fmtTime(item.expires_at) : ''}`
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      ElMessage.success('审批摘要已复制。')
+    } catch {
+      ElMessage.error('复制失败：这个浏览器不允许直接复制')
     }
   }
 

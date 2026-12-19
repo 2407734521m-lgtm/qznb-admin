@@ -181,9 +181,12 @@
     )
   }
 
+  // p_method 只接受 'email' | 'username'（服务端白名单，其它值会被静默丢弃）。
+  // 按账号是否含 @ 区分，管理后台的登录失败才能进监控统计。
   async function recordFailure(failureClass: 'invalid_credentials' | 'rate_limited' | 'network' | 'other') {
+    const method = formData.account.trim().includes('@') ? 'email' : 'username'
     const { error } = await supabase.rpc('record_auth_login_failure', {
-      p_method: 'admin',
+      p_method: method,
       p_failure_class: failureClass
     })
     if (error) console.warn('管理员登录失败统计暂不可用：', error.message)
@@ -338,20 +341,40 @@
           email: id,
           password: formData.password
         })
-        if (loginError) throw loginError
+        if (loginError) {
+          // 只有真正的“账号或密码不对”才算密码错；限流/服务端故障/其它 Auth
+          // 报错（如邮箱未确认）都不应显示成密码错。
+          const status = (loginError as { status?: unknown })?.status
+          const loginMessage = String(loginError.message ?? '').toLowerCase()
+          if (status === 429 || /rate.?limit|too many/.test(loginMessage)) {
+            throw new Error('login_rate_limited')
+          }
+          if (typeof status === 'number' && status >= 500) throw new Error('login_unavailable')
+          if (/invalid login credentials/.test(loginMessage)) throw new Error('invalid_login')
+          throw new Error('login_unavailable')
+        }
       } else {
         // 用户名登录：Edge Function 服务端验密后直接返回会话，前端 setSession。
         // 不直调 resolve_login_email（自 2026-10-31 起只授 service_role）。
         const { data, error } = await supabase.functions.invoke('username-login', {
           body: { username: id, password: formData.password, remember_device: false }
         })
-        if (error) throw error
+        if (error) {
+          // 非 2xx 时 supabase-js 抛 FunctionsHttpError（函数 503/400 等）；
+          // 网络不通时抛 FunctionsFetchError/FunctionsRelayError。
+          const errorName = (error as { name?: unknown })?.name
+          if (errorName === 'FunctionsFetchError' || errorName === 'FunctionsRelayError') {
+            throw new Error('login_network')
+          }
+          throw new Error('login_unavailable')
+        }
         const session = (data as { session?: { access_token?: string; refresh_token?: string } } | null)?.session
         const accessToken = session?.access_token
         const refreshToken = session?.refresh_token
-        if ((data as { ok?: boolean } | null)?.ok !== true || !accessToken || !refreshToken) {
+        if (!data || (data as { ok?: boolean } | null)?.ok !== true || !accessToken || !refreshToken) {
           const code = (data as { code?: string } | null)?.code
-          if (code === 'rate_limited') throw new Error('rate_limited')
+          if (code === 'rate_limited') throw new Error('login_rate_limited')
+          if (code === 'unavailable') throw new Error('login_unavailable')
           throw new Error('invalid_login')
         }
         const { error: sessionError } = await supabase.auth.setSession({
@@ -372,18 +395,35 @@
       }
     } catch (error) {
       if (signedIn) await supabase.auth.signOut({ scope: 'local' })
-      const message = String((error as { message?: unknown })?.message ?? error).toLowerCase()
-      const failureClass = /429|rate.?limit|too many/.test(message)
-        ? 'rate_limited'
-        : /network|fetch|timeout|failed to fetch/.test(message)
-          ? 'network'
-          : 'invalid_credentials'
+      // 报错分流：只有真正的 invalid_credentials 才显示密码错；限流、网络、
+      // 服务不可用（函数非 2xx / code 'unavailable' / 第二阶段 RPC 报错）各有
+      // 自己的文案，不再全部吞成同一句“密码错”。
+      const rawMessage = String((error as { message?: unknown })?.message ?? error)
+      const message = rawMessage.toLowerCase()
+      const failureKind =
+        rawMessage === 'login_rate_limited' || /429|rate.?limit|too many/.test(message)
+          ? 'rate_limited'
+          : rawMessage === 'login_network' || /network|fetch|timeout|failed to fetch/.test(message)
+            ? 'network'
+            : rawMessage === 'login_unavailable' ||
+                /non-2xx|functionshttperror|edge function returned|unavailable/.test(message) ||
+                / 50[023]/.test(message)
+              ? 'unavailable'
+              : rawMessage === 'invalid_login' || /invalid login credentials/.test(message)
+                ? 'invalid_credentials'
+                : 'other'
+      const failureClass =
+        failureKind === 'unavailable' || failureKind === 'other' ? 'other' : failureKind
       if (!/admin_identity_required/.test(message)) await recordFailure(failureClass)
       err.value = message.includes('admin_identity_required')
         ? '账号或密码错误，或该账号没有管理权限'
-        : failureClass === 'network'
-          ? '网络异常，请检查网络后重试'
-          : '账号或密码错误，或暂时无法登录，请检查后重试'
+        : failureKind === 'rate_limited'
+          ? '尝试过于频繁，请稍后再试'
+          : failureKind === 'network'
+            ? '网络异常，请检查网络后重试'
+            : failureKind === 'unavailable' || failureKind === 'other'
+              ? '服务暂时不可用，请稍后重试'
+              : '账号或密码错误，或暂时无法登录，请检查后重试'
       step.value = 'credentials'
     } finally {
       loading.value = false

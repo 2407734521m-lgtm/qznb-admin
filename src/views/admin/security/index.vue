@@ -135,9 +135,18 @@
         「隐藏」级命中后内容先藏起来，作者本人能看到并收到原因；「直接拒绝」级命中时发布会被拦下并提示修改。
         匹配会忽略空格与常见分隔符（如「加 微 信」）。
       </p>
+      <!-- wo55-347 敏感词关键词搜索框：只搜已加载词表的词文本。 -->
+      <ElInput
+        v-model="wordSearch"
+        placeholder="搜索敏感词"
+        aria-label="搜索敏感词"
+        clearable
+        class="mt-3"
+      />
       <p v-if="words.length === 0" class="text-sm text-g-500 mt-3">暂无敏感词。</p>
+      <p v-else-if="filteredWords.length === 0" class="text-sm text-g-500 mt-3">没有符合搜索条件的敏感词。</p>
       <div v-else class="mt-2">
-        <div v-for="word in words" :key="word.id" class="list-row" :style="{ opacity: word.enabled ? 1 : 0.55 }">
+        <div v-for="word in filteredWords" :key="word.id" class="list-row" :style="{ opacity: word.enabled ? 1 : 0.55 }">
           <div class="flex-cb">
             <strong class="text-sm word-text">{{ word.word }}</strong>
             <span
@@ -232,6 +241,20 @@
           @click="hitResolvedFilter = key"
         >
           {{ label }}（{{ (hitResolvedCounts as Record<string, number>)[key] ?? 0 }}）
+        </ElButton>
+      </div>
+      <!-- wo55-348 按处置动作筛选（复用 HIT_ACTION_LABEL 三档口径：已隐藏/已拒绝/限流隐藏；
+           action 为其他值时不归入三档，只在「全部动作」里出现、列表里仍显示原值）。 -->
+      <div class="chip-row">
+        <span class="text-xs text-g-500" style="align-self: center">按处置动作</span>
+        <ElButton
+          v-for="[key, label] in hitActionOptions"
+          :key="key"
+          size="small"
+          :type="hitActionFilter === key ? 'primary' : 'default'"
+          @click="hitActionFilter = key"
+        >
+          {{ label }}（{{ (hitActionCounts as Record<string, number>)[key] ?? 0 }}）
         </ElButton>
       </div>
       <div class="chip-row">
@@ -744,6 +767,13 @@
   const savingSettings = ref(false)
 
   const words = ref<SensitiveWord[]>([])
+  // wo55-347 敏感词关键词搜索：只在已加载的词表里按词文本做内存过滤，不改词的启用/级别。
+  const wordSearch = ref('')
+  const filteredWords = computed(() => {
+    const q = wordSearch.value.trim()
+    if (!q) return words.value
+    return words.value.filter((word) => word.word.includes(q))
+  })
   const hits = ref<ModerationHit[]>([])
   const names = ref<Record<string, string>>({})
   const riskList = ref<RiskRow[]>([])
@@ -761,6 +791,8 @@
 
   const hitKindFilter = ref('all')
   const hitResolvedFilter = ref('all')
+  // wo55-348 命中记录按处置动作筛选（已隐藏/已拒绝/限流隐藏），与来源/状态筛选叠加。
+  const hitActionFilter = ref('all')
   const bulkHandling = ref(false)
 
   const hitKindOptions: Array<[string, string]> = [
@@ -768,6 +800,10 @@
   ]
   const hitResolvedOptions: Array<[string, string]> = [
     ['all', '全部状态'], ['unresolved', '待处理'], ['resolved', '已解决']
+  ]
+  // wo55-348 处置动作选项：复用 HIT_ACTION_LABEL 三档口径。
+  const hitActionOptions: Array<[string, string]> = [
+    ['all', '全部动作'], ['hidden', '已隐藏'], ['blocked', '已拒绝'], ['rate_limited', '限流隐藏']
   ]
 
   const hitKindCounts = computed(() => {
@@ -782,12 +818,21 @@
     unresolved: hits.value.filter((h) => !h.resolved_at).length,
     resolved: hits.value.filter((h) => h.resolved_at).length
   }))
+  // wo55-348 各处置动作在最近 50 条里的条数（action 为其他值时不计入三档，只在「全部动作」里出现）。
+  const hitActionCounts = computed(() => ({
+    all: hits.value.length,
+    hidden: hits.value.filter((h) => h.action === 'hidden').length,
+    blocked: hits.value.filter((h) => h.action === 'blocked').length,
+    rate_limited: hits.value.filter((h) => h.action === 'rate_limited').length
+  }))
   const filteredHits = computed(() =>
     hits.value.filter(
       (h) =>
         (hitKindFilter.value === 'all' || h.source_kind === hitKindFilter.value) &&
         (hitResolvedFilter.value === 'all' ||
-          (hitResolvedFilter.value === 'resolved' ? !!h.resolved_at : !h.resolved_at))
+          (hitResolvedFilter.value === 'resolved' ? !!h.resolved_at : !h.resolved_at)) &&
+        // wo55-348 按处置动作再筛一层（与来源/状态筛选叠加）。
+        (hitActionFilter.value === 'all' || h.action === hitActionFilter.value)
     )
   )
   const unresolvedFilteredHits = computed(() => filteredHits.value.filter((h) => !h.resolved_at))

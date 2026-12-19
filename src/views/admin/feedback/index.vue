@@ -23,6 +23,10 @@
           </ElButton>
         </ElButtonGroup>
         <ElButton size="small" :loading="loading" @click="refresh">刷新</ElButton>
+        <!-- wo55-343 反馈导出 CSV：只导当前筛选后的反馈（shown）；列与列表一致；无反馈时禁用。 -->
+        <ElButton size="small" :disabled="shown.length === 0" @click="exportFeedbacksCsv">
+          {{ `导出反馈 CSV（${shown.length} 条）` }}
+        </ElButton>
       </div>
       <div class="filter-row">
         <span class="text-xs text-g-500">分类：</span>
@@ -86,6 +90,8 @@
           重新打开
         </ElButton>
         <ElButton v-if="f.user_id" size="small" @click="replyOpen = replyOpen === f.id ? null : f.id">站内私信</ElButton>
+        <!-- wo55-344 复制反馈内容：提交人 + 分类 + 内容 + 时间进剪贴板。 -->
+        <ElButton size="small" @click="copyFeedback(f)">复制反馈内容</ElButton>
         <ElButton v-if="isSuper" size="small" type="danger" @click="delFeedback(f.id)">删除</ElButton>
       </div>
       <div v-if="f.handled_at" class="handled-at">最近处理：{{ new Date(f.handled_at).toLocaleString() }}</div>
@@ -212,6 +218,61 @@
     }
     ElMessage.success('反馈状态已更新' + (fb.user_id ? '，已向提交人发送进度通知。' : '。'))
     await load()
+  }
+
+  // wo55-343 反馈导出 CSV（写法照旧站 wo55-138 exportAppealsCsv：Blob + '\uFEFF' + '\r\n'）：
+  // 只导当前筛选后的反馈（shown：状态/分类筛选都生效）；列为提交人 / 内容 / 分类 / 状态 / 提交时间 / 处理说明，与列表一致；
+  // 提交人取 name、没有写「匿名」；分类 login=登录反馈、其余=意见反馈；处理说明取 admin_note；没有的字段留空，不编造。
+  function exportFeedbacksCsv() {
+    if (!shown.value.length) {
+      ElMessage.warning('当前筛选没有可导出的反馈。')
+      return
+    }
+    const escapeCell = (value: string) => '"' + value.replace(/"/g, '""') + '"'
+    const feedbackStatusLabel = (s: string) => statusLabel[s] ?? s
+    const lines = [['提交人', '内容', '分类', '状态', '提交时间', '处理说明'].map(escapeCell).join(',')]
+    shown.value.forEach((f) => {
+      lines.push(
+        [
+          f.name || '匿名',
+          f.content ?? '',
+          f.kind === 'login' ? '登录反馈' : '意见反馈',
+          feedbackStatusLabel(f.status),
+          new Date(f.created_at).toLocaleString(),
+          f.admin_note ?? ''
+        ]
+          .map(escapeCell)
+          .join(',')
+      )
+    })
+    const stamp = new Date().toISOString().slice(0, 10)
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'qznb-feedbacks-' + stamp + '.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success(`已导出 ${shown.value.length} 条反馈记录。`)
+  }
+
+  // wo55-344 单条反馈复制内容：提交人 + 分类 + 内容 + 时间拼成纯文本进剪贴板，只复制当前行已加载字段；
+  // 剪贴板不可用时只报失败，不拦审核。
+  async function copyFeedback(f: FeedbackRow) {
+    const text = [
+      `提交人：${f.name || '匿名'}`,
+      `分类：${f.kind === 'login' ? '登录反馈' : '意见反馈'}`,
+      `内容：${f.content || '（未填写）'}`,
+      `时间：${new Date(f.created_at).toLocaleString()}`
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      ElMessage.success('反馈内容已复制。')
+    } catch {
+      ElMessage.error('复制失败：这个浏览器不允许直接复制')
+    }
   }
 
   async function delFeedback(id: number) {

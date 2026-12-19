@@ -48,6 +48,25 @@
       <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
     </div>
 
+    <!-- wo55-335：批量栏，只对当前筛选下的待审核行生效 -->
+    <div v-if="pendingShown.length > 0" class="batch-bar">
+      <span>已选 {{ selectedPending.length }} / {{ pendingShown.length }} 条待审核</span>
+      <ElButton size="small" type="primary" :disabled="selectedPending.length === 0 || batchBusy || !!busy" @click="() => void batchSetStatus('published')">
+        批量通过选中歌声
+      </ElButton>
+      <ElButton size="small" :disabled="selectedPending.length === 0 || batchBusy || !!busy" @click="() => void batchSetStatus('hidden')">
+        批量隐藏选中歌声
+      </ElButton>
+      <ElButton
+        size="small"
+        :disabled="batchBusy || selectedPending.length === pendingShown.length"
+        @click="selectedIds = new Set(pendingShown.map((s) => s.id))"
+      >
+        全选待审核
+      </ElButton>
+      <ElButton v-if="selectedPending.length > 0" size="small" @click="selectedIds = new Set()">取消选择</ElButton>
+    </div>
+
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500">正在加载歌声投稿…</p>
     <p v-else-if="shown.length === 0" class="art-card p-5 text-sm text-g-500">这个分类暂时没有投稿。</p>
 
@@ -68,6 +87,15 @@
           <p v-if="song.description" class="song-desc">{{ song.description }}</p>
           <p class="text-xs text-g-500">投稿账号：{{ song.author_id }}</p>
           <div class="row-actions">
+            <!-- wo55-335：仅待审核行可勾选进批量 -->
+            <ElCheckbox
+              v-if="song.status === 'pending'"
+              :model-value="selectedIds.has(song.id)"
+              :disabled="!!busy || batchBusy"
+              @change="() => toggleSelect(song.id)"
+            >
+              选择
+            </ElCheckbox>
             <ElButton v-if="song.status !== 'published'" size="small" type="primary" :disabled="busy === song.id" @click="() => void setStatus(song, 'published')">
               审核通过
             </ElButton>
@@ -121,6 +149,9 @@
   const rows = ref<SongRow[]>([])
   const filter = ref('published')
   const busy = ref<string | null>(null)
+  // wo55-335：批量审核勾选（只对当前筛选下的待审核行生效），照表白墙批量逻辑
+  const selectedIds = ref<Set<string>>(new Set())
+  const batchBusy = ref(false)
   const query = ref('')
   const audioUrls = ref<Record<string, string>>({})
   const loading = ref(true)
@@ -140,6 +171,14 @@
     return byStatus.filter((r) =>
       [r.title, r.description, r.author_id].filter(Boolean).join(' ').toLocaleLowerCase().includes(q)
     )
+  })
+
+  // wo55-335：当前筛选下的待审核行及其勾选，只筛已加载最近 200 条
+  const pendingShown = computed(() => shown.value.filter((r) => r.status === 'pending'))
+  const selectedPending = computed(() => pendingShown.value.filter((r) => selectedIds.value.has(r.id)))
+
+  watch(filter, () => {
+    selectedIds.value = new Set()
   })
 
   function statusTag(status: string): 'success' | 'warning' | 'info' | 'danger' {
@@ -177,20 +216,52 @@
     audioUrls.value = urls
   }
 
-  async function setStatus(song: SongRow, status: string) {
-    busy.value = song.id
-    msg.value = ''
+  // wo55-335：单条与批量共用同一条 song_posts update 逻辑
+  async function updateSongStatus(song: SongRow, status: string): Promise<boolean> {
     const { error } = await supabase
       .from('song_posts')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', song.id)
+    return !error
+  }
+
+  async function setStatus(song: SongRow, status: string) {
+    busy.value = song.id
+    msg.value = ''
+    const ok = await updateSongStatus(song, status)
     busy.value = null
-    if (error) {
+    if (!ok) {
       msg.value = '更新失败，请检查管理员权限与数据库迁移。'
       return
     }
     await logAdminAction('song_wall_status', { id: song.id, status })
     ElMessage.success('歌声投稿状态已更新。')
+    await load()
+  }
+
+  function toggleSelect(id: string) {
+    const next = new Set(selectedIds.value)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    selectedIds.value = next
+  }
+
+  // wo55-335：逐条调 update 逻辑，汇总成功/失败数；只改状态、不删数据
+  async function batchSetStatus(status: string) {
+    if (batchBusy.value || selectedPending.value.length === 0) return
+    batchBusy.value = true
+    msg.value = ''
+    let okCount = 0
+    let failCount = 0
+    for (const song of selectedPending.value) {
+      if (await updateSongStatus(song, status)) {
+        okCount++
+        await logAdminAction('song_wall_status', { id: song.id, status, batch: true })
+      } else failCount++
+    }
+    batchBusy.value = false
+    selectedIds.value = new Set()
+    ElMessage.success(`批量${statusLabel[status] || status}完成：成功 ${okCount} 条${failCount ? `，失败 ${failCount} 条` : ''}。`)
     await load()
   }
 
@@ -242,6 +313,19 @@
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
+  }
+
+  .batch-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--el-border-color);
+    border-radius: 8px;
+    background: var(--el-fill-color-lighter);
+    font-size: 13px;
   }
 
   .song-list {
