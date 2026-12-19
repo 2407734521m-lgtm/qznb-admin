@@ -193,7 +193,7 @@
       <p class="text-xs text-g-500 mt-1">
         点“用此版本填表”，会把该版本的内容（版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小）填进上方发布表单，
         序号自动填为当前序号 +1；确认后点「确认发布原生版」即完成回滚。不会删除任何历史记录。
-        回滚同样要过发布校验：下载地址里的 /releases/&lt;数字&gt;/ 必须等于新序号，对不上会被拦住。
+        回滚同样要过发布校验，但回滚用的旧地址已在发布历史里，序号与地址数字对不上的那条校验会对它放行；SHA-256 与文件大小仍会与实测文件比对，没填就自动填。
       </p>
       <p v-if="releases.length <= 1" class="text-sm text-g-500 mt-2">
         暂无可回滚的原生版旧版（至少发布两版后这里才有上一版）。
@@ -285,12 +285,25 @@
     return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`
   }
 
+  /** 从下载地址里取 /releases/<数字>/ 的数字，取不到返回 null。 */
+  function releaseCodeInApkUrl(url: string): number | null {
+    const m = /\/releases\/(\d+)\//.exec(url)
+    if (!m) return null
+    const n = Number(m[1])
+    return Number.isSafeInteger(n) ? n : null
+  }
+
   /**
    * 前端校验，与 admin_publish_native_app_release() 的后端校验逐项对齐：
    * 名字 1–40 字；序号为大于当前镜像值的正整数；APK 地址 HTTPS 且 ≤1000 字；
    * 最低序号在 0 到新序号之间；说明 ≤4000 字。
    * SHA-256 与文件大小可空：空着由发布前实测自动填（见 publishRelease），
    * 填了才验格式——SHA 须为 64 位十六进制，大小须为大于 0 的整数。
+   * 序号-地址核对（回滚感知，2026-12-19 晚事故后加）：只有当这个下载地址从未在
+   * 发布历史里出现过（全新发布）时，才要求地址里的 /releases/<数字>/ 等于填的
+   * 序号；地址已在历史里出现过的属于重发/回滚，跳过这一条——回滚本来就是拿旧
+   * 地址配新序号（当前序号 +1）再发，严格比对会把回滚拦死。历史读不到时
+   * knownApkUrls 为空，地址按全新处理（fail closed）。
    * 返回第一条错误文案，通过返回 null。
    */
   function validateNativeReleaseForm(
@@ -304,7 +317,8 @@
       apkSha256: string
       fileSizeText: string
     },
-    currentCode: number
+    currentCode: number,
+    knownApkUrls: string[]
   ): string | null {
     const name = (input.versionName ?? '').trim()
     if (!name || name.length > 40) return '请填写 1～40 个字符的版本名称。'
@@ -313,6 +327,11 @@
     if (!Number.isSafeInteger(code) || code <= currentCode) return '新版本序号必须是大于当前版本的正整数。'
     const url = (input.apkUrl ?? '').trim()
     if (!/^https:\/\//i.test(url) || url.length > 1000) return '安装包地址必须使用 HTTPS。'
+    if (!knownApkUrls.includes(url)) {
+      const urlCode = releaseCodeInApkUrl(url)
+      if (urlCode === null) return '下载地址里没有 /releases/<序号>/ 这一段，对不上序号。发布已拦住：请把安装包放到形如 …/releases/' + code + '/… 的地址再发。'
+      if (urlCode !== code) return '序号与下载地址对不上：地址里是 /releases/' + urlCode + '/，填的序号是 ' + code + '，发布已拦住。请改对序号或地址再发。'
+    }
     const minCodeText = (input.minCodeText ?? '').trim()
     if (!/^\d+$/.test(minCodeText)) return '最低可用序号必须是 0 到新版本序号之间的整数。'
     const minCode = Number(minCodeText)
@@ -327,14 +346,6 @@
       if (!Number.isSafeInteger(fileSize) || fileSize <= 0) return '文件大小必须是大于 0 的整数（字节），不填会在发布时按实测自动填入。'
     }
     return null
-  }
-
-  /** 从下载地址里取 /releases/<数字>/ 的数字，取不到返回 null。 */
-  function releaseCodeInApkUrl(url: string): number | null {
-    const m = /\/releases\/(\d+)\//.exec(url)
-    if (!m) return null
-    const n = Number(m[1])
-    return Number.isSafeInteger(n) ? n : null
   }
 
   /**
@@ -467,7 +478,8 @@
         apkSha256: vals.value.native_app_sha256 ?? '',
         fileSizeText: vals.value.native_app_file_size ?? ''
       },
-      currentCode
+      currentCode,
+      releases.value.map((r) => r.apk_url)
     )
     if (formError) {
       msg.value = formError
@@ -483,23 +495,10 @@
     const typedSizeText = (vals.value.native_app_file_size ?? '').trim()
 
     // 发布前核对（2026-12-19 晚事故后加，任一项不对就拦住、不调发布接口）：
-    // (a) 下载地址里 /releases/<数字>/ 的数字必须等于填的序号——序号填错是上次
-    //     死循环弹更新的直接原因；
+    // (a) 序号-地址核对已在 validateNativeReleaseForm 里做过（回滚感知：全新地址才
+    //     要求地址里的 /releases/<数字>/ 等于序号，历史里出现过的旧地址放行）；
     // (b) 拉取该地址的安装包实测：SHA-256 与大小填了就逐项比对，填错拦住；
     //     没填就用实测值自动填上再发，保证发出去的永远是真实值；文件拉不到也拦住。
-    const urlCode = releaseCodeInApkUrl(url)
-    if (urlCode === null) {
-      const e = '发布已拦住：下载地址里没有 /releases/<序号>/ 这一段，对不上序号。请把安装包放到形如 …/releases/' + code + '/… 的地址再发。'
-      msg.value = e
-      ElMessage.error(e)
-      return
-    }
-    if (urlCode !== code) {
-      const e = '发布已拦住：序号与下载地址对不上——地址里是 /releases/' + urlCode + '/，填的序号是 ' + code + '。请改对序号或地址再发。'
-      msg.value = e
-      ElMessage.error(e)
-      return
-    }
     let measured: { size: number; sha256: string }
     try {
       measured = await measureApkFile(url)
