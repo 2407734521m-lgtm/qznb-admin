@@ -82,6 +82,25 @@
             {{ reportDurationSort === 'longest' ? '最长在前' : '最短在前' }}
           </ElButton>
         </div>
+        <!-- wo55-381 已处理举报按处理时长分档筛选：处理时长 = handled_at − created_at -->
+        <div v-if="reportOutcomeFilter !== 'pending'" class="toolbar">
+          <span class="text-xs text-g-500">处理时长：</span>
+          <ElButton size="small" :type="reportHandleDurationBucket === 'all' ? 'primary' : 'default'" @click="reportHandleDurationBucket = 'all'">
+            全部（{{ reportHandleDurationCounts.all }}）
+          </ElButton>
+          <ElButton size="small" :type="reportHandleDurationBucket === 'lt1' ? 'primary' : 'default'" @click="reportHandleDurationBucket = 'lt1'">
+            &lt;1小时（{{ reportHandleDurationCounts.lt1 }}）
+          </ElButton>
+          <ElButton size="small" :type="reportHandleDurationBucket === '1to24' ? 'primary' : 'default'" @click="reportHandleDurationBucket = '1to24'">
+            1–24小时（{{ reportHandleDurationCounts['1to24'] }}）
+          </ElButton>
+          <ElButton size="small" :type="reportHandleDurationBucket === 'gt24' ? 'primary' : 'default'" @click="reportHandleDurationBucket = 'gt24'">
+            &gt;24小时（{{ reportHandleDurationCounts.gt24 }}）
+          </ElButton>
+        </div>
+        <p v-if="reportOutcomeFilter !== 'pending'" class="text-xs text-g-500 mt-1">
+          处理时长 = 处理时间 − 举报时间；没有处理时间的已处理记录只计入「全部」，不进分档。
+        </p>
         <div v-if="reportTargetTypes.length > 0" class="toolbar">
           <span class="text-xs text-g-500">目标类型：</span>
           <ElButton size="small" :type="reportTargetFilter === 'all' ? 'primary' : 'default'" @click="reportTargetFilter = 'all'">
@@ -181,6 +200,22 @@
         </ElButton>
         <span class="text-xs text-g-500">超期 {{ overdueCount }} 条</span>
         <span v-if="onlyOverdue" class="text-xs text-g-500">仅显示等待超过 24 小时的待办。</span>
+      </div>
+      <!-- wo55-379 只看待我审批：口径见开关旁说明 -->
+      <div class="toolbar">
+        <ElButton
+          size="small"
+          :type="onlyMineTodo ? 'primary' : 'default'"
+          :disabled="!me"
+          :title="!me ? '未取到当前登录人，暂不可按本人筛选' : '只显示待你审批的待办：审批类只留待审批且非我发起的；其余待办无指派人，均为待你处理，本人发起的除外'"
+          @click="onlyMineTodo = !onlyMineTodo"
+        >
+          {{ onlyMineTodo ? '✓ 只看待我审批' : '只看待我审批' }}{{ onlyMineTodoCount ? `（${onlyMineTodoCount}）` : '' }}
+        </ElButton>
+        <span class="text-xs text-g-500">
+          口径：审批类只留待审批且非我发起的（照搬审批中心）；其余待办无指派人，均为待你处理，本人发起的除外。
+        </span>
+        <span v-if="!me" class="text-xs text-g-500">未取到当前登录人，暂不可按本人筛选。</span>
       </div>
       <div class="toolbar">
         <span class="text-xs text-g-500">等待时长：</span>
@@ -291,13 +326,26 @@
           <p v-if="customReplyTemplates.length === 0" class="text-xs text-g-500 mt-2">还没有自定义模板，在下面新增一条。</p>
           <div v-for="t in customReplyTemplates" :key="t.id" class="template-row">
             <div class="text-sm"><b>{{ t.name }}</b><span class="text-xs text-g-500"> · {{ t.text }}</span></div>
-            <ElButton size="small" type="danger" :disabled="batchBusy" @click="() => void deleteCustomReplyTemplate(t.id)">删除</ElButton>
+            <!-- wo55-378 编辑自定义模板：内置 4 条无编辑按钮 -->
+            <div style="display: flex; gap: 6px; flex-shrink: 0">
+              <ElButton size="small" :disabled="batchBusy" @click="openEditCustomReplyTemplate(t)">编辑</ElButton>
+              <ElButton size="small" type="danger" :disabled="batchBusy" @click="() => void deleteCustomReplyTemplate(t.id)">删除</ElButton>
+            </div>
           </div>
           <div class="toolbar mt-2">
             <ElInput v-model="newTemplateName" :maxlength="20" placeholder="模板名称（最多 20 字）" style="width: 150px" />
             <ElInput v-model="newTemplateText" :maxlength="200" placeholder="模板内容（最多 200 字）" style="flex: 1" />
             <ElButton size="small" :disabled="batchBusy" @click="addCustomReplyTemplate">新增模板</ElButton>
           </div>
+          <!-- wo55-378 编辑自定义模板弹窗 -->
+          <ElDialog v-model="editTemplateDialogVisible" title="编辑自定义模板" width="480px">
+            <ElInput v-model="editTemplateName" :maxlength="20" placeholder="模板名称（最多 20 字）" />
+            <ElInput v-model="editTemplateText" type="textarea" :rows="3" :maxlength="200" placeholder="模板内容（最多 200 字）" class="mt-2" />
+            <template #footer>
+              <ElButton @click="editTemplateDialogVisible = false">取消</ElButton>
+              <ElButton type="primary" @click="saveEditCustomReplyTemplate">保存</ElButton>
+            </template>
+          </ElDialog>
         </div>
       </div>
     </div>
@@ -412,6 +460,19 @@
             <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void reportHandle(item.row, true)">已处理</ElButton>
             <ElButton size="small" :disabled="busyKey === item.key" @click="() => void reportHandle(item.row, false)">驳回</ElButton>
             <ElButton size="small" @click="() => void copyReport(item.row)">复制举报内容</ElButton>
+          </div>
+          <!-- wo55-380 同时禁言被举报作者：默认不勾；作者查不到/是本人/非超管时禁用并写清原因 -->
+          <div class="mt-2">
+            <ElCheckbox
+              :model-value="!!reportMuteChecked[item.row.id]"
+              :disabled="reportMuteState(item.row).disabled || busyKey === item.key"
+              :title="reportMuteState(item.row).reason"
+              @change="(v: unknown) => (reportMuteChecked = { ...reportMuteChecked, [item.row.id]: v === true })"
+            >
+              同时禁言被举报作者{{ reportMuteState(item.row).authorName ? `（${reportMuteState(item.row).authorName}）` : '' }}
+            </ElCheckbox>
+            <span v-if="reportMuteState(item.row).disabled" class="text-xs text-g-500"> · {{ reportMuteState(item.row).reason }}</span>
+            <span v-else class="text-xs text-g-500"> · 社区禁言 24 小时，原因用上方理由框</span>
           </div>
         </template>
       </template>
@@ -648,6 +709,7 @@
     title?: string | null
     excerpt?: string | null
     open_at?: string | null
+    author_id?: string | null
     author_name?: string | null
     state?: string | null
     deleted?: boolean
@@ -799,7 +861,11 @@
   const waitSortNewestFirst = ref(false)
   const reportReasonLengthFilter = ref<'all' | 'short' | 'medium' | 'long'>('all')
   const reportDurationSort = ref<'longest' | 'shortest'>('longest')
+  // wo55-381 已处理举报按处理时长分档：全部 / <1 小时 / 1–24 小时 / >24 小时
+  const reportHandleDurationBucket = ref<'all' | 'lt1' | '1to24' | 'gt24'>('all')
   const onlyOverdue = ref(false)
+  // wo55-379 只看待我审批
+  const onlyMineTodo = ref(false)
   const waitBucketFilter = ref<'all' | 'lt1' | '1to24' | 'gt24'>('all')
   const onlyBacklog72 = ref(false)
   const appealWaitBucket = ref<'all' | 'lt24' | '24to72' | 'gt72'>('all')
@@ -820,6 +886,14 @@
   const replyTemplateManageOpen = ref(false)
   const newTemplateName = ref('')
   const newTemplateText = ref('')
+  // wo55-378 编辑自定义模板弹窗状态
+  const editTemplateDialogVisible = ref(false)
+  const editTemplateId = ref('')
+  const editTemplateName = ref('')
+  const editTemplateText = ref('')
+  // wo55-380 举报目标解析（复用 admin_appeal_target）与「同时禁言作者」勾选
+  const reportTargets = ref<Record<number, AppealTarget>>({})
+  const reportMuteChecked = ref<Record<number, boolean>>({})
 
   function setMsg(s: string) {
     banner.value = s
@@ -952,6 +1026,8 @@
     personFilter.value = 'all'
     reportReasonLengthFilter.value = 'all'
     reportDurationSort.value = 'longest'
+    reportHandleDurationBucket.value = 'all'
+    onlyMineTodo.value = false
     todoTargetFilter.value = 'all'
     waitBucketFilter.value = 'all'
     onlyBacklog72.value = false
@@ -1079,6 +1155,25 @@
       )
       appealTargets.value = Object.fromEntries(targets)
     } else appealTargets.value = {}
+    // wo55-380 举报目标解析：与申诉同一调用 admin_appeal_target，取 author_id；
+    // 目标类型不支持时 RPC 报错，这里记 exists:false + state:'__error__'，复选框禁用并写清原因。
+    if (reports.value.length) {
+      const rtargets = await Promise.all(
+        reports.value.map(async (row) => {
+          const { data, error } = await supabase.rpc('admin_appeal_target', {
+            p_target_type: row.target_type,
+            p_target_id: row.target_id
+          })
+          return [
+            row.id,
+            error
+              ? { exists: false, target_type: row.target_type, target_id: String(row.target_id), state: '__error__' }
+              : (data as unknown as AppealTarget)
+          ] as const
+        })
+      )
+      reportTargets.value = Object.fromEntries(rtargets)
+    } else reportTargets.value = {}
     void loadOps()
 
     if (loveRows.length) {
@@ -1228,15 +1323,26 @@
       filter.value === 'report' && reportReasonLengthFilter.value !== 'all'
         ? byTarget.filter((x) => x.kind === 'report' && reasonLengthBucket(x.row.reason) === reportReasonLengthFilter.value)
         : byTarget
+    // wo55-381 处理时长分档：只在看已处理举报时生效；待处理项原样通过，
+    // 无 handled_at 的已处理项不进分档（分档下不显示，「全部」里仍在）。
+    const byHandleDuration =
+      filter.value === 'report' && reportOutcomeFilter.value !== 'pending' && reportHandleDurationBucket.value !== 'all'
+        ? byReasonLength.filter(
+            (x) =>
+              x.kind !== 'report' ||
+              !x.handled ||
+              reportHandleDurationBucketOf(handleDurationMs(x.row.created_at, x.row.handled_at), reportHandleDurationBucket.value)
+          )
+        : byReasonLength
     if (filter.value === 'report' && personFilter.value !== 'all') {
-      return byReasonLength.filter(
+      return byHandleDuration.filter(
         (x) => x.kind === 'report' && (personFilter.value === '__unknown__' ? !x.row.reporter_id : x.row.reporter_id === personFilter.value)
       )
     }
     if (filter.value === 'appeal' && personFilter.value !== 'all') {
-      return byReasonLength.filter((x) => x.kind === 'appeal' && x.row.profile_id === personFilter.value)
+      return byHandleDuration.filter((x) => x.kind === 'appeal' && x.row.profile_id === personFilter.value)
     }
-    return byReasonLength
+    return byHandleDuration
   })
 
   const overdueCount = computed(() => preOverdueItems.value.filter(isOverdueItem).length)
@@ -1301,15 +1407,50 @@
             return h > 72
           })
         : byTarget
-    if (waitBucketFilter.value === 'all') return byAppealBucket
-    return byAppealBucket.filter((item) => {
-      if ((item.kind === 'report' || item.kind === 'appeal') && item.handled) return true
-      const h = waitHours(item.at)
-      if (waitBucketFilter.value === 'lt1') return h < 1
-      if (waitBucketFilter.value === '1to24') return h >= 1 && h < 24
-      return h >= 24
-    })
+    const byWait =
+      waitBucketFilter.value === 'all'
+        ? byAppealBucket
+        : byAppealBucket.filter((item) => {
+            if ((item.kind === 'report' || item.kind === 'appeal') && item.handled) return true
+            const h = waitHours(item.at)
+            if (waitBucketFilter.value === 'lt1') return h < 1
+            if (waitBucketFilter.value === '1to24') return h >= 1 && h < 24
+            return h >= 24
+          })
+    // wo55-379 只看待我审批：只留未处理的、待我审批的待办，已处理记录不属于待办、开关开时不显示。
+    if (!onlyMineTodo.value) return byWait
+    return byWait.filter((item) => !isHandledItem(item) && isActionableForMe(item))
   })
+
+  // wo55-379 只看待我审批的判定：审批类照搬审批中心 isActionableForMe
+  // （待审批且非我发起，申请人不能批自己的申请）；其余待办无指派人字段，
+  // 均为待我处理，本人发起的除外。
+  function isActionableForMe(item: Item): boolean {
+    if (!me.value) return false
+    const row = item.row
+    switch (item.kind) {
+      case 'approval':
+        return row.requester_id !== me.value
+      case 'love':
+      case 'song':
+        return row.author_id !== me.value
+      case 'game':
+        return row.profile_id !== me.value
+      case 'report':
+        return row.reporter_id !== me.value
+      case 'feedback':
+        return !row.user_id || row.user_id !== me.value
+      case 'appeal':
+      case 'contact':
+        return row.profile_id !== me.value
+      case 'hit':
+        return !row.author_id || row.author_id !== me.value
+      case 'hiddenPost':
+        return row.author_id !== me.value
+      default:
+        return true
+    }
+  }
 
   const counts = computed<Record<'all' | Kind, number>>(() => ({
     all:
@@ -1341,6 +1482,28 @@
     })
     return next
   })
+  // wo55-381 已处理举报处理时长分档条数：只计当前处理结果视图里的已处理项；
+  // 处理时长 = handled_at − created_at，无 handled_at 的不进分档（只在「全部」里）。
+  const reportHandleDurationCounts = computed(() => {
+    const next = { all: 0, lt1: 0, '1to24': 0, gt24: 0 }
+    reportRowsInView.value.forEach(({ row, handled }) => {
+      if (!handled) return
+      const ms = handleDurationMs(row.created_at, row.handled_at)
+      if (ms === null) return
+      next.all++
+      if (ms < 3600000) next.lt1++
+      else if (ms <= 24 * 3600000) next['1to24']++
+      else next.gt24++
+    })
+    return next
+  })
+  function reportHandleDurationBucketOf(ms: number | null, bucket: 'all' | 'lt1' | '1to24' | 'gt24'): boolean {
+    if (ms === null) return false
+    if (bucket === 'all') return true
+    if (bucket === 'lt1') return ms < 3600000
+    if (bucket === '1to24') return ms >= 3600000 && ms <= 24 * 3600000
+    return ms > 24 * 3600000
+  }
   const personOptions = computed(() => {
     const m = new Map<string, number>()
     if (filter.value === 'report') {
@@ -1370,15 +1533,19 @@
   })
   const isHandledItem = (item: Item) => (item.kind === 'report' || item.kind === 'appeal') && item.handled
   const todoItems = computed(() => items.value.filter((item) => !isHandledItem(item)))
+  // wo55-379 只看待我审批条数：按待办聚合（未处理项）计，与开关是否打开无关。
+  const onlyMineTodoCount = computed(() => preOverdueItems.value.filter((item) => !isHandledItem(item) && isActionableForMe(item)).length)
   const emptyText = computed(() =>
     counts.value.all === 0
       ? '全部处理完了，没有待办。'
       : onlyBacklog72.value
         ? '没有等待超过 72 小时的待办。'
-        : (filter.value === 'report' && reportOutcomeFilter.value !== 'pending') ||
-            (filter.value === 'appeal' && appealStatusFilter.value !== 'pending')
-          ? '这个筛选下没有已处理记录。'
-          : '这个分类没有待办。'
+        : onlyMineTodo.value
+          ? '没有待你审批的待办。'
+          : (filter.value === 'report' && reportOutcomeFilter.value !== 'pending') ||
+              (filter.value === 'appeal' && appealStatusFilter.value !== 'pending')
+            ? '这个筛选下没有已处理记录。'
+            : '这个分类没有待办。'
   )
 
   // —— 批量 ——
@@ -1446,6 +1613,56 @@
     newTemplateName.value = ''
     newTemplateText.value = ''
     setMsg(`已新增快捷回复模板「${name}」。`)
+  }
+  // wo55-378 编辑自定义模板：只改自定义模板，内置 4 条不在此列表里、没有编辑入口；
+  // 保存写回同一 localStorage 键（qz-review-reply-templates）。
+  function openEditCustomReplyTemplate(t: ReviewReplyTemplate) {
+    editTemplateId.value = t.id
+    editTemplateName.value = t.name
+    editTemplateText.value = t.text
+    editTemplateDialogVisible.value = true
+  }
+  function saveEditCustomReplyTemplate() {
+    const name = editTemplateName.value.trim().slice(0, 20)
+    const text = editTemplateText.value.trim().slice(0, 200)
+    if (!name || !text) {
+      setMsg('保存模板：请先填写模板名称和内容。')
+      return
+    }
+    const target = customReplyTemplates.value.find((t) => t.id === editTemplateId.value)
+    if (!target) {
+      editTemplateDialogVisible.value = false
+      return
+    }
+    const next = customReplyTemplates.value.map((t) => (t.id === editTemplateId.value ? { ...t, name, text } : t))
+    customReplyTemplates.value = next
+    try {
+      localStorage.setItem(REVIEW_REPLY_TEMPLATES_KEY, JSON.stringify(next))
+    } catch {
+      /* 本机存不下只影响模板，不阻断审核 */
+    }
+    editTemplateDialogVisible.value = false
+    setMsg(`已修改快捷回复模板「${name}」。`)
+  }
+  // wo55-380 举报作者禁言状态：作者解析复用 admin_appeal_target（load 里已查好）；
+  // 禁言 RPC 本身只限超管（生产函数校验），非超管直接禁用；目标已删/查不到作者/
+  // 作者就是本人时同样禁用并写清原因。
+  function reportMuteState(row: { id: number; target_type: string; target_id: string }): {
+    disabled: boolean
+    reason: string
+    authorId: string | null
+    authorName: string
+  } {
+    if (!isSuper.value) return { disabled: true, reason: '仅超级管理员可执行禁言', authorId: null, authorName: '' }
+    const target = reportTargets.value[row.id]
+    if (!target) return { disabled: true, reason: '作者信息加载中', authorId: null, authorName: '' }
+    if (target.state === '__error__') return { disabled: true, reason: '目标类型不支持，查不到作者', authorId: null, authorName: '' }
+    if (!target.exists) return { disabled: true, reason: '目标已不存在，查不到作者', authorId: null, authorName: '' }
+    if (target.deleted) return { disabled: true, reason: '目标已被删除，不再禁言作者', authorId: null, authorName: '' }
+    if (!target.author_id) return { disabled: true, reason: '查不到作者', authorId: null, authorName: '' }
+    if (target.author_id === me.value)
+      return { disabled: true, reason: '被举报作者就是你本人', authorId: target.author_id, authorName: target.author_name ?? '' }
+    return { disabled: false, reason: '', authorId: target.author_id, authorName: target.author_name ?? '' }
   }
   async function deleteCustomReplyTemplate(id: string) {
     const target = customReplyTemplates.value.find((t) => t.id === id)
@@ -1632,26 +1849,58 @@
     setMsg(approve ? '段位已通过。' : '段位已驳回。')
     await load(true)
   }
-  async function reportHandle(r: { id: number }, ok: boolean) {
+  async function reportHandle(r: { id: number; target_type: string; target_id: string }, ok: boolean) {
     if (busyKey.value) return
     const draftReason = (reportReasonDrafts.value[r.id] ?? '').trim()
     const answer = ok ? null : draftReason ? draftReason : await promptIt('驳回原因（可选）：')
     if (!ok && answer === null) return
+    const muteOn = !!reportMuteChecked.value[r.id]
     busyKey.value = 'report-' + r.id
     const { error } = await supabase
       .from('reports')
       .update({ status: ok ? 'done' : 'rejected', handle_note: (answer ?? '') || null, handled_at: new Date().toISOString() })
       .eq('id', r.id)
-    busyKey.value = null
     if (error) {
+      busyKey.value = null
       setMsg('失败：' + errMsg(error))
       return
     }
     const next = { ...reportReasonDrafts.value }
     delete next[r.id]
     reportReasonDrafts.value = next
+    const nextMute = { ...reportMuteChecked.value }
+    delete nextMute[r.id]
+    reportMuteChecked.value = nextMute
     await logAdminAction('report_handle', { id: r.id, result: ok ? 'done' : 'rejected', note: answer ?? '' })
-    setMsg('举报已处理。')
+    // wo55-380 勾选「同时禁言被举报作者」时，举报处理成功后追加社区禁言 24 小时
+    // （成员管理批量禁言的默认时长）；原因复用理由框，RPC 要求原因 8–500 字，
+    // 理由太短时补「举报处理：」前缀、仍不足 8 字时用默认原因；禁言成败与举报
+    // 处理分开报，禁言失败不影响举报已成功的结论。
+    if (!muteOn) {
+      setMsg('举报已处理。')
+    } else {
+      const muteState = reportMuteState(r)
+      if (muteState.disabled || !muteState.authorId) {
+        setMsg(`举报已处理；禁言未执行：${muteState.reason || '查不到作者'}。`)
+      } else {
+        let muteReason = draftReason
+        if (muteReason.length < 8) muteReason = draftReason ? `举报处理：${draftReason}` : '举报成立，社区禁言 24 小时'
+        if (muteReason.length < 8) muteReason = '举报成立，社区禁言 24 小时'
+        const { error: muteError } = await supabase.rpc('admin_apply_member_moderation', {
+          p_target_user_id: muteState.authorId,
+          p_action_type: 'community_mute',
+          p_reason: muteReason.slice(0, 500),
+          p_duration_hours: 24
+        })
+        if (muteError) {
+          setMsg(`举报已处理；禁言失败：${errMsg(muteError)}（作者未被禁言）。`)
+        } else {
+          await logAdminAction('report_mute_author', { id: r.id, target_user_id: muteState.authorId, duration_hours: 24, reason: muteReason })
+          setMsg(`举报已处理；已同时禁言被举报作者${muteState.authorName ? ` ${muteState.authorName}` : ''}（社区禁言 24 小时）。`)
+        }
+      }
+    }
+    busyKey.value = null
     await load(true)
   }
   async function copyReport(r: { target_type: string; target_id: string; reporter_id: string | null; reason: string | null }) {

@@ -68,7 +68,7 @@
       <p v-if="loadError" class="err-text">读取失败：{{ loadError }}</p>
 
       <div class="filter-row">
-        <ElInput v-model="query" placeholder="搜索用户名、真实姓名、QQ 号、邮箱或账号 ID" clearable class="search-input" />
+        <ElInput v-model="query" placeholder="搜索用户名、真实姓名、QQ 号、邮箱或账号 ID，支持拼音首字母（如 wz 搜王志）" clearable class="search-input" />
         <ElInput v-model="noteKeyword" placeholder="按用户名或备注关键词搜索" clearable class="note-input" />
       </div>
 
@@ -261,6 +261,10 @@
         <ElButton size="small" @click="exportFilteredJson">导出当前筛选 JSON</ElButton>
         <ElButton size="small" :disabled="dormantMembers.length === 0" @click="exportDormantCsv">
           导出沉寂成员 CSV（{{ dormantMembers.length }}）
+        </ElButton>
+        <!-- wo55-387 给沉寂成员发通知：复用 wo55-133 口径，写 localStorage 后跳通知中心；无沉寂成员时禁用。 -->
+        <ElButton size="small" :disabled="dormantMembers.length === 0" @click="notifyDormantMembers">
+          给沉寂成员发通知（{{ dormantMembers.length }}）
         </ElButton>
         <ElButton size="small" :disabled="selected.size === 0" @click="exportSelectedCsv">
           导出已选成员 CSV{{ selected.size > 0 ? `（${selected.size}）` : '' }}
@@ -515,6 +519,8 @@
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
+  // wo55-386 拼音首字母搜索：轻量首字母表（见 src/utils/pinyinInitials.ts）。
+  import { matchesPinyinInitials } from '@/utils/pinyinInitials'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useRouter, useRoute } from 'vue-router'
   import EmptyOrPager from '../moderate/EmptyOrPager.vue'
@@ -1181,11 +1187,16 @@
         if (!Number.isFinite(created) || created < cutoff) return false
       }
       if (!q) return true
-      // 拼音首字母搜索：新后台没有旧站 admin-pro/pinyin.ts 的拼音表，暂只做原文子串匹配。
+      // wo55-386 拼音首字母搜索：原文子串命中即显示；输入为拉丁字母时，
+      // 再把真实姓名/显示名按字转首字母后做前缀/子串匹配（如 wz 匹配王志、w 匹配所有王姓）。
       const hay = [r.username, r.display_name ?? '', r.real_name ?? '', r.email ?? '', r.id, qqFromEmail(r.email)]
         .join(' ')
         .toLocaleLowerCase()
-      return hay.includes(q)
+      if (hay.includes(q)) return true
+      if (/^[a-z]+$/.test(q)) {
+        return matchesPinyinInitials(q, r.display_name ?? '') || matchesPinyinInitials(q, r.real_name ?? '')
+      }
+      return false
     })
     const time = (value: string | null) => {
       const parsed = value ? Date.parse(value) : 0
@@ -1566,6 +1577,29 @@
     }
     selected.value = new Set()
     ElMessage.success(`已选 ${targets.length} 位成员，正在打开通知中心填写通知。`)
+    void router.push({ name: 'Notifications' })
+  }
+
+  // wo55-387 给沉寂成员发通知：复用 notifySelectedMembers（wo55-133）的超管门控、
+  // 提示文案与 handoff 口径——写 localStorage 'qznb-admin-notify-recipients' 后跳通知中心；
+  // 收件人为全部沉寂成员（dormantMembers，不含本人，与已选发通知一致）。
+  function notifyDormantMembers() {
+    if (!isSuper.value) {
+      ElMessage.warning('批量发通知仅限超级管理员操作。')
+      return
+    }
+    const targets = dormantMembers.value.filter((a) => a.id !== me.value)
+    if (!targets.length) {
+      ElMessage.warning('当前没有沉寂成员（30 天未上线，含从未上线）。')
+      return
+    }
+    try {
+      localStorage.setItem('qznb-admin-notify-recipients', JSON.stringify(targets.map((a) => a.id)))
+    } catch {
+      ElMessage.error('本机存储不可用，无法把收件人带到通知中心。')
+      return
+    }
+    ElMessage.success(`已选 ${targets.length} 位沉寂成员，正在打开通知中心填写通知。`)
     void router.push({ name: 'Notifications' })
   }
 

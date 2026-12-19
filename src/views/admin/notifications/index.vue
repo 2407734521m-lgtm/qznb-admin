@@ -30,6 +30,24 @@
           <div class="chip-row">
             <ElButton size="small" @click="selectAllRecipients">全选</ElButton>
             <ElButton size="small" @click="selectedRecipients = []">清空已选</ElButton>
+            <!-- wo55-385 只选管理员 / 只选超管：角色取自 admin_member_accounts 的 role 字段 -->
+            <ElButton
+              size="small"
+              :disabled="!rolesLoaded || adminRoleCount === 0"
+              :title="adminRoleButtonTitle"
+              @click="selectByRole('admin')"
+            >
+              只选管理员（{{ adminRoleCount }}）
+            </ElButton>
+            <ElButton
+              size="small"
+              :disabled="!isSuperAdmin || !rolesLoaded || superAdminRoleCount === 0"
+              :title="superAdminRoleButtonTitle"
+              @click="selectByRole('super_admin')"
+            >
+              只选超管（{{ superAdminRoleCount }}）
+            </ElButton>
+            <span v-if="!isSuperAdmin" class="text-xs text-g-500">角色名单仅超管可读，当前账号不是超管，按角色快选不可用</span>
             <span class="text-xs text-g-500">已选 {{ selectedRecipients.length }}/100 人</span>
           </div>
           <div v-if="selectedRecipients.length > 0" class="chip-row">
@@ -215,6 +233,12 @@
           <ElCheckbox v-model="pinnedOnly">只看置顶</ElCheckbox>
           <ElTag type="warning">{{ pinnedCount }} 条已置顶</ElTag>
         </label>
+        <!-- wo55-384 只看已归档：只显示本次查看已归档的通知（archivedIds 里的条目） -->
+        <label class="switch-label" title="只显示本次查看已归档的通知；归档仅本次查看隐藏，刷新后恢复">
+          <ElCheckbox v-model="archivedOnly">只看已归档</ElCheckbox>
+          <ElTag type="warning">{{ archivedIds.length }} 条已归档</ElTag>
+        </label>
+        <span class="text-xs text-g-500">归档仅本次查看隐藏，刷新后恢复</span>
       </div>
 
       <div class="chip-row mt-3">
@@ -357,13 +381,17 @@
       <p v-if="loading" class="empty-text">正在读取通知记录…</p>
       <p v-else-if="loaded && shown.length === 0" class="empty-text">
         {{
-          pinnedOnly
-            ? pinnedCount === 0
-              ? '暂无置顶通知：先点某条通知旁的「置顶」，再打开「只看置顶」开关。'
-              : '当前筛选下没有置顶通知，试试放宽其他筛选。'
-            : rows.length
-              ? '没有符合条件的通知。'
-              : '没有可读取的通知记录，或当前账号没有读取权限。'
+          archivedOnly
+            ? archivedIds.length === 0
+              ? '本次查看暂无已归档通知：先点某条通知旁的「归档」，再打开「只看已归档」开关。'
+              : '当前筛选下没有已归档通知，试试放宽其他筛选。'
+            : pinnedOnly
+              ? pinnedCount === 0
+                ? '暂无置顶通知：先点某条通知旁的「置顶」，再打开「只看置顶」开关。'
+                : '当前筛选下没有置顶通知，试试放宽其他筛选。'
+              : rows.length
+                ? '没有符合条件的通知。'
+                : '没有可读取的通知记录，或当前账号没有读取权限。'
         }}
       </p>
       <p v-if="archivedIds.length > 0" class="text-xs text-g-500 mt-3">
@@ -398,6 +426,14 @@
             <div class="chip-row mt-3">
               <ElButton size="small" @click="copyNotice(n)">复制</ElButton>
               <ElButton v-if="n.link" size="small" @click="openLink(n.link)">打开链接</ElButton>
+              <!-- wo55-383 复制通知链接：只有有链接的通知才显示 -->
+              <ElButton v-if="n.link" size="small" @click="copyNoticeLink(n)">复制链接</ElButton>
+            </div>
+            <!-- wo55-382 链接行：卡片布局无表头，链接常显（不在详情展开里） -->
+            <div class="notice-link-row">
+              <span class="notice-link-label">链接：</span>
+              <button v-if="n.link" type="button" class="notice-link-text" :title="n.link" @click="openLink(n.link)">{{ n.link }}</button>
+              <span v-else class="notice-link-none">无链接</span>
             </div>
             <details
               v-if="n.body"
@@ -545,6 +581,12 @@
   const titleQuery = ref('')
   const onlyWithLink = ref(false)
   const pinnedOnly = ref(false)
+  // wo55-384 只看已归档开关
+  const archivedOnly = ref(false)
+  // wo55-385 角色快选：成员 id → 角色（admin / super_admin / member），取自 admin_member_accounts
+  const roleById = ref<Record<string, string>>({})
+  const rolesLoaded = ref(false)
+  const isSuperAdmin = ref(false)
 
   const readOptions = computed(() => [
     { value: 'all' as const, label: '全部', count: counts.value.all },
@@ -586,6 +628,19 @@
       .order('created_at', { ascending: false })
       .limit(1000)
     if (!peopleListError) people.value = (joinedPeople || []) as ProfileLite[]
+    // wo55-385 角色名单取自 admin_member_accounts（返回含 id / role）；该 RPC 仅超管可调，
+    // 非超管会报 forbidden，这里静默失败、按钮置灰并写清原因，不打断列表展示、不改权限口径。
+    const { data: accounts } = await supabase.rpc('admin_member_accounts')
+    if (Array.isArray(accounts)) {
+      const map: Record<string, string> = {}
+      ;(accounts as Array<{ id?: unknown; role?: unknown }>).forEach((r) => {
+        if (typeof r?.id === 'string' && typeof r?.role === 'string') map[r.id] = r.role
+      })
+      roleById.value = map
+      rolesLoaded.value = true
+    }
+    const { data: myRole } = await supabase.rpc('my_role')
+    isSuperAdmin.value = myRole === 'super_admin'
     // 成员管理页「给已选成员发通知」的 handoff：读到即预填收件人并打开发送表单；只认已加入成员 id，用后清除该键。
     try {
       const raw = localStorage.getItem('qznb-admin-notify-recipients')
@@ -622,7 +677,7 @@
   })
 
   watch(
-    [filter, typeFilter, dateFilter, sortOrder, query, pageSize, adminOnly, unreadOnly, recipientFilter, senderFilter, customRangeOpen, customFrom, customTo, bodyQuery, titleQuery, onlyWithLink, unreadTypeFilter, pinnedOnly],
+    [filter, typeFilter, dateFilter, sortOrder, query, pageSize, adminOnly, unreadOnly, recipientFilter, senderFilter, customRangeOpen, customFrom, customTo, bodyQuery, titleQuery, onlyWithLink, unreadTypeFilter, pinnedOnly, archivedOnly],
     () => {
       page.value = 1
     }
@@ -839,7 +894,10 @@
     }
     const today = startOf(new Date())
     const list = rows.value.filter((n) => {
-      if (archivedIds.value.includes(String(n.id))) return false
+      // wo55-384 只看已归档：开启后只显示本次查看已归档的条目；关闭恢复原有“归档即隐藏”逻辑
+      if (archivedOnly.value) {
+        if (!archivedIds.value.includes(String(n.id))) return false
+      } else if (archivedIds.value.includes(String(n.id))) return false
       if (recipientFilter.value !== 'all' && n.profile_id !== recipientFilter.value) return false
       if (senderFilter.value !== 'all' && senderOf(n) !== senderFilter.value) return false
       if (filter.value === 'unread' && n.is_read) return false
@@ -951,11 +1009,10 @@
     exportNoticesCsv(unread, '未读', '已导出当前筛选结果里的 ' + unread.length + ' 条未读通知为 CSV。')
   }
 
-  async function copyNotice(n: Notice) {
-    const text = (n.title || '（无标题）') + (n.body ? '\n' + n.body : '')
+  async function copyText(text: string, okMsg: string) {
     try {
       await navigator.clipboard.writeText(text)
-      ElMessage.success('已复制该条通知的标题与正文。')
+      ElMessage.success(okMsg)
     } catch {
       const ta = document.createElement('textarea')
       ta.value = text
@@ -965,12 +1022,24 @@
       ta.select()
       try {
         document.execCommand('copy')
-        ElMessage.success('已复制该条通知的标题与正文。')
+        ElMessage.success(okMsg)
       } catch {
         ElMessage.error('复制失败：当前浏览器不允许访问剪贴板，请手动复制。')
       }
       ta.remove()
     }
+  }
+
+  async function copyNotice(n: Notice) {
+    const text = (n.title || '（无标题）') + (n.body ? '\n' + n.body : '')
+    await copyText(text, '已复制该条通知的标题与正文。')
+  }
+
+  // wo55-383 复制通知链接：只复制链接文本，不带标题正文
+  async function copyNoticeLink(n: Notice) {
+    const link = (n.link || '').trim()
+    if (!link) return
+    await copyText(link, '通知链接已复制。')
   }
 
   function openLink(link: string) {
@@ -1029,6 +1098,40 @@
     bodyExpanded.value = copy
   }
 
+  // wo55-385 角色快选：按 admin_member_accounts 的 role 字段计数；只在已加入成员里取
+  const adminRoleCount = computed(() => people.value.filter((p) => roleById.value[p.id] === 'admin').length)
+  const superAdminRoleCount = computed(() => people.value.filter((p) => roleById.value[p.id] === 'super_admin').length)
+  const adminRoleButtonTitle = computed(() =>
+    !rolesLoaded.value
+      ? '角色名单尚未成功加载（仅超管可读），暂不能按角色快选'
+      : adminRoleCount.value === 0
+        ? '已加入成员里暂无管理员'
+        : '只选全部管理员收件人'
+  )
+  const superAdminRoleButtonTitle = computed(() =>
+    !isSuperAdmin.value
+      ? '仅超管可用：当前账号不是超管，无法按超管角色快选'
+      : !rolesLoaded.value
+        ? '角色名单尚未成功加载，暂不能按角色快选'
+        : superAdminRoleCount.value === 0
+          ? '已加入成员里暂无超管'
+          : '只选全部超管收件人'
+  )
+
+  function selectByRole(role: 'admin' | 'super_admin') {
+    if (!rolesLoaded.value) return ElMessage.warning('角色名单尚未成功加载（仅超管可读），暂不能按角色快选。')
+    const label = role === 'admin' ? '管理员' : '超管'
+    const ids = people.value.filter((p) => roleById.value[p.id] === role).map((p) => p.id)
+    if (!ids.length) return ElMessage.info('已加入成员里暂无' + label + '。')
+    if (ids.length > 100) {
+      selectedRecipients.value = ids.slice(0, 100)
+      ElMessage.info('指定收件人最多 100 个，已选前 100 位' + label + '。')
+      return
+    }
+    selectedRecipients.value = ids
+    ElMessage.success('已选 ' + ids.length + ' 位' + label + '。')
+  }
+
   const hasActiveFilters = computed(
     () =>
       filter.value !== 'all' ||
@@ -1047,7 +1150,8 @@
       senderFilter.value !== 'all' ||
       unreadTypeFilter.value !== 'all' ||
       onlyWithLink.value ||
-      pinnedOnly.value
+      pinnedOnly.value ||
+      archivedOnly.value
   )
 
   function clearAllFilters() {
@@ -1068,6 +1172,7 @@
     unreadTypeFilter.value = 'all'
     onlyWithLink.value = false
     pinnedOnly.value = false
+    archivedOnly.value = false
     ElMessage.success('已清除全部筛选，恢复默认排序（最新在前）。')
   }
 
@@ -1316,6 +1421,39 @@
     color: var(--el-text-color-secondary);
     font-size: 10px;
     white-space: nowrap;
+  }
+
+  /* wo55-382 链接行：常显于卡片内，链接可点开、无链接显示“无链接” */
+  .notice-link-row {
+    display: flex;
+    gap: 4px;
+    align-items: baseline;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  .notice-link-label {
+    color: var(--el-text-color-secondary);
+    flex-shrink: 0;
+  }
+
+  .notice-link-text {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    font-size: 12px;
+    color: #ec4899;
+    overflow-wrap: anywhere;
+  }
+
+  .notice-link-text:hover {
+    text-decoration: underline;
+  }
+
+  .notice-link-none {
+    color: var(--el-text-color-secondary);
   }
 
   .notice-body {

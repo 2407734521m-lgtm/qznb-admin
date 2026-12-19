@@ -369,7 +369,7 @@
   const applicantFilter = ref('')
   const actionTypeFilter = ref<'all' | ApprovalRequest['action_type']>('all')
   const handlerFilter = ref('')
-  const handlerSelfFilter = ref<'all' | 'mine' | 'others'>('all')
+  const handlerSelfFilter = ref<'all' | 'mine' | 'others' | 'undecided'>('all')
   const approvalSort = ref<'default' | 'newest' | 'oldest'>('default')
   const deadlineBucket = ref<DeadlineBucket>('all')
   const onlyMine = ref(false)
@@ -485,12 +485,16 @@
   const handlerSelfCounts = computed(() => {
     let mine = 0
     let others = 0
+    let undecided = 0
     rows.value.forEach((item) => {
-      if (!item.decided_by_name) return
+      if (!item.decided_by_name) {
+        undecided++
+        return
+      }
       if (myDisplayName.value !== '' && item.decided_by_name === myDisplayName.value) mine++
       else if (myDisplayName.value !== '') others++
     })
-    return { all: rows.value.length, mine, others }
+    return { all: rows.value.length, mine, others, undecided }
   })
 
   const applicantOptions = computed(() => {
@@ -539,10 +543,13 @@
     { value: 'set_role' as const, label: `调整成员角色（${actionTypeCounts.value.set_role}）` }
   ])
 
+  // wo55-388 「是否我处理」补「未处理」：只显示 decided_by_name 为空的记录；
+  // 与「按处理人筛选」里的「未处理」是两个独立筛选、叠加生效，后者不动。
   const handlerSelfOptions = computed(() => [
     { value: 'all' as const, label: `全部（${handlerSelfCounts.value.all}）` },
     { value: 'mine' as const, label: `我处理的（${handlerSelfCounts.value.mine}）` },
-    { value: 'others' as const, label: `他人处理的（${handlerSelfCounts.value.others}）` }
+    { value: 'others' as const, label: `他人处理的（${handlerSelfCounts.value.others}）` },
+    { value: 'undecided' as const, label: `未处理（${handlerSelfCounts.value.undecided}）` }
   ])
 
   const deadlineOptions = computed(() => [
@@ -575,6 +582,8 @@
     else if (handlerSelfFilter.value === 'others') {
       list = list.filter((item) => myDisplayName.value !== '' && !!item.decided_by_name && item.decided_by_name !== myDisplayName.value)
     }
+    // wo55-388 未处理：只留 decided_by_name 为空的记录。
+    else if (handlerSelfFilter.value === 'undecided') list = list.filter((item) => !item.decided_by_name)
     const q = searchText.value.trim()
     if (q) {
       list = list.filter((item) =>
@@ -610,6 +619,8 @@
     if (deadlineBucket.value !== 'all') return '该剩余期限分档下没有待审批申请。'
     if (handlerSelfFilter.value === 'mine') return '没有你处理的审批记录。'
     if (handlerSelfFilter.value === 'others') return '没有他人处理的审批记录。'
+    // wo55-388 未处理筛选为空时的提示。
+    if (handlerSelfFilter.value === 'undecided') return '没有未处理的审批记录。'
     if (handlerFilter.value !== '') return '该处理人没有符合筛选的审批记录。'
     if (applicantFilter.value !== '') return '该申请人没有符合状态筛选的申请。'
     if (actionTypeFilter.value !== 'all') return '该类型下没有符合筛选的申请。'
