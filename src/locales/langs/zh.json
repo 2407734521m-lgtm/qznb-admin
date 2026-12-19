@@ -241,7 +241,13 @@
         "invite": "邀请码",
         "mySecurity": "账户安全",
         "messaging": "消息触达",
-        "notifications": "通知中心"
+        "communication": "沟通中心",
+        "broadcast": "广播",
+        "notifications": "通知中心",
+        "bulkEmail": "批量邮件",
+        "content": "内容与活动",
+        "board": "公告",
+        "events": "活动"
     },
     "widgets": {
       "title": "组件中心",

@@ -241,7 +241,13 @@
         "invite": "Invite Codes",
         "mySecurity": "Account Security",
         "messaging": "Messaging",
-        "notifications": "Notification Center"
+        "communication": "Communication Center",
+        "broadcast": "Broadcast",
+        "notifications": "Notification Center",
+        "bulkEmail": "Bulk Email",
+        "content": "Content & Activities",
+        "board": "Announcements",
+        "events": "Events"
     },
     "widgets": {
       "title": "Components",
