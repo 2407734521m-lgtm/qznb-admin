@@ -36,13 +36,14 @@
               <ElFormItem prop="password">
                 <ElInput
                   class="custom-height"
-                  placeholder="管理员密码"
+                  placeholder="主站登录密码"
                   v-model.trim="formData.password"
                   type="password"
                   autocomplete="current-password"
                   show-password
                 />
               </ElFormItem>
+              <p class="priv-note">与 qianzhi.pw 登录用的密码相同；不是后台独立密码，也不是 6 位二级密码。</p>
             </template>
 
             <template v-else-if="step === 'pin_setup'">
@@ -380,7 +381,9 @@
       if (!/admin_identity_required/.test(message)) await recordFailure(failureClass)
       err.value = message.includes('admin_identity_required')
         ? '账号或密码错误，或该账号没有管理权限'
-        : '账号或密码错误，或暂时无法登录，请检查后重试'
+        : failureClass === 'network'
+          ? '网络异常，请检查网络后重试'
+          : '账号或密码错误，或暂时无法登录，请检查后重试'
       step.value = 'credentials'
     } finally {
       loading.value = false
