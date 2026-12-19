@@ -6,7 +6,7 @@
           v-for="g in SETTING_GROUPS"
           :key="g.id"
           type="button"
-          :aria-current="activeGroup === g.id"
+          :aria-current="activeGroup === g.id ? 'page' : undefined"
           :class="{ 'is-active': activeGroup === g.id }"
           @click="scrollToGroup(g.id)"
         >
