@@ -119,19 +119,19 @@
         />
       </div>
       <div class="field">
-        <label>SHA-256（64 位十六进制，安装前校验用）</label>
+        <label>SHA-256（可空：不填就按下载地址实测自动填）</label>
         <ElInput
           v-model="vals.native_app_sha256"
-          placeholder="64 位十六进制，如 a1b2……（共 64 位）"
+          placeholder="可空；不填发布时按实测文件自动填入，填了会与实测值比对"
           style="font-family: monospace"
           @change="vals.native_app_sha256 = (vals.native_app_sha256 ?? '').trim()"
         />
       </div>
       <div class="field">
-        <label>文件大小（字节，必须大于 0）</label>
+        <label>文件大小（字节，可空：不填就按实测自动填）</label>
         <ElInput
           v-model="vals.native_app_file_size"
-          placeholder="如 17825792"
+          placeholder="可空；如 17825792，不填发布时按实测字节数自动填入"
           inputmode="numeric"
           @input="vals.native_app_file_size = (vals.native_app_file_size ?? '').replace(/[^0-9]/g, '')"
         />
@@ -193,6 +193,7 @@
       <p class="text-xs text-g-500 mt-1">
         点“用此版本填表”，会把该版本的内容（版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小）填进上方发布表单，
         序号自动填为当前序号 +1；确认后点「确认发布原生版」即完成回滚。不会删除任何历史记录。
+        回滚同样要过发布校验：下载地址里的 /releases/&lt;数字&gt;/ 必须等于新序号，对不上会被拦住。
       </p>
       <p v-if="releases.length <= 1" class="text-sm text-g-500 mt-2">
         暂无可回滚的原生版旧版（至少发布两版后这里才有上一版）。
@@ -217,7 +218,7 @@
       <h3 class="text-base font-bold">发新版的步骤</h3>
       <div class="steps">
         <div>1. 先拿到正式签名 APK 并放好下载地址（替换网站里的安装包文件，或拿到新的直链）。</div>
-        <div>2. 在本机算出它的 SHA-256 与文件大小（字节数），原样填进上面两项，填错会导致客户端校验失败、装不上。</div>
+        <div>2. SHA-256 与文件大小可以不填：发布时会拉取安装包实测，自动填入真实值；填了就会和实测值比对，对不上拦住不发。</div>
         <div>3. 在上面把版本号和版本序号一起改大，序号必须比现在的大。</div>
         <div>4. 发布后立即生效并写入版本历史，序号改不回旧值，只能再发更高序号的版本。</div>
         <div>5. 重要版本可以打开强制更新，或把最低可用序号设成新版序号，老版本就必须更了。</div>
@@ -287,8 +288,10 @@
   /**
    * 前端校验，与 admin_publish_native_app_release() 的后端校验逐项对齐：
    * 名字 1–40 字；序号为大于当前镜像值的正整数；APK 地址 HTTPS 且 ≤1000 字；
-   * 最低序号在 0 到新序号之间；说明 ≤4000 字；SHA-256 为 64 位十六进制；
-   * 文件大小为大于 0 的整数。返回第一条错误文案，通过返回 null。
+   * 最低序号在 0 到新序号之间；说明 ≤4000 字。
+   * SHA-256 与文件大小可空：空着由发布前实测自动填（见 publishRelease），
+   * 填了才验格式——SHA 须为 64 位十六进制，大小须为大于 0 的整数。
+   * 返回第一条错误文案，通过返回 null。
    */
   function validateNativeReleaseForm(
     input: {
@@ -315,11 +318,38 @@
     const minCode = Number(minCodeText)
     if (!Number.isSafeInteger(minCode) || minCode < 0 || minCode > code) return '最低可用序号必须是 0 到新版本序号之间的整数。'
     if ((input.updateNotes ?? '').length > 4000) return '更新说明不能超过 4000 个字符。'
-    if (!isValidSha256(input.apkSha256 ?? '')) return 'SHA-256 必须是 64 位十六进制字符（0–9、a–f）。'
-    if (!/^\d+$/.test((input.fileSizeText ?? '').trim())) return '文件大小必须是大于 0 的整数（字节）。'
-    const fileSize = Number(input.fileSizeText.trim())
-    if (!Number.isSafeInteger(fileSize) || fileSize <= 0) return '文件大小必须是大于 0 的整数（字节）。'
+    const shaText = normalizeSha256(input.apkSha256 ?? '')
+    if (shaText && !isValidSha256(shaText)) return 'SHA-256 必须是 64 位十六进制字符（0–9、a–f），不填会在发布时按实测文件自动填入。'
+    const sizeText = (input.fileSizeText ?? '').trim()
+    if (sizeText) {
+      if (!/^\d+$/.test(sizeText)) return '文件大小必须是大于 0 的整数（字节），不填会在发布时按实测自动填入。'
+      const fileSize = Number(sizeText)
+      if (!Number.isSafeInteger(fileSize) || fileSize <= 0) return '文件大小必须是大于 0 的整数（字节），不填会在发布时按实测自动填入。'
+    }
     return null
+  }
+
+  /** 从下载地址里取 /releases/<数字>/ 的数字，取不到返回 null。 */
+  function releaseCodeInApkUrl(url: string): number | null {
+    const m = /\/releases\/(\d+)\//.exec(url)
+    if (!m) return null
+    const n = Number(m[1])
+    return Number.isSafeInteger(n) ? n : null
+  }
+
+  /**
+   * 拉取安装包并算出真实字节数与 SHA-256（小写十六进制）。
+   * 拉不到、状态码不是 2xx、算不出摘要都抛错，调用方按“拦住不发”处理（fail closed）。
+   */
+  async function measureApkFile(url: string): Promise<{ size: number; sha256: string }> {
+    const res = await fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store' })
+    if (!res.ok) throw new Error('下载地址返回 HTTP ' + res.status)
+    const buf = await res.arrayBuffer()
+    const digest = await crypto.subtle.digest('SHA-256', buf)
+    const sha256 = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+    return { size: buf.byteLength, sha256 }
   }
 
   function errMsg(e: unknown): string {
@@ -449,8 +479,65 @@
     const url = (vals.value.native_app_apk_url ?? '').trim()
     const notes = vals.value.native_app_update_notes ?? ''
     const minCode = Number((vals.value.native_app_min_code ?? '').trim())
-    const sha256 = normalizeSha256(vals.value.native_app_sha256 ?? '')
-    const fileSize = Number((vals.value.native_app_file_size ?? '').trim())
+    const typedSha = normalizeSha256(vals.value.native_app_sha256 ?? '')
+    const typedSizeText = (vals.value.native_app_file_size ?? '').trim()
+
+    // 发布前核对（2026-12-19 晚事故后加，任一项不对就拦住、不调发布接口）：
+    // (a) 下载地址里 /releases/<数字>/ 的数字必须等于填的序号——序号填错是上次
+    //     死循环弹更新的直接原因；
+    // (b) 拉取该地址的安装包实测：SHA-256 与大小填了就逐项比对，填错拦住；
+    //     没填就用实测值自动填上再发，保证发出去的永远是真实值；文件拉不到也拦住。
+    const urlCode = releaseCodeInApkUrl(url)
+    if (urlCode === null) {
+      const e = '发布已拦住：下载地址里没有 /releases/<序号>/ 这一段，对不上序号。请把安装包放到形如 …/releases/' + code + '/… 的地址再发。'
+      msg.value = e
+      ElMessage.error(e)
+      return
+    }
+    if (urlCode !== code) {
+      const e = '发布已拦住：序号与下载地址对不上——地址里是 /releases/' + urlCode + '/，填的序号是 ' + code + '。请改对序号或地址再发。'
+      msg.value = e
+      ElMessage.error(e)
+      return
+    }
+    let measured: { size: number; sha256: string }
+    try {
+      measured = await measureApkFile(url)
+    } catch (error) {
+      const e = '发布已拦住：下载地址拉不到安装包（' + errMsg(error) + '），没法核对大小与 SHA-256。请确认地址与文件已放好再发。'
+      msg.value = e
+      ElMessage.error(e)
+      return
+    }
+    let sha256 = typedSha
+    let fileSize = typedSizeText ? Number(typedSizeText) : 0
+    const autoFilled: string[] = []
+    if (typedSha) {
+      if (typedSha !== measured.sha256) {
+        const e = '发布已拦住：SHA-256 对不上——填的是 ' + typedSha + '，实测文件是 ' + measured.sha256 + '。请按实测值改对再发。'
+        msg.value = e
+        ElMessage.error(e)
+        return
+      }
+    } else {
+      sha256 = measured.sha256
+      autoFilled.push('SHA-256')
+    }
+    if (typedSizeText) {
+      if (fileSize !== measured.size) {
+        const e = '发布已拦住：文件大小对不上——填的是 ' + fileSize + ' 字节，实测文件是 ' + measured.size + ' 字节。请按实测值改对再发。'
+        msg.value = e
+        ElMessage.error(e)
+        return
+      }
+    } else {
+      fileSize = measured.size
+      autoFilled.push('文件大小')
+    }
+    // 把自动填入的值写回表单，让用户看到这次实际发出去的是什么。
+    if (autoFilled.length > 0) {
+      vals.value = { ...vals.value, native_app_sha256: sha256, native_app_file_size: String(fileSize) }
+    }
     busy.value = true
     try {
       const { error } = await (supabase as any).rpc('admin_publish_native_app_release', {
@@ -471,7 +558,9 @@
         force_update: vals.value.native_app_force_update === 'true',
         min_code: minCode
       }).catch(() => undefined)
-      msg.value = '已发布原生版 ' + name + '，原生 App 下次启动或切回前台时会检查更新。'
+      msg.value =
+        '已发布原生版 ' + name + '，原生 App 下次启动或切回前台时会检查更新。' +
+        (autoFilled.length > 0 ? '（' + autoFilled.join('、') + '未填，已按实测文件自动填入。）' : '')
       ElMessage.success(msg.value)
       await load()
     } catch (error) {
