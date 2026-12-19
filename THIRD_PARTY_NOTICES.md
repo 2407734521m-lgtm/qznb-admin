@@ -23,3 +23,13 @@
 - 发送记录表 `maintenance_notification_logs`（本批新建）与公开/管理员 RPC（提交、确认、退订、管理员列表、发送记录）；
 - Edge Function `maintenance-notify`（已有，群发）与 `email-dispatch`（本站统一邮件发送函数），以及本批新增的 `maintenance-subscribe`（订阅 + 确认邮件）与 `maintenance-notify-single`（单发）；
 - 新后台「维护订阅」页签的前端代码。
+
+---
+
+## PhoenixKit — 登录异常提醒（工单 #55 新后台大功能第 2 批，wo55-416~424）
+
+- **来源**：PhoenixKit（Elixir 包 `phoenix_kit`，Hex），https://hex.pm/packages/phoenix_kit/2.22.9/files/lib/phoenix_kit/users/login_alerts.ex
+- **有没有许可证**：有，**MIT**。
+- **抄的内容**：新设备登录提醒的模型——登录后做设备指纹比对、新设备发邮件提醒、给管理员写异常提醒、一键下线全部会话。只借了这个模型与关键设计，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 PhoenixKit 的代码**。
+- **实际做法（与原计划的出入）**：设备比对与提醒触发在 Edge Function `report-login-device` 里做（它能从请求头读到真实 IP 算网段，PostgREST 调的 RPC 拿不到客户端 IP）；一键下线不调 Supabase Admin API，由 SECURITY DEFINER 的 RPC 直接删 `auth.sessions`；迁移与 Edge Function 在主站 qznb 仓（迁移历史只留一份），新后台本仓只做前端与本文档。详见 `docs/login-anomaly-alerts.md`。
+- **明确声明本站自有代码**：`known_devices` / `login_device_events` / `login_revoke_tokens` 三张表、5 个 RPC（异常列表、成员设备、一键下线、处理事件、token 兑换）、Edge Function `report-login-device`、主站登录钩子与 `/revoke-sessions` 落地页、新后台安全防护页签异常列表与成员详情常用设备区，均为本站自有代码；`email-dispatch` 白名单加 `login-alert` 一行与 `email_delivery_logs` 约束补齐（顺带修了 `admin-account` 与 `maintenance-subscribe` 两路邮件一直在日志落库那步 503 失败的缺口）亦属本站自有改动。

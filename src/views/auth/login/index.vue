@@ -114,6 +114,7 @@
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
+  import { reportLoginDevice } from '@/utils/deviceFingerprint'
   import { useUserStore } from '@/store/modules/user'
   import { fetchGetUserInfo } from '@/api/auth'
   import { ElNotification, type FormInstance, type FormRules } from 'element-plus'
@@ -200,6 +201,9 @@
     }
 
     await logAdminAction('admin_login_success', { method: 'password_and_secondary_pin' })
+
+    // wo55-417：管理后台登录成功后上报设备指纹（fire-and-forget，失败不影响登录）。
+    reportLoginDevice()
 
     // 同步登录态到 store，供路由守卫使用
     const userInfo = await fetchGetUserInfo()

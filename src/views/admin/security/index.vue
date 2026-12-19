@@ -5,7 +5,7 @@
         <div>
           <h3 class="text-base font-bold">安全防护</h3>
           <p class="text-xs text-g-500 mt-1">
-            仅超级管理员可读取；登录异常只展示聚合数据，不暴露账号标识。
+            仅超级管理员可读取；登录异常提醒会显示成员与 /24 网段，不存原始 IP 与原始设备标识。
           </p>
         </div>
         <ElButton :loading="overviewLoading" @click="() => void loadOverview()">刷新数据</ElButton>
@@ -68,6 +68,63 @@
       </p>
     </section>
 
+    <!-- 登录异常提醒：wo55-421 明细列表 + wo55-420 一键下线 + wo55-424 已处理状态 -->
+    <section class="art-card p-5 mb-4">
+      <div class="flex-cb mb-4">
+        <div>
+          <h3 class="text-base font-bold">登录异常提醒</h3>
+          <p class="text-xs text-g-500 mt-1">新设备登录逐条记录；只显示成员名与 /24 网段，不存原始 IP 与原始设备标识。</p>
+        </div>
+        <ElButton :loading="anomaliesLoading" @click="() => void loadAnomalies()">刷新</ElButton>
+      </div>
+      <p v-if="anomaliesError" class="text-sm" style="color: #be123c">读取失败：{{ anomaliesError }}</p>
+      <div class="mb-3" style="display: flex; gap: 8px; flex-wrap: wrap">
+        <ElButton size="small" :type="anomalyFilter === 'all' ? 'primary' : 'default'" @click="anomalyFilter = 'all'; void loadAnomalies()">全部</ElButton>
+        <ElButton size="small" :type="anomalyFilter === 'pending' ? 'primary' : 'default'" @click="anomalyFilter = 'pending'; void loadAnomalies()">待处理</ElButton>
+        <ElButton size="small" :type="anomalyFilter === 'handled' ? 'primary' : 'default'" @click="anomalyFilter = 'handled'; void loadAnomalies()">已处理</ElButton>
+        <ElButton size="small" :type="anomalyFilter === 'dismissed' ? 'primary' : 'default'" @click="anomalyFilter = 'dismissed'; void loadAnomalies()">已忽略</ElButton>
+      </div>
+      <p v-if="!anomalies.length && !anomaliesLoading" class="text-sm text-g-500">暂无新设备登录记录。</p>
+      <ElTable v-else :data="anomalies" style="width: 100%">
+        <ElTableColumn prop="member_name" label="成员" min-width="90" />
+        <ElTableColumn label="设备" min-width="80">
+          <template #default="{ row }">{{ deviceTypeLabel(row.device_type) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="ip_network" label="网络" min-width="130" />
+        <ElTableColumn label="时间" min-width="150">
+          <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
+        </ElTableColumn>
+        <ElTableColumn label="状态" min-width="80">
+          <template #default="{ row }">{{ anomalyStatusLabel(row.status) }}</template>
+        </ElTableColumn>
+        <ElTableColumn label="操作" min-width="200">
+          <template #default="{ row }">
+            <ElButton
+              size="small"
+              type="danger"
+              :loading="anomalyBusyId === row.id"
+              :disabled="row.status !== 'pending'"
+              @click="() => void revokeAnomaly(row)"
+            >
+              一键下线
+            </ElButton>
+            <ElButton
+              size="small"
+              :loading="anomalyBusyId === row.id"
+              :disabled="row.status !== 'pending'"
+              @click="() => void handleAnomaly(row, 'handled')"
+            >
+              标为已处理
+            </ElButton>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+      <p class="text-xs text-g-500 mt-3" style="line-height: 1.7">
+        一键下线会吊销该成员在全部设备上的登录（下次都要重新登录），并把这台设备记为不再提醒；
+        注册 24 小时内的首次登录与同一设备 7 天内的重复提醒不会出现在这里。
+      </p>
+    </section>
+
     <!-- 风险事件摘要：24 小时聚合 -->
     <section class="art-card p-5 mb-4">
       <h3 class="text-base font-bold">风险事件摘要</h3>
@@ -84,7 +141,7 @@
       </div>
       <p class="text-xs text-g-500 mt-3" style="line-height: 1.7">
         锁定与吊销走服务端：登录限流由数据库函数执行，被锁对象 15 分钟窗口后自动解除；
-        单会话独立吊销暂无服务端接口，见下方会话说明。
+        一键下线走服务端 revoke_all_sessions（吊销该账号全部会话）；单会话独立吊销仍无服务端接口，见下方会话说明。
       </p>
     </section>
 
@@ -699,6 +756,121 @@
   const login = computed<SecurityLogin>(() => overview.value?.login ?? {})
   const recentActions = computed<AdminActionRow[]>(() => overview.value?.recent_admin_actions ?? [])
 
+  // ---------- 登录异常提醒：wo55-421 明细 + wo55-420 一键下线 + wo55-424 已处理 ----------
+  interface LoginAnomaly {
+    id: number
+    user_id: string
+    member_name: string
+    username: string | null
+    device_type: string
+    ip_network: string | null
+    ua_hash: string
+    status: 'pending' | 'handled' | 'dismissed'
+    email_sent: boolean
+    created_at: string
+    handled_by: string | null
+    handled_at: string | null
+  }
+
+  const anomalies = ref<LoginAnomaly[]>([])
+  const anomaliesLoading = ref(false)
+  const anomaliesError = ref('')
+  const anomalyFilter = ref<'all' | 'pending' | 'handled' | 'dismissed'>('pending')
+  const anomalyBusyId = ref<number | null>(null)
+
+  const pendingAnomalies = computed(() => anomalies.value.filter((row) => row.status === 'pending').length)
+
+  function deviceTypeLabel(value: string): string {
+    return ({ desktop: '电脑', mobile: '手机', tablet: '平板', other: '其他设备' })[value] ?? value
+  }
+
+  function anomalyStatusLabel(value: string): string {
+    return ({ pending: '待处理', handled: '已处理', dismissed: '已忽略' })[value] ?? value
+  }
+
+  async function loadAnomalies(): Promise<void> {
+    anomaliesLoading.value = true
+    anomaliesError.value = ''
+    try {
+      const { data, error } = await supabase.rpc('admin_list_login_anomalies', {
+        p_status: anomalyFilter.value,
+        p_limit: 50,
+        p_offset: 0
+      })
+      if (error) {
+        anomaliesError.value = errText(error)
+        anomalies.value = []
+      } else {
+        const payload = (data ?? {}) as { total?: number; rows?: LoginAnomaly[] }
+        anomalies.value = Array.isArray(payload.rows) ? payload.rows : []
+      }
+    } catch (e) {
+      anomaliesError.value = errText(e)
+      anomalies.value = []
+    } finally {
+      anomaliesLoading.value = false
+    }
+  }
+
+  async function revokeAnomaly(row: LoginAnomaly): Promise<void> {
+    try {
+      await ElMessageBox.confirm(
+        `确定要下线 ${row.member_name} 在全部设备上的登录吗？下线后该成员每台设备都要重新登录，这台设备也不会再触发提醒。`,
+        '一键下线',
+        { confirmButtonText: '确认下线', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    anomalyBusyId.value = row.id
+    try {
+      const { data, error } = await supabase.rpc('revoke_all_sessions', {
+        p_target: row.user_id,
+        p_event_id: row.id
+      })
+      if (error) {
+        ElMessage.error('下线失败：' + errText(error))
+        return
+      }
+      const payload = (data ?? {}) as { ok?: boolean }
+      if (payload.ok !== true) {
+        ElMessage.error('下线失败，请稍后重试。')
+        return
+      }
+      await logAdminAction('revoke_all_sessions', { target: row.user_id, event_id: row.id })
+      ElMessage.success('已下线该成员全部会话。')
+      await loadAnomalies()
+    } catch (e) {
+      ElMessage.error('下线失败：' + errText(e))
+    } finally {
+      anomalyBusyId.value = null
+    }
+  }
+
+  async function handleAnomaly(row: LoginAnomaly, status: 'handled' | 'dismissed'): Promise<void> {
+    anomalyBusyId.value = row.id
+    try {
+      const { data, error } = await supabase.rpc('admin_handle_login_anomaly', {
+        p_event_id: row.id,
+        p_status: status
+      })
+      if (error) {
+        ElMessage.error('操作失败：' + errText(error))
+        return
+      }
+      const payload = (data ?? {}) as { ok?: boolean }
+      if (payload.ok !== true) {
+        ElMessage.error('操作失败，请稍后重试。')
+        return
+      }
+      await loadAnomalies()
+    } catch (e) {
+      ElMessage.error('操作失败：' + errText(e))
+    } finally {
+      anomalyBusyId.value = null
+    }
+  }
+
   const riskSummary = computed(() => [
     {
       label: '登录失败',
@@ -717,7 +889,11 @@
         : '无',
       warn: (login.value.currently_rate_limited ?? 0) > 0
     },
-    { label: '异地登录', value: '当前无 IP 归属地数据，无法判定', warn: false }
+    {
+      label: '异地登录（新设备）',
+      value: pendingAnomalies.value > 0 ? `${pendingAnomalies.value} 条待处理` : '无待处理',
+      warn: pendingAnomalies.value > 0
+    }
   ])
 
   async function loadOverview(): Promise<void> {
@@ -1162,6 +1338,7 @@
   onMounted(() => {
     void loadCurrentSession()
     void loadOverview()
+    void loadAnomalies()
     void loadSessions()
     void loadModeration()
     expiryTimer = window.setInterval(() => {
