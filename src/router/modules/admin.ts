@@ -5,6 +5,7 @@ import { AppRouteRecord } from '@/types/router'
  * 第 2 批页签：审核中心、表白墙、歌声墙、段位（均归「待处理」）。
  * 第 3 批页签：审批中心（归「待处理」，仅超管）；成员管理、邀请码、账户安全（归「成员与权限」，成员管理仅超管）。
  * 第 4 批页签：沟通中心、广播、批量邮件（归「消息触达」）；公告、活动（归「内容与活动」）。
+ * 第 5 批页签：开盒队列（归「待处理」）；内容管理、音乐下载记录、音乐共享账号（归「内容与活动」）；数据分析（归「工作台」，仅超管）。
  * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：
  * 审核、反馈、审核中心、表白墙、歌声墙、段位归「待处理」，通知中心归「消息触达」。
  * 注意：旧站分组名与任务描述里的「内容运营 / 消息与反馈」不一致，以 live 为准。
@@ -94,6 +95,17 @@ export const adminPendingRoutes: AppRouteRecord = {
         icon: 'ri:stamp-line',
         keepAlive: false,
         roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'authorizedRequests',
+      name: 'AuthorizedRequests',
+      component: '/admin/authorizedRequests',
+      meta: {
+        title: 'menus.admin.authorizedRequests',
+        icon: 'ri:key-2-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
       }
     }
   ]
@@ -242,6 +254,68 @@ export const adminContentRoutes: AppRouteRecord = {
         icon: 'ri:calendar-event-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'contentManager',
+      name: 'ContentManager',
+      component: '/admin/contentManager',
+      meta: {
+        title: 'menus.admin.contentManager',
+        icon: 'ri:image-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'musicDownloads',
+      name: 'MusicDownloads',
+      component: '/admin/musicDownloads',
+      meta: {
+        title: 'menus.admin.musicDownloads',
+        icon: 'ri:download-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'musicShared',
+      name: 'MusicShared',
+      component: '/admin/musicShared',
+      meta: {
+        title: 'menus.admin.musicShared',
+        icon: 'ri:disc-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    }
+  ]
+}
+
+/**
+ * 管理后台第 5 批页签：数据分析。
+ * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：归「工作台」（与总览、运营指挥台同组）。
+ * 仅超管（旧站 TABS_ALL 第三列 true）。
+ */
+export const adminWorkbenchRoutes: AppRouteRecord = {
+  name: 'AdminWorkbench',
+  path: '/admin/workbench',
+  component: '/index/index',
+  meta: {
+    title: 'menus.admin.workbench',
+    icon: 'ri:dashboard-line',
+    roles: ['R_SUPER', 'R_ADMIN']
+  },
+  children: [
+    {
+      path: 'analytics',
+      name: 'Analytics',
+      component: '/admin/analytics',
+      meta: {
+        title: 'menus.admin.analytics',
+        icon: 'ri:line-chart-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
       }
     }
   ]

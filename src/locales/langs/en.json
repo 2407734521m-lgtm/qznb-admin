@@ -236,6 +236,7 @@
         "moderate": "Moderation",
         "feedback": "Feedback",
         "approvals": "Approval Center",
+        "authorizedRequests": "Authorized Requests",
         "members": "Members & Permissions",
         "accounts": "Account Management",
         "invite": "Invite Codes",
@@ -247,7 +248,12 @@
         "bulkEmail": "Bulk Email",
         "content": "Content & Activities",
         "board": "Announcements",
-        "events": "Events"
+        "events": "Events",
+        "contentManager": "Content Management",
+        "musicDownloads": "Music Downloads",
+        "musicShared": "Shared Music Accounts",
+        "workbench": "Workbench",
+        "analytics": "Analytics"
     },
     "widgets": {
       "title": "Components",
