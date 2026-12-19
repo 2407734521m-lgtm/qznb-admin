@@ -2,8 +2,9 @@ import { AppRouteRecord } from '@/types/router'
 
 /**
  * 管理后台第 1 批页签：审核、通知中心、反馈。
+ * 第 2 批页签：审核中心、表白墙、歌声墙、段位（均归「待处理」）。
  * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：
- * 审核、反馈归「待处理」，通知中心归「消息触达」。
+ * 审核、反馈、审核中心、表白墙、歌声墙、段位归「待处理」，通知中心归「消息触达」。
  * 注意：旧站分组名与任务描述里的「内容运营 / 消息与反馈」不一致，以 live 为准。
  */
 export const adminPendingRoutes: AppRouteRecord = {
@@ -16,6 +17,50 @@ export const adminPendingRoutes: AppRouteRecord = {
     roles: ['R_SUPER', 'R_ADMIN']
   },
   children: [
+    {
+      path: 'reviewCenter',
+      name: 'ReviewCenter',
+      component: '/admin/reviewCenter',
+      meta: {
+        title: 'menus.admin.reviewCenter',
+        icon: 'ri:checkbox-multiple-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'loveWall',
+      name: 'LoveWall',
+      component: '/admin/loveWall',
+      meta: {
+        title: 'menus.admin.loveWall',
+        icon: 'ri:heart-3-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'songWall',
+      name: 'SongWall',
+      component: '/admin/songWall',
+      meta: {
+        title: 'menus.admin.songWall',
+        icon: 'ri:mic-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'game',
+      name: 'Game',
+      component: '/admin/game',
+      meta: {
+        title: 'menus.admin.game',
+        icon: 'ri:trophy-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
     {
       path: 'moderate',
       name: 'Moderate',

@@ -11,7 +11,7 @@
   >
     <div class="flex-cb px-3.5 mt-3.5">
       <span class="text-base font-medium text-g-800">{{ $t('notice.title') }}</span>
-      <span class="text-xs text-g-800 px-1.5 py-1 c-p select-none rounded hover:bg-g-200">
+      <span class="text-xs text-g-800 px-1.5 py-1 c-p select-none rounded hover:bg-g-200" @click="markAllRead">
         {{ $t('notice.btnRead') }}
       </span>
     </div>
@@ -44,7 +44,7 @@
               <ArtSvgIcon class="text-lg !bg-transparent" :icon="getNoticeStyle(item.type).icon" />
             </div>
             <div class="w-[calc(100%-45px)] ml-3.5">
-              <h4 class="text-sm font-normal leading-5.5 text-g-900">{{ item.title }}</h4>
+              <h4 class="text-sm leading-5.5 text-g-900" :style="!item.isRead ? { fontWeight: 700 } : undefined">{{ item.title }}</h4>
               <p class="mt-1.5 text-xs text-g-500">{{ item.time }}</p>
             </div>
           </li>
@@ -57,11 +57,13 @@
             :key="index"
             class="box-border flex-c px-3.5 py-3.5 c-p last:border-b-0 hover:bg-g-200/60"
           >
-            <div class="w-9 h-9">
-              <img :src="item.avatar" class="w-full h-full rounded-lg" />
+            <div
+              class="size-9 leading-9 text-center rounded-lg flex-cc bg-success/12 text-success"
+            >
+              <ArtSvgIcon class="text-lg !bg-transparent" icon="ri:volume-down-line" />
             </div>
             <div class="w-[calc(100%-45px)] ml-3.5">
-              <h4 class="text-xs font-normal leading-5.5">{{ item.title }}</h4>
+              <h4 class="text-xs leading-5.5" :style="!item.isRead ? { fontWeight: 700 } : undefined">{{ item.title }}</h4>
               <p class="mt-1.5 text-xs text-g-500">{{ item.time }}</p>
             </div>
           </li>
@@ -72,7 +74,8 @@
           <li
             v-for="(item, index) in pendingList"
             :key="index"
-            class="box-border px-5 py-3.5 last:border-b-0"
+            class="box-border px-5 py-3.5 last:border-b-0 c-p hover:bg-g-200/60"
+            @click="goPending(item)"
           >
             <h4>{{ item.title }}</h4>
             <p class="text-xs text-g-500">{{ item.time }}</p>
@@ -105,14 +108,10 @@
 <script setup lang="ts">
   import { computed, ref, watch, type Ref, type ComputedRef } from 'vue'
   import { useI18n } from 'vue-i18n'
-
-  // 导入头像图片
-  import avatar1 from '@/assets/images/avatar/avatar1.webp'
-  import avatar2 from '@/assets/images/avatar/avatar2.webp'
-  import avatar3 from '@/assets/images/avatar/avatar3.webp'
-  import avatar4 from '@/assets/images/avatar/avatar4.webp'
-  import avatar5 from '@/assets/images/avatar/avatar5.webp'
-  import avatar6 from '@/assets/images/avatar/avatar6.webp'
+  import { useRouter } from 'vue-router'
+  import { supabase } from '@/utils/supabase'
+  import { timeAgo, loadTodoCounts, type TodoCounts } from '@/utils/overview'
+  import { ElMessage } from 'element-plus'
 
   defineOptions({ name: 'ArtNotification' })
 
@@ -123,6 +122,10 @@
     time: string
     /** 类型 */
     type: NoticeType
+    /** 通知 id（用于标已读） */
+    id?: number
+    /** 是否未读 */
+    isRead?: boolean
   }
 
   interface MessageItem {
@@ -130,8 +133,10 @@
     title: string
     /** 时间 */
     time: string
-    /** 头像 */
-    avatar: string
+    /** 通知 id */
+    id?: number
+    /** 是否未读 */
+    isRead?: boolean
   }
 
   interface PendingItem {
@@ -139,6 +144,8 @@
     title: string
     /** 时间 */
     time: string
+    /** 对应页签路由 */
+    to: string
   }
 
   interface BarItem {
@@ -158,6 +165,7 @@
   type NoticeType = 'email' | 'message' | 'collection' | 'user' | 'notice'
 
   const { t } = useI18n()
+  const router = useRouter()
 
   const props = defineProps<{
     value: boolean
@@ -170,88 +178,107 @@
   const show = ref(false)
   const visible = ref(false)
   const barActiveIndex = ref(0)
+  const loaded = ref(false)
+  const loading = ref(false)
 
+  /**
+   * 铃铛真实数据（第 2 批，口径与通知中心页一致：notifications 表，
+   * 未读优先、最近 20 条；待办取工作台同口径的 5 队列计数）。
+   * 不再用壳子自带的 2020–2024 年假通知。
+   */
   const useNotificationData = () => {
-    // 通知数据
-    const noticeList = ref<NoticeItem[]>([
-      {
-        title: '新增国际化',
-        time: '2024-6-13 0:10',
-        type: 'notice'
-      },
-      {
-        title: '冷月呆呆给你发了一条消息',
-        time: '2024-4-21 8:05',
-        type: 'message'
-      },
-      {
-        title: '小肥猪关注了你',
-        time: '2020-3-17 21:12',
-        type: 'collection'
-      },
-      {
-        title: '新增使用文档',
-        time: '2024-02-14 0:20',
-        type: 'notice'
-      },
-      {
-        title: '小肥猪给你发了一封邮件',
-        time: '2024-1-20 0:15',
-        type: 'email'
-      },
-      {
-        title: '菜单mock本地真实数据',
-        time: '2024-1-17 22:06',
-        type: 'notice'
-      }
-    ])
-
-    // 消息数据
-    const msgList = ref<MessageItem[]>([
-      {
-        title: '池不胖 关注了你',
-        time: '2021-2-26 23:50',
-        avatar: avatar1
-      },
-      {
-        title: '唐不苦 关注了你',
-        time: '2021-2-21 8:05',
-        avatar: avatar2
-      },
-      {
-        title: '中小鱼 关注了你',
-        time: '2020-1-17 21:12',
-        avatar: avatar3
-      },
-      {
-        title: '何小荷 关注了你',
-        time: '2021-01-14 0:20',
-        avatar: avatar4
-      },
-      {
-        title: '誶誶淰 关注了你',
-        time: '2020-12-20 0:15',
-        avatar: avatar5
-      },
-      {
-        title: '冷月呆呆 关注了你',
-        time: '2020-12-17 22:06',
-        avatar: avatar6
-      }
-    ])
-
-    // 待办数据
+    const noticeList = ref<NoticeItem[]>([])
+    const msgList = ref<MessageItem[]>([])
     const pendingList = ref<PendingItem[]>([])
+
+    async function loadRealNotifications() {
+      if (loading.value) return
+      loading.value = true
+      try {
+        const { data, error } = await supabase
+          .from('notifications')
+          .select('id,profile_id,type,title,body,link,is_read,created_at')
+          .order('is_read', { ascending: true })
+          .order('created_at', { ascending: false })
+          .limit(20)
+        if (error) {
+          noticeList.value = []
+          msgList.value = []
+          return
+        }
+        const rows = (data ?? []) as {
+          id: number
+          type: string | null
+          title: string | null
+          body: string | null
+          is_read: boolean
+          created_at: string
+        }[]
+        const toType = (type: string | null, title: string | null): NoticeType => {
+          const hay = `${type ?? ''} ${title ?? ''}`.toLowerCase()
+          if (hay.includes('message') || hay.includes('chat') || hay.includes('私信')) return 'message'
+          if (hay.includes('mail') || hay.includes('email') || hay.includes('邮件')) return 'email'
+          if (hay.includes('follow') || hay.includes('关注')) return 'collection'
+          return 'notice'
+        }
+        noticeList.value = rows.map((r) => ({
+          id: r.id,
+          title: r.title || r.body || '通知',
+          time: timeAgo(r.created_at) + (r.is_read ? '' : ' · 未读'),
+          type: toType(r.type, r.title),
+          isRead: r.is_read
+        }))
+        // 消息页签：只列 type 含 message/chat 的通知；没有则如实显示空状态。
+        msgList.value = rows
+          .filter((r) => {
+            const hay = `${r.type ?? ''} ${r.title ?? ''}`.toLowerCase()
+            return hay.includes('message') || hay.includes('chat') || hay.includes('私信')
+          })
+          .map((r) => ({
+            id: r.id,
+            title: r.title || r.body || '消息',
+            time: timeAgo(r.created_at) + (r.is_read ? '' : ' · 未读'),
+            isRead: r.is_read
+          }))
+      } finally {
+        loading.value = false
+        loaded.value = true
+      }
+    }
+
+    async function loadRealTodos() {
+      try {
+        const counts: TodoCounts = await loadTodoCounts()
+        const defs: { key: keyof TodoCounts; label: string; to: string }[] = [
+          { key: 'love', label: '表白待审核', to: '/admin/pending/loveWall' },
+          { key: 'song', label: '歌曲待审核', to: '/admin/pending/songWall' },
+          { key: 'game', label: '段位待审核', to: '/admin/pending/game' },
+          { key: 'report', label: '举报待处理', to: '/admin/pending/reviewCenter' },
+          { key: 'feedback', label: '反馈未处理', to: '/admin/pending/feedback' }
+        ]
+        pendingList.value = defs.map((d) => ({
+          title: `${d.label} ${counts[d.key] > 0 ? `（${counts[d.key]} 条）` : '（无）'}`,
+          time: '待处理',
+          to: d.to
+        }))
+      } catch {
+        pendingList.value = []
+      }
+    }
+
+    async function refresh() {
+      await Promise.all([loadRealNotifications(), loadRealTodos()])
+    }
 
     // 标签栏数据
     const barList = computed<BarItem[]>(() => [
       {
         name: computed(() => t('notice.bar[0]')),
-        num: noticeList.value.length
+        num: noticeList.value.filter((n) => !n.isRead).length
       },
       {
         name: computed(() => t('notice.bar[1]')),
-        num: msgList.value.length
+        num: msgList.value.filter((m) => !m.isRead).length
       },
       {
         name: computed(() => t('notice.bar[2]')),
@@ -263,7 +290,8 @@
       noticeList,
       msgList,
       pendingList,
-      barList
+      barList,
+      refresh
     }
   }
 
@@ -344,6 +372,7 @@
 
     // 检查当前标签页是否为空
     const currentTabIsEmpty = computed(() => {
+      if (!loaded.value) return false
       const tabDataMap = [noticeList.value, msgList.value, pendingList.value]
 
       const currentData = tabDataMap[barActiveIndex.value]
@@ -375,18 +404,15 @@
   // 业务逻辑处理
   const useBusinessLogic = () => {
     const handleNoticeAll = () => {
-      // 处理查看全部通知
-      console.log('查看全部通知')
+      void router.push('/admin/messaging/notifications')
     }
 
     const handleMsgAll = () => {
-      // 处理查看全部消息
-      console.log('查看全部消息')
+      void router.push('/admin/messaging/notifications')
     }
 
     const handlePendingAll = () => {
-      // 处理查看全部待办
-      console.log('查看全部待办')
+      void router.push('/admin/pending/reviewCenter')
     }
 
     return {
@@ -397,7 +423,7 @@
   }
 
   // 组合所有逻辑
-  const { noticeList, msgList, pendingList, barList } = useNotificationData()
+  const { noticeList, msgList, pendingList, barList, refresh } = useNotificationData()
   const { getNoticeStyle } = useNotificationStyles()
   const { showNotice } = useNotificationAnimation()
   const { handleNoticeAll, handleMsgAll, handlePendingAll } = useBusinessLogic()
@@ -408,11 +434,45 @@
     { handleNoticeAll, handleMsgAll, handlePendingAll }
   )
 
+  // 标为已读：逐条 update（口径与通知中心页一致：nt_upd 策略只许改本人行，
+  // 他人名下的行会返回 0 行、计入失败并如实提示）。
+  async function markAllRead() {
+    const targets = [...noticeList.value, ...msgList.value].filter((n) => !n.isRead && n.id !== undefined)
+    const unique = [...new Map(targets.map((n) => [n.id as number, n])).values()]
+    if (!unique.length) {
+      ElMessage.info('没有未读通知。')
+      return
+    }
+    let ok = 0
+    let failed = 0
+    for (const n of unique) {
+      const { data, error } = await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('id', Number(n.id))
+        .select('id')
+      if (error || !data || data.length === 0) failed += 1
+      else ok += 1
+    }
+    await refresh()
+    ElMessage.success(
+      failed === 0
+        ? `已全部标记已读：${ok} 条。`
+        : `标记已读完成：成功 ${ok} 条，失败 ${failed} 条（失败的可能是他人名下的通知，当前权限只允许改自己的行）。`
+    )
+  }
+
+  function goPending(item: PendingItem) {
+    emit('update:value', false)
+    void router.push(item.to)
+  }
+
   // 监听属性变化
   watch(
     () => props.value,
     (newValue) => {
       showNotice(newValue)
+      if (newValue) void refresh()
     }
   )
 </script>

@@ -62,18 +62,18 @@
 
   /**
    * 待办中心（真实数据，口径与主站 Overview.tsx TodoCenter 一致）。
-   * 第 1 批已搬 moderate / feedback：表白、歌曲、段位待审核跳审核页，
-   * 反馈未处理跳反馈页；举报待处理对应 reviewCenter（第 2 批），仍不可点。
+   * 第 2 批：表白、歌曲、段位待审核各跳自己的页签，举报待处理跳审核中心，
+   * 反馈未处理跳反馈页。
    */
   const counts = ref<TodoCounts | null>(null)
   const loading = ref(true)
   const loadError = ref(false)
 
   const labels: { key: keyof TodoCounts; label: string; to: string | null }[] = [
-    { key: 'love', label: '表白待审核', to: '/admin/pending/moderate' },
-    { key: 'song', label: '歌曲待审核', to: '/admin/pending/moderate' },
-    { key: 'game', label: '段位待审核', to: '/admin/pending/moderate' },
-    { key: 'report', label: '举报待处理', to: null },
+    { key: 'love', label: '表白待审核', to: '/admin/pending/loveWall' },
+    { key: 'song', label: '歌曲待审核', to: '/admin/pending/songWall' },
+    { key: 'game', label: '段位待审核', to: '/admin/pending/game' },
+    { key: 'report', label: '举报待处理', to: '/admin/pending/reviewCenter' },
     { key: 'feedback', label: '反馈未处理', to: '/admin/pending/feedback' }
   ]
 

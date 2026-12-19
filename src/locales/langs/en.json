@@ -229,6 +229,10 @@
     },
     "admin": {
         "pending": "Pending",
+        "reviewCenter": "Review Center",
+        "loveWall": "Love Wall",
+        "songWall": "Song Wall",
+        "game": "Game Ranks",
         "moderate": "Moderation",
         "feedback": "Feedback",
         "messaging": "Messaging",
