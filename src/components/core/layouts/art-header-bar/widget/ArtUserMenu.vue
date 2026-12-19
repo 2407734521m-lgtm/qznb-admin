@@ -13,18 +13,32 @@
   >
     <template #reference>
       <img
-        class="size-8.5 mr-5 c-p rounded-full max-sm:w-6.5 max-sm:h-6.5 max-sm:mr-[16px]"
-        src="@imgs/user/avatar.webp"
+        v-if="avatarUrl"
+        class="size-8.5 mr-5 c-p rounded-full max-sm:w-6.5 max-sm:h-6.5 max-sm:mr-[16px] object-cover"
+        :src="avatarUrl"
         alt="avatar"
       />
+      <div
+        v-else
+        class="flex-cc size-8.5 mr-5 c-p rounded-full max-sm:w-6.5 max-sm:h-6.5 max-sm:mr-[16px] bg-theme text-sm text-white"
+      >
+        {{ avatarInitial }}
+      </div>
     </template>
     <template #default>
       <div class="pt-3">
         <div class="flex-c pb-1 px-0">
           <img
-            class="w-10 h-10 mr-3 ml-0 overflow-hidden rounded-full float-left"
-            src="@imgs/user/avatar.webp"
+            v-if="avatarUrl"
+            class="w-10 h-10 mr-3 ml-0 overflow-hidden rounded-full float-left object-cover"
+            :src="avatarUrl"
           />
+          <div
+            v-else
+            class="flex-cc w-10 h-10 mr-3 ml-0 overflow-hidden rounded-full float-left bg-theme text-base text-white"
+          >
+            {{ avatarInitial }}
+          </div>
           <div class="w-[calc(100%-60px)] h-full">
             <span class="block text-sm font-medium text-g-800 truncate">{{
               userInfo.userName
@@ -66,6 +80,7 @@
   import { useUserStore } from '@/store/modules/user'
   import { WEB_LINKS } from '@/utils/constants'
   import { mittBus } from '@/utils/sys'
+  import { resolveAvatarUrl } from '@/utils/avatar'
 
   defineOptions({ name: 'ArtUserMenu' })
 
@@ -75,6 +90,16 @@
 
   const { getUserInfo: userInfo } = storeToRefs(userStore)
   const userMenuPopover = ref()
+
+  /** 顶栏头像：当前登录管理员的真实头像（avatars 桶签名 URL），无头像用首字母兜底。 */
+  const avatarUrl = ref<string | null>(null)
+  const avatarInitial = computed(() => (userInfo.value.userName || '?').slice(0, 1).toUpperCase())
+
+  const loadAvatar = async () => {
+    avatarUrl.value = await resolveAvatarUrl(userInfo.value.avatar)
+  }
+
+  watch(() => userInfo.value.avatar, loadAvatar, { immediate: true })
 
   /**
    * 页面跳转
