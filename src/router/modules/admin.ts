@@ -379,6 +379,61 @@ export const adminSystemRoutes: AppRouteRecord = {
         keepAlive: false,
         roles: ['R_SUPER']
       }
+    },
+    {
+      path: 'backups',
+      name: 'Backups',
+      component: '/admin/backups',
+      meta: {
+        title: 'menus.admin.backups',
+        icon: 'ri:database-2-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'logs',
+      name: 'Logs',
+      component: '/admin/logs',
+      meta: {
+        title: 'menus.admin.logs',
+        icon: 'ri:file-list-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'security',
+      name: 'Security',
+      component: '/admin/security',
+      meta: {
+        title: 'menus.admin.security',
+        icon: 'ri:shield-check-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'system',
+      name: 'System',
+      component: '/admin/system',
+      meta: {
+        title: 'menus.admin.systemMonitor',
+        icon: 'ri:monitor-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'guestAccess',
+      name: 'GuestAccess',
+      component: '/admin/guestAccess',
+      meta: {
+        title: 'menus.admin.guestAccess',
+        icon: 'ri:eye-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
     }
   ]
 }

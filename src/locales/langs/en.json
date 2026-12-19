@@ -258,7 +258,12 @@
         "appCenter": "App Management",
         "nativeAppCenter": "Native App Releases",
         "appClickStats": "App Click Stats",
-        "release": "Releases"
+        "release": "Releases",
+        "backups": "Backup & Restore",
+        "logs": "Logs",
+        "security": "Security",
+        "systemMonitor": "Security & Monitoring",
+        "guestAccess": "Guest Access"
     },
     "widgets": {
       "title": "Components",
