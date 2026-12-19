@@ -235,6 +235,11 @@
         "game": "段位",
         "moderate": "审核",
         "feedback": "反馈",
+        "approvals": "审批中心",
+        "members": "成员与权限",
+        "accounts": "成员管理",
+        "invite": "邀请码",
+        "mySecurity": "账户安全",
         "messaging": "消息触达",
         "notifications": "通知中心"
     },

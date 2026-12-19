@@ -976,6 +976,8 @@
     moderate: '/admin/pending/moderate',
     feedback: '/admin/pending/feedback',
     reviewCenter: '/admin/pending/reviewCenter',
+    approvals: '/admin/pending/approvals',
+    accounts: '/admin/members/accounts',
     notifications: '/admin/messaging/notifications'
   }
   function goTab(tab: string) {
@@ -984,9 +986,8 @@
     else ElMessage.info('该页签尚未搬过来，待后续批次。')
   }
   function jumpToMember(userId: string) {
-    // 成员管理页签尚未搬过来（第 3 批），先如实提示，不跳转到不存在的页。
-    void userId
-    ElMessage.info('成员管理页签尚未搬过来，待第 3 批。')
+    // 成员管理已随第 3 批上线：带 ?q=<用户 id> 跳过去，成员页搜索框直接定位该成员。
+    void router.push({ path: '/admin/members/accounts', query: { q: userId } })
   }
 
   // —— 取数 ——

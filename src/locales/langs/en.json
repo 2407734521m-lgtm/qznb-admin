@@ -235,6 +235,11 @@
         "game": "Game Ranks",
         "moderate": "Moderation",
         "feedback": "Feedback",
+        "approvals": "Approval Center",
+        "members": "Members & Permissions",
+        "accounts": "Account Management",
+        "invite": "Invite Codes",
+        "mySecurity": "Account Security",
         "messaging": "Messaging",
         "notifications": "Notification Center"
     },

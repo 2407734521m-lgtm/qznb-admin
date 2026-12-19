@@ -3,6 +3,7 @@ import { AppRouteRecord } from '@/types/router'
 /**
  * 管理后台第 1 批页签：审核、通知中心、反馈。
  * 第 2 批页签：审核中心、表白墙、歌声墙、段位（均归「待处理」）。
+ * 第 3 批页签：审批中心（归「待处理」，仅超管）；成员管理、邀请码、账户安全（归「成员与权限」，成员管理仅超管）。
  * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：
  * 审核、反馈、审核中心、表白墙、歌声墙、段位归「待处理」，通知中心归「消息触达」。
  * 注意：旧站分组名与任务描述里的「内容运营 / 消息与反馈」不一致，以 live 为准。
@@ -79,6 +80,68 @@ export const adminPendingRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.admin.feedback',
         icon: 'ri:message-2-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'approvals',
+      name: 'Approvals',
+      component: '/admin/approvals',
+      meta: {
+        title: 'menus.admin.approvals',
+        icon: 'ri:stamp-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    }
+  ]
+}
+
+/**
+ * 管理后台第 3 批页签：成员管理、邀请码、账户安全。
+ * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：三者归「成员与权限」。
+ * accounts 仅超管（旧站 TABS_ALL 第三列 true），invite / mySecurity 管理员与超管均可用。
+ */
+export const adminMembersRoutes: AppRouteRecord = {
+  name: 'AdminMembers',
+  path: '/admin/members',
+  component: '/index/index',
+  meta: {
+    title: 'menus.admin.members',
+    icon: 'ri:team-line',
+    roles: ['R_SUPER', 'R_ADMIN']
+  },
+  children: [
+    {
+      path: 'accounts',
+      name: 'Accounts',
+      component: '/admin/accounts',
+      meta: {
+        title: 'menus.admin.accounts',
+        icon: 'ri:user-settings-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'invite',
+      name: 'Invite',
+      component: '/admin/invite',
+      meta: {
+        title: 'menus.admin.invite',
+        icon: 'ri:coupon-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'mySecurity',
+      name: 'MySecurity',
+      component: '/admin/mySecurity',
+      meta: {
+        title: 'menus.admin.mySecurity',
+        icon: 'ri:shield-keyhole-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
