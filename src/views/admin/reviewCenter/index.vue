@@ -980,7 +980,8 @@
     accounts: '/admin/members/accounts',
     authorizedRequests: '/admin/pending/authorizedRequests',
     contentManager: '/admin/content/contentManager',
-    notifications: '/admin/messaging/notifications'
+    notifications: '/admin/messaging/notifications',
+    security: '/admin/system/security'
   }
   function goTab(tab: string) {
     const to = TAB_ROUTES[tab]
