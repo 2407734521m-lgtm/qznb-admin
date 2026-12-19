@@ -229,6 +229,10 @@
     },
     "admin": {
         "pending": "待处理",
+        "reviewCenter": "审核中心",
+        "loveWall": "表白墙",
+        "songWall": "歌声墙",
+        "game": "段位",
         "moderate": "审核",
         "feedback": "反馈",
         "messaging": "消息触达",
