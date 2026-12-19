@@ -37,7 +37,7 @@
     <!-- 角色与权限矩阵（旧站 ROLE_MATRIX 原样展示；改角色走审批中心，不在本页直接改） -->
     <div class="art-card p-5 mb-4">
       <h3 class="text-base font-bold">角色与权限矩阵</h3>
-      <p class="text-xs text-g-500 mt-1">角色决定能看到哪些菜单、能操作哪些账号；改角色走审批中心双人审批，不在本页直接改。普通成员不进入管理后台。</p>
+      <p class="text-xs text-g-500 mt-1">角色决定能看到哪些菜单、能操作哪些账号；改角色在本页点「申请改角色」发起，走审批中心双人审批，不直接改。普通成员不进入管理后台。</p>
       <div class="matrix-grid">
         <div class="matrix-head">能力</div>
         <div class="matrix-head matrix-center">超级管理员</div>
@@ -515,6 +515,7 @@
               <ElButton v-if="isSuper && row.role === 'member' && row.joined" size="small" @click="openMessageForOne(row)">发送消息</ElButton>
               <ElButton v-if="isSuper && row.role === 'member' && row.joined" size="small" @click="popupTarget = { id: row.id, name: row.display_name || row.username }">单独弹窗</ElButton>
               <ElButton v-if="isSuper && row.role === 'member'" size="small" @click="moderationId = moderationId === row.id ? null : row.id">纪律管理</ElButton>
+              <ElButton v-if="isSuper && row.role === 'member'" size="small" :disabled="row.id === me || busy === row.id" @click="openRoleRequest(row)">申请改角色</ElButton>
               <ElButton size="small" @click="copyAccountId(row)">复制账号 ID</ElButton>
               <ElButton size="small" @click="copyMemberInfo(row)">复制成员信息</ElButton>
               <ElButton size="small" @click="editNote(row)">{{ memberNotes[row.id] ? '改备注' : '写备注' }}</ElButton>
@@ -596,6 +597,13 @@
                   <ElDropdownItem v-if="isSuper && row.role === 'member'" @click="moderationId = moderationId === row.id ? null : row.id">
                     纪律管理
                   </ElDropdownItem>
+                  <ElDropdownItem
+                    v-if="isSuper && row.role === 'member'"
+                    :disabled="row.id === me || busy === row.id"
+                    @click="openRoleRequest(row)"
+                  >
+                    申请改角色
+                  </ElDropdownItem>
                   <ElDropdownItem @click="copyAccountId(row)">复制账号 ID</ElDropdownItem>
                   <ElDropdownItem @click="copyMemberInfo(row)">复制成员信息</ElDropdownItem>
                   <ElDropdownItem :disabled="!isSuper || row.id === me || busy === row.id" @click="toggleAccount(row)">
@@ -641,6 +649,22 @@
     />
     <MemberMessageDialog v-if="messageRecipients" :recipients="messageRecipients" @close="messageRecipients = null" />
     <MemberPopupDialog v-if="popupTarget" :recipient="popupTarget" :created-by="me" @close="popupTarget = null" />
+    <!-- 申请改角色：只超管、只对普通成员、不能对自己；提交后走审批中心双人审批 -->
+    <ElDialog v-model="roleRequestOpen" title="申请改角色" width="420px" @closed="roleRequestTarget = null">
+      <div v-if="roleRequestTarget" class="mb-3 text-sm">
+        将「{{ roleRequestTarget.display_name || roleRequestTarget.username }}」（@{{ roleRequestTarget.username }}）的角色改为：
+      </div>
+      <ElSelect v-model="roleRequestRole" style="width: 100%">
+        <ElOption label="内容管理员" value="admin" />
+        <ElOption label="普通成员" value="member" :disabled="roleRequestTarget?.role === 'member'" />
+      </ElSelect>
+      <p class="text-xs text-g-500 mt-2">改角色走审批中心双人审批：提交后需另一位超级管理员批准才生效，申请人不能批准自己的申请；申请 72 小时内有效，超时自动过期。</p>
+      <ElInput v-model="roleRequestReason" type="textarea" :rows="3" maxlength="300" show-word-limit placeholder="填写申请理由（8~300 字）" class="mt-2" />
+      <template #footer>
+        <ElButton @click="roleRequestOpen = false">取消</ElButton>
+        <ElButton type="primary" :loading="roleRequestBusy" @click="() => void submitRoleRequest()">提交申请</ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
@@ -926,6 +950,12 @@
   const moderationId = ref<string | null>(null)
   const messageRecipients = ref<Array<{ id: string; name: string }> | null>(null)
   const popupTarget = ref<{ id: string; name: string } | null>(null)
+  // 申请改角色：只超管可见、只对普通成员、不能对自己；走 admin_request_sensitive_action 发起审批
+  const roleRequestTarget = ref<Account | null>(null)
+  const roleRequestOpen = ref(false)
+  const roleRequestRole = ref<'admin' | 'member'>('admin')
+  const roleRequestReason = ref('')
+  const roleRequestBusy = ref(false)
   const loading = ref(true)
   const loadError = ref('')
   const busy = ref<string | null>(null)
@@ -1561,6 +1591,46 @@
 
   function openMessageForOne(row: Account) {
     messageRecipients.value = [{ id: row.id, name: row.display_name || row.username }]
+  }
+
+  function openRoleRequest(row: Account) {
+    if (!isSuper.value || row.role !== 'member' || row.id === me.value) return
+    roleRequestTarget.value = row
+    roleRequestRole.value = 'admin'
+    roleRequestReason.value = ''
+    roleRequestOpen.value = true
+  }
+
+  async function submitRoleRequest() {
+    const target = roleRequestTarget.value
+    if (!target) return
+    const reason = roleRequestReason.value.trim()
+    if (reason.length < 8 || reason.length > 300) {
+      ElMessage.warning('请填写 8~300 字的申请理由。')
+      return
+    }
+    roleRequestBusy.value = true
+    const { error } = await supabase.rpc('admin_request_sensitive_action', {
+      p_action_type: 'set_role',
+      p_target_user_id: target.id,
+      p_requested_role: roleRequestRole.value,
+      p_reason: reason,
+    })
+    roleRequestBusy.value = false
+    if (error) {
+      ElMessage.error(`提交申请失败：${errMsg(error)}`)
+      return
+    }
+    roleRequestOpen.value = false
+    await ElMessageBox.confirm('申请已提交，需另一位超级管理员批准后才生效；申请 72 小时内有效。', '申请已提交', {
+      confirmButtonText: '去审批中心查看',
+      cancelButtonText: '留在本页',
+      type: 'success',
+    })
+      .then(() => {
+        void router.push({ path: '/admin/approvals' })
+      })
+      .catch(() => undefined)
   }
 
   function openMessageForSelected() {
