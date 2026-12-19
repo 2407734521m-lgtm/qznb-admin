@@ -227,6 +227,13 @@
       "analysis": "Analysis",
       "ecommerce": "Ecommerce"
     },
+    "admin": {
+        "pending": "Pending",
+        "moderate": "Moderation",
+        "feedback": "Feedback",
+        "messaging": "Messaging",
+        "notifications": "Notification Center"
+    },
     "widgets": {
       "title": "Components",
       "icon": "Icon",

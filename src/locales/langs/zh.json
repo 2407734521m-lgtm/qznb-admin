@@ -227,6 +227,13 @@
       "analysis": "分析页",
       "ecommerce": "电子商务"
     },
+    "admin": {
+        "pending": "待处理",
+        "moderate": "审核",
+        "feedback": "反馈",
+        "messaging": "消息触达",
+        "notifications": "通知中心"
+    },
     "widgets": {
       "title": "组件中心",
       "icon": "图标",
