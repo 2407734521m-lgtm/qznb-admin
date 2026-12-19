@@ -76,6 +76,26 @@
         </template>
       </section>
 
+      <!-- wo55-422 常用设备清单 + wo55-420 一键下线全部会话（仅超管） -->
+      <section v-if="isSuper" class="activity-box">
+        <h4 class="section-title">常用设备</h4>
+        <p v-if="devicesLoading" class="text-xs text-g-500">正在读取设备记录…</p>
+        <p v-else-if="devicesError" class="text-danger text-xs">读取失败：{{ devicesError }}</p>
+        <template v-else>
+          <p v-if="!devices.length" class="text-xs text-g-500">暂无设备记录（该成员登录后才会记一条）。</p>
+          <div v-else class="detail-list">
+            <div v-for="d in devices" :key="d.id" class="detail-row">
+              <span>{{ deviceTypeLabel(d.device_type) }}{{ d.is_current ? ' · 本机' : '' }}</span>
+              <span>{{ d.ip_network || '未知网络' }} · {{ (d.last_seen_at || '').slice(0, 16).replace('T', ' ') }}</span>
+            </div>
+          </div>
+          <p class="text-xs text-g-500 mt-2">只显示设备类型与 /24 网段，不存原始 IP 与原始设备标识；“本机”指当前这台浏览器。</p>
+          <div class="actions-row">
+            <ElButton size="small" type="danger" :loading="revoking" @click="revokeAll">下线全部会话</ElButton>
+          </div>
+        </template>
+      </section>
+
       <h4 class="section-title">详细资料</h4>
       <div class="detail-list">
         <div class="detail-row"><span>年龄</span><span>{{ profile.age ?? '—' }}</span></div>
@@ -117,7 +137,9 @@
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { getSignedUrl } from '@/utils/media'
-  import { ElMessage } from 'element-plus'
+  import { getDeviceFingerprint } from '@/utils/deviceFingerprint'
+  import { logAdminAction } from '@/utils/overview'
+  import { ElMessage, ElMessageBox } from 'element-plus'
 
   interface ActivityData {
     sessions?: { active_count?: number; latest_activity_at?: string | null }
@@ -159,6 +181,77 @@
   const msg = ref('')
   const busy = ref(false)
   const videoUrl = ref<string | null>(null)
+
+  // wo55-422 常用设备清单 + wo55-420 一键下线全部会话（仅超管）。
+  interface MemberDevice {
+    id: string
+    device_type: string
+    ip_network: string | null
+    first_seen_at: string
+    last_seen_at: string
+    muted: boolean
+    is_current: boolean
+  }
+  const devices = ref<MemberDevice[]>([])
+  const devicesLoading = ref(false)
+  const devicesError = ref('')
+  const revoking = ref(false)
+
+  function deviceTypeLabel(value: string): string {
+    return ({ desktop: '电脑', mobile: '手机', tablet: '平板', other: '其他设备' })[value] ?? value
+  }
+
+  async function loadDevices(): Promise<void> {
+    devicesLoading.value = true
+    devicesError.value = ''
+    try {
+      const { uaHash } = await getDeviceFingerprint()
+      const { data, error } = await supabase.rpc('admin_list_member_devices', {
+        p_target: props.memberId,
+        p_current_ua_hash: uaHash
+      })
+      if (error) devicesError.value = errMsg(error)
+      else {
+        const payload = (data ?? {}) as { rows?: MemberDevice[] }
+        devices.value = Array.isArray(payload.rows) ? payload.rows : []
+      }
+    } catch (e) {
+      devicesError.value = errMsg(e)
+    } finally {
+      devicesLoading.value = false
+    }
+  }
+
+  async function revokeAll(): Promise<void> {
+    try {
+      await ElMessageBox.confirm(
+        `确定要下线 ${profile.value?.display_name || profile.value?.username || '该成员'} 在全部设备上的登录吗？下线后该成员每台设备都要重新登录。`,
+        '下线全部会话',
+        { confirmButtonText: '确认下线', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    revoking.value = true
+    try {
+      const { data, error } = await supabase.rpc('revoke_all_sessions', { p_target: props.memberId })
+      if (error) {
+        ElMessage.error('下线失败：' + errMsg(error))
+        return
+      }
+      const payload = (data ?? {}) as { ok?: boolean }
+      if (payload.ok !== true) {
+        ElMessage.error('下线失败，请稍后重试。')
+        return
+      }
+      await logAdminAction('revoke_all_sessions', { target: props.memberId })
+      ElMessage.success('已下线该成员全部会话。')
+    } catch (e) {
+      ElMessage.error('下线失败：' + errMsg(e))
+    } finally {
+      revoking.value = false
+    }
+  }
 
   const editFields = [
     { key: 'display_name', label: '显示名' },
@@ -235,6 +328,7 @@
       if (activityRpcError) activityError.value = errMsg(activityRpcError)
       else activity.value = activityData as ActivityData
       activityLoading.value = false
+      await loadDevices()
     }
   })
 
