@@ -248,6 +248,10 @@
         <ElButton size="small" :aria-pressed="appSortNewest" title="切换申请列表按提交时间的排序" @click="appSortNewest = !appSortNewest">
           {{ appSortNewest ? '提交时间：新在前 ↓' : '提交时间：旧在前 ↑' }}
         </ElButton>
+        <!-- wo55-338：导出当前筛选后的已加载申请为 CSV（不含简历附件）。 -->
+        <ElButton size="small" :disabled="!visibleApplications.length" title="导出当前筛选后的申请为 CSV（不含简历附件）" @click="exportVisibleApplicationsCsv">
+          导出申请 CSV
+        </ElButton>
         <ElInput
           v-model="appSearch"
           size="small"
@@ -1164,6 +1168,36 @@
     } finally {
       requestBusyId.value = null
     }
+  }
+
+  // ---------- wo55-338：导出当前筛选后的已加载申请为 CSV ----------
+
+  /** 导出当前筛选后的已加载申请（visibleApplications，不含简历附件；列：姓名/QQ 邮箱/职位/状态/提交时间）。 */
+  function exportVisibleApplicationsCsv(): void {
+    if (!visibleApplications.value.length) {
+      msg.value = '当前筛选没有可导出的申请。'
+      return
+    }
+    const exportRows = [
+      ['姓名', 'QQ 邮箱', '职位', '状态', '提交时间'],
+      ...visibleApplications.value.map((a) => [
+        a.name,
+        a.qq_email,
+        a.position_title?.trim() ? a.position_title : '未注明职位',
+        STATUS_LABEL[a.status],
+        fmtDateTime(a.created_at)
+      ])
+    ]
+    const csv = '\uFEFF' + exportRows.map((row) => row.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'qznb-recruit-applications-' + new Date().toISOString().slice(0, 10) + '.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+    msg.value = `已导出 ${visibleApplications.value.length} 条申请（当前筛选，不含简历附件）。`
+    ElMessage.success(msg.value)
+    void logAdminAction('recruit_applications_export', { count: visibleApplications.value.length })
   }
 
   // ---------- 多选 ----------

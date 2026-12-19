@@ -427,6 +427,21 @@
         <ElButton size="small" @click="cycleDeliveredSort">
           {{ deliveredSort === 'none' ? '送达数排序：默认' : deliveredSort === 'desc' ? '送达数高到低' : '送达数低到高' }}
         </ElButton>
+        <!-- wo55-341 广播历史按点击数排序切换：默认 → 最多在前 → 最少在前循环；点击数取 deliveryStats（点击次数），无送达记录的排最后；打开时阅读率排序（wo55-307）与送达数排序（wo55-326）归回默认。 -->
+        <ElButton size="small" @click="cycleClicksSort">
+          {{ clicksSort === 'none' ? '点击数排序：默认' : clicksSort === 'desc' ? '点击数最多在前' : '点击数最少在前' }}
+        </ElButton>
+        <!-- wo55-342 按发布日期范围筛选：起止日期（北京时间），只筛已加载历史行的 created_at 日期；清空后不限。 -->
+        <ElDatePicker
+          v-model="historyDateRange"
+          type="daterange"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD"
+          clearable
+          style="width: 240px"
+        />
         <ElButton v-if="hasHistoryFilters" size="small" @click="clearHistoryFilters">清除筛选</ElButton>
       </div>
 
@@ -1114,6 +1129,13 @@
   const historyScheduledFilter = ref<'all' | 'scheduled' | 'immediate'>('all')
   const readRateSort = ref<'none' | 'desc' | 'asc'>('none')
   const deliveredSort = ref<'none' | 'desc' | 'asc'>('none')
+  // wo55-341 广播历史按点击数排序：'none' = 默认顺序（发布时间倒序），'desc' = 点击数从高到低，'asc' = 点击数从低到高；
+  // 点击数取 deliveryStats[row.id].clicks（与 wo55-228 导出同口径）；无送达记录的广播两种方向都排最后（与 wo55-307/wo55-326 口径一致）；
+  // 只切展示顺序，不改数据；与阅读率排序（wo55-307）、送达数排序（wo55-326）互斥，打开本项时两者归回默认。
+  const clicksSort = ref<'none' | 'desc' | 'asc'>('none')
+  // wo55-342 广播历史按发布日期范围筛选：起止日期（北京时间日期），只筛已加载历史行的 created_at 日期；
+  // 定时未发的广播也按 created_at 算；与类型/状态/可见范围/发送方式筛选叠加；清空后不限。
+  const historyDateRange = ref<string[] | null>(null)
   const senderNames = ref<Record<string, string>>({})
   const editScheduleId = ref<number | null>(null)
   const editScheduleAt = ref('')
@@ -1256,9 +1278,28 @@
               : row.audience === historyAudience.value)) &&
         (historyStatus.value === 'all' || historyStatusOf(row) === historyStatus.value) &&
         (historyScheduledFilter.value === 'all' ||
-          (historyScheduledFilter.value === 'scheduled' ? !!row.starts_at : !row.starts_at))
+          (historyScheduledFilter.value === 'scheduled' ? !!row.starts_at : !row.starts_at)) &&
+        // wo55-342 按发布日期范围筛选：只筛 created_at 日期落在区间内的已加载历史行（定时未发的广播也按 created_at 算）；起止为空的一端不限。
+        (historyDateRange.value === null ||
+          ((row.created_at || '').slice(0, 10) >= historyDateRange.value[0] &&
+            (row.created_at || '').slice(0, 10) <= historyDateRange.value[1]))
     )
-    if (deliveredSort.value !== 'none') {
+    // wo55-341 按点击数排序：点击数取 deliveryStats[row.id].clicks，无送达记录的排最后（与 wo55-307/wo55-326 口径一致：无记录或
+    // received 为 0 都算无送达）；打开时优先于送达数与阅读率排序。
+    if (clicksSort.value !== 'none') {
+      const clicksOf = (row: BroadcastRow): number | null => {
+        const stats = deliveryStats.value[row.id]
+        return stats && stats.received > 0 ? stats.clicks : null
+      }
+      next.sort((a, b) => {
+        const ra = clicksOf(a)
+        const rb = clicksOf(b)
+        if (ra === null && rb === null) return 0
+        if (ra === null) return 1
+        if (rb === null) return -1
+        return clicksSort.value === 'desc' ? rb - ra : ra - rb
+      })
+    } else if (deliveredSort.value !== 'none') {
       const receivedOf = (row: BroadcastRow): number | null => {
         const stats = deliveryStats.value[row.id]
         return stats && stats.received > 0 ? stats.received : null
@@ -1304,7 +1345,9 @@
       historyAudience.value !== 'all' ||
       historyScheduledFilter.value !== 'all' ||
       readRateSort.value !== 'none' ||
-      deliveredSort.value !== 'none'
+      deliveredSort.value !== 'none' ||
+      clicksSort.value !== 'none' ||
+      historyDateRange.value !== null
   )
 
   function senderName(row: BroadcastRow): string {
@@ -1341,12 +1384,31 @@
       .map((r) => r.user_id)
   }
   function cycleReadRateSort(): void {
-    readRateSort.value = readRateSort.value === 'none' ? 'desc' : readRateSort.value === 'desc' ? 'asc' : 'none'
+    const next = readRateSort.value === 'none' ? 'desc' : readRateSort.value === 'desc' ? 'asc' : 'none'
+    // wo55-341 互斥：打开阅读率排序时送达数排序（wo55-326）与点击数排序（wo55-341）归回默认。
+    if (next !== 'none') {
+      deliveredSort.value = 'none'
+      clicksSort.value = 'none'
+    }
+    readRateSort.value = next
   }
   function cycleDeliveredSort(): void {
     const next = deliveredSort.value === 'none' ? 'desc' : deliveredSort.value === 'desc' ? 'asc' : 'none'
-    if (next !== 'none') readRateSort.value = 'none'
+    // wo55-341 互斥：打开送达数排序时阅读率排序（wo55-307）与点击数排序（wo55-341）归回默认。
+    if (next !== 'none') {
+      readRateSort.value = 'none'
+      clicksSort.value = 'none'
+    }
     deliveredSort.value = next
+  }
+  // wo55-341 广播历史按点击数排序切换：默认 → 最多在前 → 最少在前循环；打开时阅读率排序（wo55-307）与送达数排序（wo55-326）归回默认。
+  function cycleClicksSort(): void {
+    const next = clicksSort.value === 'none' ? 'desc' : clicksSort.value === 'desc' ? 'asc' : 'none'
+    if (next !== 'none') {
+      readRateSort.value = 'none'
+      deliveredSort.value = 'none'
+    }
+    clicksSort.value = next
   }
   function clearHistoryFilters(): void {
     historyKind.value = 'all'
@@ -1357,6 +1419,8 @@
     historyScheduledFilter.value = 'all'
     readRateSort.value = 'none'
     deliveredSort.value = 'none'
+    clicksSort.value = 'none'
+    historyDateRange.value = null
   }
 
   // ---- 数据加载 ----

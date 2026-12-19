@@ -82,6 +82,8 @@
         <div class="entry-link-row">
           <span class="entry-link-url">{{ guestEntryUrl }}</span>
           <ElButton size="small" @click="() => void copyGuestEntryLink()">复制游客入口链接</ElButton>
+          <!-- wo55-351 复制游客开关一览：只抄已加载的 7 个开关值（纯文本），不含任何密钥。 -->
+          <ElButton size="small" data-wo="wo55-351" @click="() => void copyGuestSettingsSummary()">复制游客开关一览</ElButton>
         </div>
       </div>
 
@@ -484,6 +486,45 @@
       try {
         document.execCommand('copy')
         showMsg('已复制游客入口链接')
+      } catch {
+        showMsg('复制失败：当前浏览器不允许访问剪贴板，请手动复制。')
+      }
+      ta.remove()
+    }
+  }
+
+  // wo55-351 复制游客开关一览：只抄已加载 settings 的 7 个开关值（纯文本），
+  // 定时开放计划只抄 enabled 与起止时间（取已解析的 scheduleEnabled /
+  // scheduleStart / scheduleEnd，不含任何密钥）；剪贴板写法复用上方的
+  // copyGuestEntryLink（含临时文本域兜底）。
+  async function copyGuestSettingsSummary(): Promise<void> {
+    const onOff = (key: string) => (settings.value[key] !== 'false' ? '已开启' : '已关闭')
+    const scheduleText = scheduleEnabled.value
+      ? '已启用' + (scheduleStart.value ? ' ' + fmtDisplay(scheduleStart.value) : '') + ' 至 ' + (scheduleEnd.value ? fmtDisplay(scheduleEnd.value) : '')
+      : '未启用'
+    const text = [
+      '游客开关一览',
+      '游客浏览总开关：' + onOff('guest_browse_enabled'),
+      '显示「游客登录」按钮：' + onOff('guest_entry_visible'),
+      '允许游客查看表白墙：' + onOff('guest_show_love_wall'),
+      '允许游客查看公告：' + onOff('guest_show_announcements'),
+      '游客会话有效期：' + currentDurationLabel.value,
+      '游客会话轮次：' + (settings.value.guest_session_epoch || ''),
+      '定时开放计划：' + scheduleText
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      showMsg('已复制游客开关一览')
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      try {
+        document.execCommand('copy')
+        showMsg('已复制游客开关一览')
       } catch {
         showMsg('复制失败：当前浏览器不允许访问剪贴板，请手动复制。')
       }

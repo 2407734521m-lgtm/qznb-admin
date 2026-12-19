@@ -111,7 +111,16 @@
         <span class="text-xs text-g-500">全部为只读检查</span>
       </div>
       <p v-if="!dashboard" class="text-sm text-g-500">正在读取数据库、管理员权限与审计状态…</p>
-      <div v-for="check in dashboard?.checks ?? []" :key="check.key" class="probe-row">
+      <!-- wo55-350 只看异常检查项开关：异常 = status 非 ok（含 warn/error），只筛展示。 -->
+      <div v-if="dashboard" class="flex gap-2 flex-wrap items-center mt-1 mb-2">
+        <span class="text-xs text-g-500">只看异常项</span>
+        <ElSwitch v-model="showAbnormalOnly" aria-label="只看异常项" />
+        <span v-if="showAbnormalOnly" class="text-xs text-g-500">仅显示异常检查项（{{ visibleChecks.length }} 项）</span>
+      </div>
+      <p v-if="dashboard && showAbnormalOnly && visibleChecks.length === 0" class="text-sm text-g-500">
+        全部正常，暂无异常检查项。
+      </p>
+      <div v-for="check in visibleChecks" :key="check.key" class="probe-row">
         <div class="flex-cb">
           <strong class="text-sm">{{ check.label }}</strong>
           <ElTag :type="check.status === 'ok' ? 'success' : check.status === 'warn' ? 'warning' : 'danger'">
@@ -122,6 +131,8 @@
       </div>
       <div v-if="dashboard" class="flex gap-2 flex-wrap mt-3">
         <ElButton size="small" @click="exportReport">导出巡检报告</ElButton>
+        <!-- wo55-349：复制巡检摘要（纯文本）：各检查项状态 + 在线人数 + 数据库响应。 -->
+        <ElButton size="small" data-wo="wo55-349" @click="() => void copyHealthSummary()">复制巡检摘要</ElButton>
         <ElButton
           size="small"
           :disabled="!dashboard.checks.length"
@@ -467,6 +478,8 @@
   const dashboard = ref<Dashboard | null>(null)
   const busy = ref(false)
   const exportBusy = ref(false)
+  // wo55-350 健康检查「只看异常项」开关：异常 = status 非 ok（含 warn/error），只筛展示、不改检查结果。
+  const showAbnormalOnly = ref(false)
   const msg = ref('')
   const usage = ref<ResourceUsage | null>(null)
   const probes = ref<Record<string, ProbeState>>({})
@@ -503,6 +516,11 @@
     if (label.includes('异常')) return 'error'
     return 'ok'
   })
+  // wo55-350 只看异常项时的展示列表：异常 = status 非 ok，只筛展示、不改检查结果。
+  const visibleChecks = computed(() =>
+    !dashboard.value ? [] : showAbnormalOnly.value
+      ? dashboard.value.checks.filter((check) => check.status !== 'ok')
+      : dashboard.value.checks)
   const usageBars = computed(() => {
     const u = usage.value
     if (!u) return []
@@ -853,6 +871,41 @@
     )
     msg.value = '系统巡检报告已导出；报告不包含成员邮箱、联系方式或个人资料。'
     ElMessage.success(msg.value)
+  }
+
+  // wo55-349：复制巡检摘要（纯文本）：各检查项状态 + 在线人数 + 数据库响应。
+  // 只用已加载的 dashboard.checks 与在线数，取不到写「未统计」；不含成员邮箱与登录失败明细。
+  // 复制写法照本页复制兜底（剪贴板不可用时用临时文本域）。
+  async function copyHealthSummary(): Promise<void> {
+    if (!dashboard.value) return
+    const lines = [
+      '系统巡检摘要（' + fmtTime(new Date().toISOString()) + '）',
+      ...dashboard.value.checks.map((check) => '- ' + check.label + '：' + statusName(check.status) + (check.detail ? '（' + check.detail + '）' : '')),
+      '当前在线人数（登录）：' + (dashboard.value.onlineCount == null ? '未统计' : String(dashboard.value.onlineCount)),
+      '数据库响应：' + (dashboard.value.dbOk ? '约 ' + dashboard.value.dbMs + ' ms' : '异常')
+    ]
+    const text = lines.join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      msg.value = '已复制巡检摘要。'
+      ElMessage.success(msg.value)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      try {
+        document.execCommand('copy')
+        msg.value = '已复制巡检摘要。'
+        ElMessage.success(msg.value)
+      } catch {
+        msg.value = '复制失败：当前浏览器不允许访问剪贴板，请手动复制。'
+        ElMessage.error(msg.value)
+      }
+      ta.remove()
+    }
   }
 
   function exportChecksCsv(): void {

@@ -32,7 +32,13 @@
             匿名只对普通用户隐藏身份。管理员可按授权查看投稿账号，用于审核和处理举报；请勿向无关人员泄露身份信息。
           </p>
         </div>
-        <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <!-- wo55-336：导出当前筛选/搜索后的可见记录 -->
+          <ElButton size="small" :disabled="loading || shown.length === 0" @click="exportLoveCsv">
+            导出 CSV（{{ shown.length }} 条）
+          </ElButton>
+          <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
+        </div>
       </div>
       <ElInput
         v-model="query"
@@ -51,6 +57,8 @@
         >
           {{ opt.label }}
         </ElButton>
+        <!-- wo55-337：只看匿名投稿开关，与状态筛选/关键词搜索叠加 -->
+        <ElCheckbox v-model="onlyAnonymous">只看匿名投稿</ElCheckbox>
       </div>
       <p class="text-xs text-g-500">当前显示 {{ shown.length }} 条 · 最多读取最近 500 条</p>
       <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
@@ -181,6 +189,8 @@
   const profiles = ref<Record<string, ProfileLite>>({})
   const filter = ref<string>('pending')
   const query = ref('')
+  // wo55-337：只看匿名投稿开关，与状态筛选/关键词搜索叠加
+  const onlyAnonymous = ref(false)
   const busy = ref<string | null>(null)
   const selectedIds = ref<Set<string>>(new Set())
   const batchBusy = ref(false)
@@ -204,6 +214,8 @@
     const q = query.value.trim().toLocaleLowerCase()
     return rows.value.filter((p) => {
       if (filter.value !== 'all' && p.status !== filter.value) return false
+      // wo55-337：只看匿名投稿时再按 is_anonymous 筛一层
+      if (onlyAnonymous.value && !p.is_anonymous) return false
       if (!q) return true
       const profile = profiles.value[p.author_id]
       const haystack = [p.content, p.recipient_name, p.category, p.author_id, profile?.display_name, profile?.real_name, profile?.username]
@@ -286,6 +298,43 @@
       }
     } else profiles.value = {}
     if (!quiet) loading.value = false
+  }
+
+  // wo55-336：导出当前筛选/搜索后的可见记录（最多 500 条）。列：内容、
+  // 收件人、分类、作者、状态、时间；匿名作者留空。转义与下载写法复用
+  // 通知中心 exportNoticesCsv 的 csvCell + BOM + Blob 惯例。
+  function exportLoveCsv() {
+    if (!shown.value.length) {
+      ElMessage.info('当前筛选下没有可导出的表白记录。')
+      return
+    }
+    const csvCell = (v: string) => '"' + v.replace(/"/g, '""') + '"'
+    const lines = [
+      ['内容', '收件人', '分类', '作者', '状态', '时间'].map(csvCell).join(','),
+      ...shown.value.map((p) =>
+        [
+          p.content ?? '',
+          p.recipient_name ?? '',
+          p.category ?? '',
+          p.is_anonymous ? '' : authorLabel(p),
+          statusLabel[p.status] || p.status || '',
+          p.created_at ? formatTime(p.created_at) : ''
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ]
+    const stamp = new Date().toISOString().slice(0, 10)
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = '表白墙记录-' + stamp + '.csv'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('已导出当前筛选的 ' + shown.value.length + ' 条表白记录为 CSV。')
   }
 
   async function updatePostStatus(p: LoveWallPost, status: string): Promise<boolean> {
