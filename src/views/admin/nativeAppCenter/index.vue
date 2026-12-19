@@ -1,0 +1,587 @@
+<template>
+  <div class="admin-nativeapp-page">
+    <!-- 线上状态：读 site_settings 里的 8 个 native_app_* 镜像键 -->
+    <div class="art-card p-5 mb-4">
+      <div class="flex-cb mb-4">
+        <div>
+          <h3 class="text-base font-bold">原生版 · 线上状态</h3>
+          <p class="text-xs text-g-500 mt-1">
+            Android 原生版（Compose）的更新检查口径：原生 App 打开时拿自己的序号和这里比，
+            这里更大就弹更新框；安装前还会用 SHA-256 与文件大小校验下载到的安装包。
+          </p>
+        </div>
+        <ElButton :loading="loading" @click="() => void load()">刷新</ElButton>
+      </div>
+
+      <p v-if="loading && !loadedOnce" class="text-sm text-g-500">正在读取原生版线上状态…</p>
+      <div v-else-if="loadErr" class="art-card p-5 mb-4">
+        <p class="text-sm" style="color: #be123c">{{ loadErr }}</p>
+        <ElButton type="primary" class="mt-3" @click="() => void load()">重新读取</ElButton>
+      </div>
+      <template v-else>
+        <dl class="detail-list">
+          <div class="detail-row">
+            <span>线上最新版本</span>
+            <span>
+              <b>{{ saved.native_app_version_name || '（未设置）' }}</b>
+              （序号 {{ savedCode || '0' }}）
+            </span>
+          </div>
+          <div class="detail-row">
+            <span>强制更新</span>
+            <span>{{ saved.native_app_force_update === 'true' ? '开（所有旧版必须更新）' : '关' }}</span>
+          </div>
+          <div class="detail-row">
+            <span>最低可用序号</span>
+            <span>
+              {{
+                saved.native_app_min_code && saved.native_app_min_code !== '0'
+                  ? `${saved.native_app_min_code}（低于它的版本打开就必须更新）`
+                  : '不限'
+              }}
+            </span>
+          </div>
+          <div class="detail-row"><span>下载地址</span><span>{{ savedUrl || '（未设置）' }}</span></div>
+          <div class="detail-row"><span>SHA-256</span><span>{{ savedSha || '（未设置）' }}</span></div>
+          <div class="detail-row">
+            <span>文件大小</span>
+            <span>{{ savedSize > 0 ? `${formatFileSize(savedSize)}（${savedSize} 字节）` : '（未设置）' }}</span>
+          </div>
+        </dl>
+        <p v-if="savedCode === 0" class="empty-note">
+          当前暂无已发布的原生版本，原生 App 不会收到更新提示。
+          客户端更新检查（public_native_app_update）目前返回 code '0' 占位是预期，不是故障。
+          第一次发布请用正式签名 APK 的真实 SHA-256 与文件大小，不要发测试版本。
+        </p>
+        <p v-if="historyErr" class="text-xs mt-2" style="color: #b0404f">{{ historyErr }}</p>
+      </template>
+    </div>
+
+    <!-- 方案 A 口径：通道 / 展示名 / 永不降版 / 签名未决，如实呈现，不替用户定方案 -->
+    <div class="art-card p-5 mb-4">
+      <h3 class="text-base font-bold">方案 A 口径</h3>
+      <dl class="detail-list">
+        <div class="detail-row"><span>更新通道</span><span>android-native</span></div>
+        <div class="detail-row"><span>展示名</span><span>Android 原生版</span></div>
+        <div class="detail-row"><span>下个待发版本</span><span>序号 19 · 版本名 2.0-batch3（从 19 续编，永不降版）</span></div>
+        <div class="detail-row"><span>安装包地址</span><span>https://qianzhi.pw/app/releases/19/qianzhi-native-2.0-batch3.apk</span></div>
+        <div class="detail-row"><span>正式签名</span><span>未决：独立长期固定签名（只生成一次）与「沿用现有正式签名、不生成新密钥」冲突，需用户明确确认后才执行；签名方案定下、拿到正式签名 APK 后再发首次版本。</span></div>
+      </dl>
+      <p class="empty-note">
+        不要在这里发测试发布——一次发布就会写 native_app_releases 表与 8 个 native_app_* 镜像键。
+        真实发布等正式签名 APK 就绪后再做。
+      </p>
+    </div>
+
+    <!-- 发布表单：字段与校验口径与旧站 AdminNativeAppCenter.tsx 一致 -->
+    <div class="art-card p-5 mb-4">
+      <h3 class="text-base font-bold">版本推送 · 原生版</h3>
+      <p class="text-xs text-g-500 mt-1">
+        填写完成后点击下方「确认发布原生版」，系统会保存并生成版本记录。
+        版本号、序号、安装包地址、更新说明、强制更新配置、SHA-256 与文件大小会作为一次完整发布保存，并写入版本历史。
+      </p>
+      <div class="field">
+        <label>最新版本号（如 2.0-batch3）</label>
+        <ElInput v-model="vals.native_app_version_name" placeholder="2.0-batch3" />
+      </div>
+      <div class="field">
+        <label>版本序号（整数，必须比上一版大，推送只认序号）</label>
+        <ElInput
+          v-model="vals.native_app_version_code"
+          placeholder="19"
+          inputmode="numeric"
+          @input="vals.native_app_version_code = (vals.native_app_version_code ?? '').replace(/[^0-9]/g, '')"
+        />
+      </div>
+      <div class="field">
+        <label>安装包下载地址（HTTPS）</label>
+        <ElInput
+          v-model="vals.native_app_apk_url"
+          placeholder="https://qianzhi.pw/app/releases/19/qianzhi-native-2.0-batch3.apk"
+        />
+      </div>
+      <div class="field">
+        <label>更新说明（显示在更新框里，可多行）</label>
+        <ElInput
+          v-model="vals.native_app_update_notes"
+          type="textarea"
+          :rows="5"
+          placeholder="比如：&#10;新增了……&#10;修复了……"
+        />
+      </div>
+      <div class="field">
+        <label>最低可用序号（低于它的应用打开就必须更新，填 0 表示不限）</label>
+        <ElInput
+          v-model="vals.native_app_min_code"
+          placeholder="0"
+          inputmode="numeric"
+          @input="vals.native_app_min_code = (vals.native_app_min_code ?? '').replace(/[^0-9]/g, '')"
+        />
+      </div>
+      <div class="field">
+        <label>SHA-256（64 位十六进制，安装前校验用）</label>
+        <ElInput
+          v-model="vals.native_app_sha256"
+          placeholder="64 位十六进制，如 a1b2……（共 64 位）"
+          style="font-family: monospace"
+          @change="vals.native_app_sha256 = (vals.native_app_sha256 ?? '').trim()"
+        />
+      </div>
+      <div class="field">
+        <label>文件大小（字节，必须大于 0）</label>
+        <ElInput
+          v-model="vals.native_app_file_size"
+          placeholder="如 17825792"
+          inputmode="numeric"
+          @input="vals.native_app_file_size = (vals.native_app_file_size ?? '').replace(/[^0-9]/g, '')"
+        />
+      </div>
+      <div class="row-actions">
+        <span class="text-sm">强制更新（所有旧版都不能忽略）</span>
+        <ElSwitch
+          :model-value="draftForce"
+          :active-text="draftForce ? '开' : '关'"
+          aria-label="原生版强制更新开关"
+          @change="() => void toggleForce()"
+        />
+      </div>
+      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+    </div>
+
+    <!-- 发布 -->
+    <div class="art-card p-5 mb-4">
+      <h3 class="text-base font-bold">发布此版本</h3>
+      <p class="text-xs text-g-500 mt-1">
+        发布后只向原生版 App 成员推送；发布后立即生效并写入版本历史，序号改不回旧值，只能再发更高序号的版本。
+      </p>
+      <ElButton type="primary" :loading="busy" class="mt-3" @click="() => void publishRelease()">
+        {{ busy ? '发布中…' : '确认发布原生版' }}
+      </ElButton>
+    </div>
+
+    <!-- 发布历史：admin_list_native_app_releases()，只取前 10 条 -->
+    <div class="art-card p-5 mb-4">
+      <h3 class="text-base font-bold">原生版发布历史</h3>
+      <p v-if="releases.length === 0" class="text-sm text-g-500 mt-2">
+        暂无原生版发布记录。首次发布后会自动显示在这里。
+      </p>
+      <div v-else>
+        <div
+          v-for="item in releases.slice(0, 10)"
+          :key="item.id"
+          class="history-row"
+        >
+          <div class="history-head">
+            <strong>{{ item.version_name }} · #{{ item.version_code }}</strong>
+            <ElTag :type="item.force_update ? 'danger' : 'info'">
+              {{ item.force_update ? '强制更新' : '普通更新' }}
+            </ElTag>
+          </div>
+          <div class="text-xs text-g-500">
+            {{ fmtTime(item.published_at) }} · 最低序号 {{ item.min_code }} · {{ formatFileSize(item.file_size_bytes) }}
+          </div>
+          <div class="text-xs text-g-500 history-url">{{ item.apk_url }}</div>
+          <div class="text-xs text-g-500 history-sha">SHA-256：{{ item.apk_sha256 }}</div>
+          <div v-if="item.update_notes" class="text-xs text-g-500 history-notes">{{ item.update_notes }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 回滚：本站没有“把序号改回旧值”的接口，回滚 = 用旧版内容填表、序号自动取当前序号 +1 再发。历史记录本身不删除。 -->
+    <div class="art-card p-5 mb-4">
+      <h3 class="text-base font-bold">回滚</h3>
+      <p class="text-xs text-g-500 mt-1">
+        点“用此版本填表”，会把该版本的内容（版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小）填进上方发布表单，
+        序号自动填为当前序号 +1；确认后点「确认发布原生版」即完成回滚。不会删除任何历史记录。
+      </p>
+      <p v-if="releases.length <= 1" class="text-sm text-g-500 mt-2">
+        暂无可回滚的原生版旧版（至少发布两版后这里才有上一版）。
+      </p>
+      <div v-else>
+        <div
+          v-for="item in releases.slice(1, 6)"
+          :key="item.id"
+          class="rollback-row"
+        >
+          <div class="rollback-text">
+            <div class="text-sm font-bold">{{ item.version_name }} · #{{ item.version_code }}</div>
+            <div class="text-xs text-g-500">{{ fmtTime(item.published_at) }}</div>
+          </div>
+          <ElButton size="small" @click="() => prefillRollback(item)">用此版本填表</ElButton>
+        </div>
+      </div>
+    </div>
+
+    <!-- 发新版的步骤：与旧站一致 -->
+    <div class="art-card p-5 mb-4">
+      <h3 class="text-base font-bold">发新版的步骤</h3>
+      <div class="steps">
+        <div>1. 先拿到正式签名 APK 并放好下载地址（替换网站里的安装包文件，或拿到新的直链）。</div>
+        <div>2. 在本机算出它的 SHA-256 与文件大小（字节数），原样填进上面两项，填错会导致客户端校验失败、装不上。</div>
+        <div>3. 在上面把版本号和版本序号一起改大，序号必须比现在的大。</div>
+        <div>4. 发布后立即生效并写入版本历史，序号改不回旧值，只能再发更高序号的版本。</div>
+        <div>5. 重要版本可以打开强制更新，或把最低可用序号设成新版序号，老版本就必须更了。</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { supabase } from '@/utils/supabase'
+  import { logAdminAction } from '@/utils/overview'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+
+  /**
+   * 原生版发布管理（方案 A）：Android 原生版（Compose）发布管理。
+   * 口径与旧站 src/components/AdminNativeAppCenter.tsx + src/lib/nativeAppRelease.ts
+   * （live main 85c99c813719ff9499abe109ed041d01b9aae45b）一致：
+   * 后端是 native_app_releases 表 + 8 个 native_app_* 镜像键；
+   * 发布走 admin_publish_native_app_release()、历史走 admin_list_native_app_releases()，
+   * 权限由函数内的 my_role() 检查，前端只做展示与调用，不写死管理员名单。
+   * 客户端不直读 native_app_releases 表（RLS 零策略），镜像键只对管理员会话可读。
+   * 注意：迁移 20261219132407_native_app_releases.sql 不在 live main 树里（PR #1123 未合并留档），
+   * 上线前须由协调员核实 admin_* 两个 RPC 在生产库真实存在；若 RPC 不存在，页面会如实报错，不编造数据。
+   */
+
+  const NATIVE_APP_SETTINGS_KEYS = [
+    'native_app_version_name',
+    'native_app_version_code',
+    'native_app_apk_url',
+    'native_app_update_notes',
+    'native_app_force_update',
+    'native_app_min_code',
+    'native_app_sha256',
+    'native_app_file_size'
+  ] as const
+
+  interface NativeAppRelease {
+    id: number
+    version_name: string
+    version_code: number
+    apk_url: string
+    update_notes: string
+    force_update: boolean
+    min_code: number
+    apk_sha256: string
+    file_size_bytes: number
+    published_at: string
+  }
+
+  /** SHA-256 统一成小写去空格后的形式，与后端校验口径一致。 */
+  function normalizeSha256(raw: string): string {
+    return (raw ?? '').trim().toLowerCase()
+  }
+
+  function isValidSha256(raw: string): boolean {
+    return /^[0-9a-f]{64}$/.test(normalizeSha256(raw))
+  }
+
+  /** 文件大小展示：B / KB / MB 两档，保留一位小数去尾零。 */
+  function formatFileSize(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '—'
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(/\.0$/, '')} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`
+  }
+
+  /**
+   * 前端校验，与 admin_publish_native_app_release() 的后端校验逐项对齐：
+   * 名字 1–40 字；序号为大于当前镜像值的正整数；APK 地址 HTTPS 且 ≤1000 字；
+   * 最低序号在 0 到新序号之间；说明 ≤4000 字；SHA-256 为 64 位十六进制；
+   * 文件大小为大于 0 的整数。返回第一条错误文案，通过返回 null。
+   */
+  function validateNativeReleaseForm(
+    input: {
+      versionName: string
+      versionCodeText: string
+      apkUrl: string
+      updateNotes: string
+      forceUpdate: boolean
+      minCodeText: string
+      apkSha256: string
+      fileSizeText: string
+    },
+    currentCode: number
+  ): string | null {
+    const name = (input.versionName ?? '').trim()
+    if (!name || name.length > 40) return '请填写 1～40 个字符的版本名称。'
+    if (!/^\d+$/.test((input.versionCodeText ?? '').trim())) return '新版本序号必须是大于当前版本的正整数。'
+    const code = Number(input.versionCodeText.trim())
+    if (!Number.isSafeInteger(code) || code <= currentCode) return '新版本序号必须是大于当前版本的正整数。'
+    const url = (input.apkUrl ?? '').trim()
+    if (!/^https:\/\//i.test(url) || url.length > 1000) return '安装包地址必须使用 HTTPS。'
+    const minCodeText = (input.minCodeText ?? '').trim()
+    if (!/^\d+$/.test(minCodeText)) return '最低可用序号必须是 0 到新版本序号之间的整数。'
+    const minCode = Number(minCodeText)
+    if (!Number.isSafeInteger(minCode) || minCode < 0 || minCode > code) return '最低可用序号必须是 0 到新版本序号之间的整数。'
+    if ((input.updateNotes ?? '').length > 4000) return '更新说明不能超过 4000 个字符。'
+    if (!isValidSha256(input.apkSha256 ?? '')) return 'SHA-256 必须是 64 位十六进制字符（0–9、a–f）。'
+    if (!/^\d+$/.test((input.fileSizeText ?? '').trim())) return '文件大小必须是大于 0 的整数（字节）。'
+    const fileSize = Number(input.fileSizeText.trim())
+    if (!Number.isSafeInteger(fileSize) || fileSize <= 0) return '文件大小必须是大于 0 的整数（字节）。'
+    return null
+  }
+
+  function errMsg(e: unknown): string {
+    if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message)
+    return String(e)
+  }
+
+  function fmtTime(value?: string | null): string {
+    if (!value) return '—'
+    const d = new Date(value)
+    if (Number.isNaN(d.getTime())) return '—'
+    return d.toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    })
+  }
+
+  const vals = ref<Record<string, string>>({})
+  const saved = ref<Record<string, string>>({})
+  const releases = ref<NativeAppRelease[]>([])
+  const loading = ref(true)
+  const loadedOnce = ref(false)
+  const loadErr = ref('')
+  const historyErr = ref('')
+  const msg = ref('')
+  const busy = ref(false)
+
+  const draftForce = computed(() => vals.value.native_app_force_update === 'true')
+  const savedCode = computed(() => Number(saved.value.native_app_version_code || 0) || 0)
+  const savedUrl = computed(() => (saved.value.native_app_apk_url ?? '').trim())
+  const savedSha = computed(() => (saved.value.native_app_sha256 ?? '').trim())
+  const savedSize = computed(() => Number(saved.value.native_app_file_size || 0) || 0)
+
+  async function load(): Promise<void> {
+    loading.value = true
+    loadErr.value = ''
+    historyErr.value = ''
+    try {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('key, value')
+        .in('key', [...NATIVE_APP_SETTINGS_KEYS])
+      if (error) throw error
+      const o: Record<string, string> = {}
+      ;((data ?? []) as Array<{ key: string; value: string }>).forEach((x) => {
+        o[x.key] = x.value
+      })
+      vals.value = o
+      saved.value = o
+      const { data: history, error: historyError } = await (supabase as any).rpc(
+        'admin_list_native_app_releases'
+      )
+      if (historyError) {
+        // 旧站是静默忽略历史错误；这里如实提示一行，不编造历史。
+        historyErr.value = '发布历史读取失败：' + errMsg(historyError)
+        releases.value = []
+      } else {
+        releases.value = Array.isArray(history) ? (history as NativeAppRelease[]) : []
+      }
+    } catch (error) {
+      loadErr.value = '原生版状态读取失败：' + errMsg(error)
+    } finally {
+      loading.value = false
+      loadedOnce.value = true
+    }
+  }
+
+  // 回滚：用旧版内容填好发布表单，序号自动取当前序号 +1，再走正常发布流程。历史记录本身不删除。
+  function prefillRollback(release: NativeAppRelease): void {
+    const currentCode = Number(saved.value.native_app_version_code || 0) || 0
+    vals.value = {
+      ...vals.value,
+      native_app_version_name: release.version_name,
+      native_app_version_code: String(currentCode + 1),
+      native_app_apk_url: release.apk_url,
+      native_app_update_notes: release.update_notes,
+      native_app_force_update: String(release.force_update),
+      native_app_min_code: String(release.min_code),
+      native_app_sha256: release.apk_sha256,
+      native_app_file_size: String(release.file_size_bytes)
+    }
+    msg.value =
+      '已用 ' + release.version_name + '（#' + release.version_code + '）的内容填好原生版发布表单，序号已自动填为 ' +
+      (currentCode + 1) + '。确认无误后点「确认发布原生版」即可回滚到该版本内容。'
+    ElMessage.success(msg.value)
+  }
+
+  async function toggleForce(): Promise<void> {
+    const next = draftForce.value ? 'false' : 'true'
+    if (next === 'true') {
+      try {
+        await ElMessageBox.confirm(
+          '开启强制更新后，所有旧版原生 App 一打开就被更新框挡住，只能更新、不能忽略。确定开启？',
+          '确认开启强制更新',
+          { confirmButtonText: '确认开启', cancelButtonText: '取消', type: 'warning' }
+        )
+      } catch {
+        return
+      }
+    }
+    vals.value = { ...vals.value, native_app_force_update: next }
+  }
+
+  async function publishRelease(): Promise<void> {
+    const currentCode = Number(saved.value.native_app_version_code || 0) || 0
+    const formError = validateNativeReleaseForm(
+      {
+        versionName: vals.value.native_app_version_name ?? '',
+        versionCodeText: vals.value.native_app_version_code ?? '',
+        apkUrl: vals.value.native_app_apk_url ?? '',
+        updateNotes: vals.value.native_app_update_notes ?? '',
+        forceUpdate: vals.value.native_app_force_update === 'true',
+        minCodeText: vals.value.native_app_min_code ?? '',
+        apkSha256: vals.value.native_app_sha256 ?? '',
+        fileSizeText: vals.value.native_app_file_size ?? ''
+      },
+      currentCode
+    )
+    if (formError) {
+      msg.value = formError
+      ElMessage.error(formError)
+      return
+    }
+    const name = (vals.value.native_app_version_name ?? '').trim()
+    const code = Number((vals.value.native_app_version_code ?? '').trim())
+    const url = (vals.value.native_app_apk_url ?? '').trim()
+    const notes = vals.value.native_app_update_notes ?? ''
+    const minCode = Number((vals.value.native_app_min_code ?? '').trim())
+    const sha256 = normalizeSha256(vals.value.native_app_sha256 ?? '')
+    const fileSize = Number((vals.value.native_app_file_size ?? '').trim())
+    busy.value = true
+    try {
+      const { error } = await (supabase as any).rpc('admin_publish_native_app_release', {
+        p_version_name: name,
+        p_version_code: code,
+        p_apk_url: url,
+        p_update_notes: notes,
+        p_force_update: vals.value.native_app_force_update === 'true',
+        p_min_code: minCode,
+        p_apk_sha256: sha256,
+        p_file_size_bytes: fileSize
+      })
+      if (error) throw error
+      await logAdminAction('native_app_publish', {
+        version_name: name,
+        version_code: code,
+        apk_url: url,
+        force_update: vals.value.native_app_force_update === 'true',
+        min_code: minCode
+      }).catch(() => undefined)
+      msg.value = '已发布原生版 ' + name + '，原生 App 下次启动或切回前台时会检查更新。'
+      ElMessage.success(msg.value)
+      await load()
+    } catch (error) {
+      msg.value = '原生版发布失败：' + errMsg(error)
+      ElMessage.error(msg.value)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  onMounted(() => {
+    void load()
+  })
+</script>
+
+<style scoped>
+  .detail-list {
+    margin: 0;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .detail-row span:first-child {
+    color: var(--el-text-color-secondary);
+    flex-shrink: 0;
+  }
+
+  .detail-row span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .empty-note {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--el-text-color-secondary);
+  }
+
+  .field {
+    margin-top: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .history-row {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-url,
+  .history-sha {
+    overflow-wrap: anywhere;
+    margin-top: 2px;
+  }
+
+  .history-sha {
+    font-family: monospace;
+    font-size: 11.5px;
+  }
+
+  .history-notes {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    margin-top: 2px;
+  }
+
+  .rollback-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .rollback-text {
+    min-width: 0;
+  }
+
+  .steps {
+    font-size: 13.5px;
+    line-height: 1.9;
+    margin-top: 8px;
+  }
+</style>
