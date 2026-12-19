@@ -21,7 +21,18 @@
     <div v-if="!isLock">
       <ElDialog v-model="visible" :width="370" :show-close="false" @open="handleDialogOpen">
         <div class="flex-c flex-col">
-          <img class="w-16 h-16 rounded-full" src="@imgs/user/avatar.webp" alt="用户头像" />
+          <img
+            v-if="avatarUrl"
+            class="w-16 h-16 rounded-full object-cover"
+            :src="avatarUrl"
+            alt="用户头像"
+          />
+          <div
+            v-else
+            class="flex-cc w-16 h-16 rounded-full bg-theme text-2xl text-white"
+          >
+            {{ avatarInitial }}
+          </div>
           <div class="mt-7.5 mb-3.5 text-base font-medium">{{ userInfo.userName }}</div>
           <ElForm
             ref="formRef"
@@ -59,7 +70,15 @@
     <!-- 解锁界面 -->
     <div v-else class="unlock-content">
       <div class="flex-c flex-col w-80">
-        <img class="w-16 h-16 mt-5 rounded-full" src="@imgs/user/avatar.webp" alt="用户头像" />
+        <img
+          v-if="avatarUrl"
+          class="w-16 h-16 mt-5 rounded-full object-cover"
+          :src="avatarUrl"
+          alt="用户头像"
+        />
+        <div v-else class="flex-cc w-16 h-16 mt-5 rounded-full bg-theme text-2xl text-white">
+          {{ avatarInitial }}
+        </div>
         <div class="mt-3 mb-3.5 text-base font-medium">
           {{ userInfo.userName }}
         </div>
@@ -113,6 +132,7 @@
   import CryptoJS from 'crypto-js'
   import { useUserStore } from '@/store/modules/user'
   import { mittBus } from '@/utils/sys'
+  import { resolveAvatarUrl } from '@/utils/avatar'
 
   // 国际化
   const { t } = useI18n()
@@ -123,6 +143,18 @@
   // Store
   const userStore = useUserStore()
   const { info: userInfo, lockPassword, isLock } = storeToRefs(userStore)
+
+  /** 锁屏头像：当前登录管理员的真实头像，无头像用首字母兜底。 */
+  const avatarUrl = ref<string | null>(null)
+  const avatarInitial = computed(() => (userInfo.value.userName || '?').slice(0, 1).toUpperCase())
+
+  watch(
+    () => userInfo.value.avatar,
+    async () => {
+      avatarUrl.value = await resolveAvatarUrl(userInfo.value.avatar)
+    },
+    { immediate: true }
+  )
 
   // 响应式数据
   const visible = ref<boolean>(false)

@@ -3,7 +3,27 @@ import { dashboardRoutes } from './dashboard'
 import { adminPendingRoutes, adminMessagingRoutes, adminMembersRoutes, adminContentRoutes, adminWorkbenchRoutes, adminSystemRoutes } from './admin'
 
 /**
+ * 个人中心（只注册这一条，不整包引入 systemRoutes）：
+ * 顶栏头像菜单点的是 /system/user-center，但 system.ts 从未被 import，
+ * 路由一直没注册，点进去就是 404。system.ts 里其余用户 / 角色 / 菜单 /
+ * 嵌套页是 Art 演示页，不进新后台。
+ */
+export const userCenterRoute: AppRouteRecord = {
+  name: 'UserCenter',
+  path: '/system/user-center',
+  component: '/system/user-center',
+  meta: {
+    title: 'menus.system.userCenter',
+    icon: 'ri:user-line',
+    isHide: true,
+    keepAlive: true,
+    isHideTab: true,
+    roles: ['R_SUPER', 'R_ADMIN']
+  }
+}
+
+/**
  * 导出所有模块化路由
  * 第一步只留工作台；其余菜单后续批次搬过去再放开。
  */
-export const routeModules: AppRouteRecord[] = [dashboardRoutes, adminPendingRoutes, adminMessagingRoutes, adminMembersRoutes, adminContentRoutes, adminWorkbenchRoutes, adminSystemRoutes]
+export const routeModules: AppRouteRecord[] = [dashboardRoutes, adminPendingRoutes, adminMessagingRoutes, adminMembersRoutes, adminContentRoutes, adminWorkbenchRoutes, adminSystemRoutes, userCenterRoute]

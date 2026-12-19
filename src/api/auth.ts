@@ -31,7 +31,7 @@ export async function fetchGetUserInfo(): Promise<Api.Auth.UserInfo> {
   let userName = user.email ?? ''
   const { data: profile } = await supabase
     .from('profiles')
-    .select('display_name, username')
+    .select('display_name, username, avatar_path')
     .eq('id', user.id)
     .maybeSingle()
   if (profile?.username) userName = profile.username as string
@@ -41,6 +41,7 @@ export async function fetchGetUserInfo(): Promise<Api.Auth.UserInfo> {
     roles,
     userId: user.id,
     userName,
-    email: user.email ?? ''
+    email: user.email ?? '',
+    avatar: (profile?.avatar_path as string | null) ?? undefined
   }
 }

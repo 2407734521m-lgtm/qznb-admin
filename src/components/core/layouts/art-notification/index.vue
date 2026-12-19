@@ -36,6 +36,7 @@
             v-for="(item, index) in noticeList"
             :key="index"
             class="box-border flex-c px-3.5 py-3.5 c-p last:border-b-0 hover:bg-g-200/60"
+            @click="openNotice(item)"
           >
             <div
               class="size-9 leading-9 text-center rounded-lg flex-cc"
@@ -56,6 +57,7 @@
             v-for="(item, index) in msgList"
             :key="index"
             class="box-border flex-c px-3.5 py-3.5 c-p last:border-b-0 hover:bg-g-200/60"
+            @click="openNotice(item)"
           >
             <div
               class="size-9 leading-9 text-center rounded-lg flex-cc bg-success/12 text-success"
@@ -126,6 +128,8 @@
     id?: number
     /** 是否未读 */
     isRead?: boolean
+    /** 跳转链接（notifications.link，主站相对路径为主） */
+    link?: string | null
   }
 
   interface MessageItem {
@@ -137,6 +141,8 @@
     id?: number
     /** 是否未读 */
     isRead?: boolean
+    /** 跳转链接 */
+    link?: string | null
   }
 
   interface PendingItem {
@@ -211,6 +217,7 @@
           type: string | null
           title: string | null
           body: string | null
+          link: string | null
           is_read: boolean
           created_at: string
         }[]
@@ -226,7 +233,8 @@
           title: r.title || r.body || '通知',
           time: timeAgo(r.created_at) + (r.is_read ? '' : ' · 未读'),
           type: toType(r.type, r.title),
-          isRead: r.is_read
+          isRead: r.is_read,
+          link: r.link
         }))
         // 消息页签：只列 type 含 message/chat 的通知；没有则如实显示空状态。
         msgList.value = rows
@@ -238,7 +246,8 @@
             id: r.id,
             title: r.title || r.body || '消息',
             time: timeAgo(r.created_at) + (r.is_read ? '' : ' · 未读'),
-            isRead: r.is_read
+            isRead: r.is_read,
+            link: r.link
           }))
       } finally {
         loading.value = false
@@ -465,6 +474,34 @@
   function goPending(item: PendingItem) {
     emit('update:value', false)
     void router.push(item.to)
+  }
+
+  /**
+   * 点一条通知 / 消息：先标已读（只改本人行，他人名下的行会静默失败，
+   * 口径与「全部标已读」一致），再跳目标。
+   * notifications.link 绝大多数是主站相对路径（/me/notifications、/chat…），
+   * 在新后台域名下直接 router.push 会 404，所以主站路径拼主站域名新标签打开；
+   * 只有 /admin/ 开头的后台路径才走站内跳转；无链接的回通知中心。
+   */
+  async function openNotice(item: NoticeItem | MessageItem) {
+    emit('update:value', false)
+    if (item.id !== undefined && !item.isRead) {
+      await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('id', Number(item.id))
+        .select('id')
+    }
+    const link = (item.link || '').trim()
+    if (link.startsWith('/admin/')) {
+      void router.push(link)
+    } else if (link.startsWith('/')) {
+      window.open(`https://qianzhi.pw${link}`, '_blank', 'noopener,noreferrer')
+    } else if (/^https?:\/\//.test(link)) {
+      window.open(link, '_blank', 'noopener,noreferrer')
+    } else {
+      void router.push('/admin/messaging/notifications')
+    }
   }
 
   // 监听属性变化
