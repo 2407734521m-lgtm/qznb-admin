@@ -215,6 +215,28 @@ export const adminMessagingRoutes: AppRouteRecord = {
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
+    },
+    {
+      path: 'zhiOrders',
+      name: 'ZhiOrders',
+      component: '/admin/zhiOrders',
+      meta: {
+        title: 'menus.admin.zhiOrders',
+        icon: 'ri:clipboard-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'coupleQuiz',
+      name: 'CoupleQuiz',
+      component: '/admin/coupleQuiz',
+      meta: {
+        title: 'menus.admin.coupleQuiz',
+        icon: 'ri:heart-pulse-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
     }
   ]
 }
@@ -288,6 +310,28 @@ export const adminContentRoutes: AppRouteRecord = {
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
+    },
+    {
+      path: 'recruit',
+      name: 'Recruit',
+      component: '/admin/recruit',
+      meta: {
+        title: 'menus.admin.recruit',
+        icon: 'ri:briefcase-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'cardsAdmin',
+      name: 'CardsAdmin',
+      component: '/admin/cardsAdmin',
+      meta: {
+        title: 'menus.admin.cardsAdmin',
+        icon: 'ri:gift-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
     }
   ]
 }
@@ -316,6 +360,17 @@ export const adminWorkbenchRoutes: AppRouteRecord = {
         icon: 'ri:line-chart-line',
         keepAlive: false,
         roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'opsStudio',
+      name: 'OpsStudio',
+      component: '/admin/opsStudio',
+      meta: {
+        title: 'menus.admin.opsStudio',
+        icon: 'ri:dashboard-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
       }
     }
   ]
@@ -433,6 +488,28 @@ export const adminSystemRoutes: AppRouteRecord = {
         icon: 'ri:eye-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'settings',
+      name: 'Settings',
+      component: '/admin/settings',
+      meta: {
+        title: 'menus.admin.settings',
+        icon: 'ri:settings-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'test',
+      name: 'AdminTest',
+      component: '/admin/test',
+      meta: {
+        title: 'menus.admin.test',
+        icon: 'ri:flask-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
       }
     }
   ]

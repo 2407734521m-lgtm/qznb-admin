@@ -263,7 +263,14 @@
         "logs": "Logs",
         "security": "Security",
         "systemMonitor": "Security & Monitoring",
-        "guestAccess": "Guest Access"
+        "guestAccess": "Guest Access",
+        "settings": "Settings",
+        "test": "Test",
+        "recruit": "Recruitment",
+        "cardsAdmin": "Christmas Cards Admin",
+        "zhiOrders": "Zhi's Work Orders",
+        "coupleQuiz": "Couple Quiz",
+        "opsStudio": "Ops Studio"
     },
     "widgets": {
       "title": "Components",
