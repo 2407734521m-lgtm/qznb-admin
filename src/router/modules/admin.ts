@@ -159,6 +159,17 @@ export const adminMembersRoutes: AppRouteRecord = {
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
+    },
+    {
+      path: 'segments',
+      name: 'MemberSegments',
+      component: '/admin/segments',
+      meta: {
+        title: 'menus.admin.memberSegments',
+        icon: 'ri:group-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
     }
   ]
 }
