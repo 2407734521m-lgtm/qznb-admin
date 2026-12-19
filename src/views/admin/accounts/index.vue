@@ -425,7 +425,7 @@
       <label v-if="pageOperable.length > 0" class="select-all-row">
         <ElCheckbox :model-value="allPageSelected" @change="toggleSelectPage">全选本页（{{ pageOperable.length }} 位可操作成员）</ElCheckbox>
       </label>
-      <ElTable :data="shown" row-key="id" stripe @selection-change="onTableSelectionChange">
+      <ElTable v-if="!isMobile" :data="shown" row-key="id" stripe @selection-change="onTableSelectionChange">
         <ElTableColumn type="selection" width="45" :selectable="isRowSelectable" />
         <ElTableColumn label="成员" min-width="220">
           <template #default="{ row }">
@@ -494,6 +494,91 @@
           </template>
         </ElTableColumn>
       </ElTable>
+      <!-- 手机窄屏改卡片：身份在先，操作收进「更多」；宽表在 390px 下会被横向裁切、成员列看不到 -->
+      <div v-else class="mobile-member-list">
+        <div v-for="row in shown" :key="row.id" class="member-card">
+          <div class="member-card-head">
+            <ElCheckbox
+              :model-value="selected.has(row.id)"
+              :disabled="!isRowSelectable(row)"
+              @change="toggleSelectOne(row, $event)"
+            />
+            <div class="member-avatar">
+              <img v-if="avatarUrlById[row.id]" :src="avatarUrlById[row.id]" alt="" @error="onAvatarError(row.id)" />
+              <span v-else>{{ (row.display_name || row.username || '?').slice(0, 1) }}</span>
+            </div>
+            <div class="member-identity">
+              <div class="member-name">
+                {{ row.display_name || row.username }}
+                <span class="text-xs text-g-500">{{ roleLabel(row.role) }}</span>
+              </div>
+              <div class="cell-sub">@{{ row.username }} · {{ row.real_name || '未填写真实姓名' }}</div>
+              <div class="cell-sub">{{ row.email || '未取得邮箱记录' }}</div>
+              <div v-if="memberNotes[row.id]" class="cell-sub">备注：{{ memberNotes[row.id] }}</div>
+            </div>
+          </div>
+          <div class="member-card-tags">
+            <ElTag :type="row.joined ? 'success' : 'danger'" size="small">{{ row.joined ? '正常' : '已禁用' }}</ElTag>
+            <ElTag v-if="mutedById[row.id]" type="warning" size="small" class="ml-1">
+              {{ mutedById[row.id] }}{{ muteRemainingLabel(muteExpiresById[row.id]) ? ` · ${muteRemainingLabel(muteExpiresById[row.id])}` : '' }}
+            </ElTag>
+          </div>
+          <div class="member-card-meta">
+            <span>注册 {{ stamp(row.created_at) }} · {{ joinedDaysLabel(row.created_at) }}</span>
+            <span>最近上线 {{ stamp(lastSeenAt(row)) }}</span>
+            <span>
+              {{ platformLabel(row) }} · {{ row.location || '未分享' }}
+              <span v-if="row.client"> · {{ clientLabel(row.client) }}</span>
+            </span>
+          </div>
+          <div class="member-card-actions">
+            <ElButton size="small" @click="detailId = row.id">成员档案</ElButton>
+            <ElButton v-if="isSuper && row.role === 'member' && row.joined" size="small" @click="openMessageForOne(row)">
+              发送消息
+            </ElButton>
+            <ElButton size="small" @click="editNote(row)">{{ memberNotes[row.id] ? '改备注' : '写备注' }}</ElButton>
+            <ElDropdown trigger="click">
+              <ElButton size="small">
+                更多操作
+                <ElIcon class="el-icon--right"><ArrowDown /></ElIcon>
+              </ElButton>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem
+                    v-if="isSuper && row.role === 'member' && row.joined"
+                    @click="popupTarget = { id: row.id, name: row.display_name || row.username }"
+                  >
+                    单独弹窗
+                  </ElDropdownItem>
+                  <ElDropdownItem v-if="isSuper && row.role === 'member'" @click="moderationId = moderationId === row.id ? null : row.id">
+                    纪律管理
+                  </ElDropdownItem>
+                  <ElDropdownItem @click="copyAccountId(row)">复制账号 ID</ElDropdownItem>
+                  <ElDropdownItem @click="copyMemberInfo(row)">复制成员信息</ElDropdownItem>
+                  <ElDropdownItem :disabled="!isSuper || row.id === me || busy === row.id" @click="toggleAccount(row)">
+                    {{ busy === row.id ? '处理中…' : row.joined ? '暂停班级权限' : '恢复班级权限' }}
+                  </ElDropdownItem>
+                  <ElDropdownItem
+                    v-if="isSuper && row.role === 'member'"
+                    :disabled="row.id === me || busy === row.id"
+                    @click="deletePosts(row)"
+                  >
+                    {{ busy === row.id ? '处理中…' : '删除全部帖子' }}
+                  </ElDropdownItem>
+                  <ElDropdownItem
+                    v-if="isSuper && row.role === 'member'"
+                    :disabled="row.id === me || busy === row.id"
+                    @click="deleteAccount(row)"
+                  >
+                    {{ busy === row.id ? '处理中…' : '直接永久删除' }}
+                  </ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
+          </div>
+          <span v-if="!isSuper" class="text-xs text-g-500">账号管理操作仅超级管理员可用</span>
+        </div>
+      </div>
       <EmptyOrPager :total="filtered.length" :page="page" :page-size="pageSize" @change="page = $event" />
     </div>
 
@@ -519,9 +604,11 @@
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
+  import { getSignedUrls } from '@/utils/media'
   // wo55-386 拼音首字母搜索：轻量首字母表（见 src/utils/pinyinInitials.ts）。
   import { matchesPinyinInitials } from '@/utils/pinyinInitials'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { ArrowDown } from '@element-plus/icons-vue'
   import { useRouter, useRoute } from 'vue-router'
   import EmptyOrPager from '../moderate/EmptyOrPager.vue'
   import MemberDetailDialog from './MemberDetailDialog.vue'
@@ -820,6 +907,16 @@
   const onlyExpiringMute = ref(false)
   const avatarFilter = ref<'all' | 'with' | 'without'>('all')
   const avatarById = ref<Record<string, boolean> | null>(null)
+  const avatarPathById = ref<Record<string, string>>({})
+  const avatarUrlById = ref<Record<string, string>>({})
+  const avatarUrlRequested = new Set<string>()
+  let avatarMapTried = false
+  // 手机窄屏（≤768px）改卡片列表，宽表在手机上会被横向裁切、成员列看不到。
+  const isMobile = ref(false)
+  let mobileQuery: MediaQueryList | null = null
+  function applyMobileQuery(e: MediaQueryList | MediaQueryListEvent) {
+    isMobile.value = e.matches
+  }
   const lastActiveBucket = ref<LastActiveBucket>('all')
   const importResult = ref<ImportValidation | null>(null)
   const importMode = ref<'dry' | 'real'>('dry')
@@ -908,6 +1005,13 @@
     const q = route.query.q
     if (typeof q === 'string' && q.trim()) query.value = q.trim()
     await load()
+    mobileQuery = window.matchMedia('(max-width: 768px)')
+    applyMobileQuery(mobileQuery)
+    mobileQuery.addEventListener('change', applyMobileQuery)
+  })
+
+  onUnmounted(() => {
+    mobileQuery?.removeEventListener('change', applyMobileQuery)
   })
 
   async function ensureAvatarMap() {
@@ -916,13 +1020,51 @@
       const { data, error } = await supabase.from('profiles').select('id, avatar_path').limit(1000)
       if (error) throw error
       const map: Record<string, boolean> = {}
+      const paths: Record<string, string> = {}
       ;((data ?? []) as Array<{ id: string; avatar_path: string | null }>).forEach((row) => {
         map[row.id] = Boolean(row.avatar_path && row.avatar_path.trim())
+        if (row.avatar_path && row.avatar_path.trim()) paths[row.id] = row.avatar_path.trim()
       })
       avatarById.value = map
+      avatarPathById.value = paths
     } catch {
       ElMessage.error('头像信息读取失败，有头像筛选未生效，请稍后重试。')
     }
+  }
+
+  /** 手机卡片头像：只给当前页有头像的成员签一次名，失败时留空走首字母兜底。 */
+  async function ensureAvatarUrls() {
+    if (!isMobile.value) return
+    if (!avatarById.value && !avatarMapTried) {
+      avatarMapTried = true
+      await ensureAvatarMap()
+    }
+    const paths = shown.value
+      .map((a) => avatarPathById.value[a.id])
+      .filter((p): p is string => !!p && !avatarUrlRequested.has(p))
+    if (!paths.length) return
+    paths.forEach((p) => avatarUrlRequested.add(p))
+    try {
+      const urls = await getSignedUrls('avatars', paths)
+      const pathToId: Record<string, string> = {}
+      Object.entries(avatarPathById.value).forEach(([id, path]) => {
+        pathToId[path] = id
+      })
+      const next = { ...avatarUrlById.value }
+      Object.entries(urls).forEach(([path, url]) => {
+        const id = pathToId[path]
+        if (id) next[id] = url
+      })
+      avatarUrlById.value = next
+    } catch {
+      // 签名失败不打断列表展示，卡片走首字母兜底。
+    }
+  }
+
+  function onAvatarError(id: string) {
+    const next = { ...avatarUrlById.value }
+    delete next[id]
+    avatarUrlById.value = next
   }
 
   function toggleAvatarFilter(v: 'with' | 'without') {
@@ -1271,6 +1413,15 @@
     selected.value = next
   }
 
+  /** 手机卡片单选：复用批量栏同一 selected 集合，不可选成员不响应。 */
+  function toggleSelectOne(row: Account, checked: boolean | string | number) {
+    if (!isRowSelectable(row)) return
+    const next = new Set(selected.value)
+    if (checked) next.add(row.id)
+    else next.delete(row.id)
+    selected.value = next
+  }
+
   function selectPage() {
     const next = new Set(selected.value)
     pageOperable.value.forEach((a) => next.add(a.id))
@@ -1319,6 +1470,14 @@
       }
     },
     { immediate: true }
+  )
+
+  // 手机卡片头像：翻页或切到手机视图时，给当前页有头像的成员签一次名。
+  watch(
+    [shown, isMobile],
+    () => {
+      void ensureAvatarUrls()
+    }
   )
 
   function onModerationClose(id: string) {
@@ -2288,5 +2447,79 @@
     font-size: 12.5px;
     cursor: pointer;
     margin-bottom: 8px;
+  }
+
+  /* 手机卡片：身份在先、操作在后，禁止横向溢出 */
+  .mobile-member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .member-card {
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--el-bg-color);
+    min-width: 0;
+  }
+
+  .member-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .member-avatar {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--el-fill-color-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--el-text-color-secondary);
+  }
+
+  .member-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .member-identity {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .member-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .member-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .member-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
   }
 </style>
