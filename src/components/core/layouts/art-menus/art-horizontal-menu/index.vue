@@ -1,6 +1,6 @@
 <!-- 水平菜单 -->
 <template>
-  <div class="flex-1 overflow-hidden">
+  <div ref="menuRoot" class="flex-1 overflow-hidden">
     <ElMenu
       :ellipsis="true"
       mode="horizontal"
@@ -28,6 +28,7 @@
   import type { AppRouteRecord } from '@/types/router'
   import HorizontalSubmenu from './widget/HorizontalSubmenu.vue'
   import { useSettingStore } from '@/store/modules/setting'
+  import { syncMenuAriaCurrent } from '@/utils/accessibility'
 
   defineOptions({ name: 'ArtHorizontalMenu' })
 
@@ -58,6 +59,14 @@
    * 用于菜单高亮显示
    */
   const routerPath = computed(() => String(route.meta.activePath || route.path))
+
+  // 当前页标记：与侧栏同理，Element Plus 不写 aria-current，路由变化后同步 DOM。
+  const menuRoot = ref<HTMLElement | null>(null)
+  const syncAriaCurrent = (): void => {
+    nextTick(() => syncMenuAriaCurrent(menuRoot.value))
+  }
+  watch(routerPath, syncAriaCurrent)
+  onMounted(syncAriaCurrent)
 
   /**
    * 递归过滤菜单项，移除隐藏的菜单
