@@ -978,6 +978,8 @@
     reviewCenter: '/admin/pending/reviewCenter',
     approvals: '/admin/pending/approvals',
     accounts: '/admin/members/accounts',
+    authorizedRequests: '/admin/pending/authorizedRequests',
+    contentManager: '/admin/content/contentManager',
     notifications: '/admin/messaging/notifications'
   }
   function goTab(tab: string) {
