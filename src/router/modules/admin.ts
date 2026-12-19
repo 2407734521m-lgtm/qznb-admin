@@ -4,6 +4,7 @@ import { AppRouteRecord } from '@/types/router'
  * 管理后台第 1 批页签：审核、通知中心、反馈。
  * 第 2 批页签：审核中心、表白墙、歌声墙、段位（均归「待处理」）。
  * 第 3 批页签：审批中心（归「待处理」，仅超管）；成员管理、邀请码、账户安全（归「成员与权限」，成员管理仅超管）。
+ * 第 4 批页签：沟通中心、广播、批量邮件（归「消息触达」）；公告、活动（归「内容与活动」）。
  * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：
  * 审核、反馈、审核中心、表白墙、歌声墙、段位归「待处理」，通知中心归「消息触达」。
  * 注意：旧站分组名与任务描述里的「内容运营 / 消息与反馈」不一致，以 live 为准。
@@ -160,12 +161,85 @@ export const adminMessagingRoutes: AppRouteRecord = {
   },
   children: [
     {
+      path: 'communication',
+      name: 'Communication',
+      component: '/admin/communication',
+      meta: {
+        title: 'menus.admin.communication',
+        icon: 'ri:chat-3-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'broadcast',
+      name: 'Broadcast',
+      component: '/admin/broadcast',
+      meta: {
+        title: 'menus.admin.broadcast',
+        icon: 'ri:megaphone-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
       path: 'notifications',
       name: 'Notifications',
       component: '/admin/notifications',
       meta: {
         title: 'menus.admin.notifications',
         icon: 'ri:notification-2-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'bulkEmail',
+      name: 'BulkEmail',
+      component: '/admin/bulkEmail',
+      meta: {
+        title: 'menus.admin.bulkEmail',
+        icon: 'ri:mail-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    }
+  ]
+}
+
+/**
+ * 管理后台第 4 批页签：公告、活动。
+ * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：两者归「内容与活动」。
+ * 两者均为非仅超管（旧站 TABS_ALL 第三列 false）。
+ */
+export const adminContentRoutes: AppRouteRecord = {
+  name: 'AdminContent',
+  path: '/admin/content',
+  component: '/index/index',
+  meta: {
+    title: 'menus.admin.content',
+    icon: 'ri:file-list-3-line',
+    roles: ['R_SUPER', 'R_ADMIN']
+  },
+  children: [
+    {
+      path: 'board',
+      name: 'Board',
+      component: '/admin/board',
+      meta: {
+        title: 'menus.admin.board',
+        icon: 'ri:notification-3-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'events',
+      name: 'Events',
+      component: '/admin/events',
+      meta: {
+        title: 'menus.admin.events',
+        icon: 'ri:calendar-event-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
