@@ -263,7 +263,14 @@
         "logs": "日志",
         "security": "安全防护",
         "systemMonitor": "安全与监控",
-        "guestAccess": "游客管理"
+        "guestAccess": "游客管理",
+        "settings": "设置",
+        "test": "测试",
+        "recruit": "招聘管理",
+        "cardsAdmin": "圣诞贺卡后台",
+        "zhiOrders": "给栀的工单",
+        "coupleQuiz": "情侣问答",
+        "opsStudio": "运营指挥台"
     },
     "widgets": {
       "title": "组件中心",

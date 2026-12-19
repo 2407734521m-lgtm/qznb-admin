@@ -255,8 +255,8 @@
       <div style="font-size: 18px; font-weight: 800; margin-top: 8px">{{ dashboard?.maintenance ?? '读取中…' }}</div>
       <div class="text-xs text-g-500 mt-1">{{ dashboard?.nextMaintenance ?? '正在读取维护配置' }}</div>
       <div class="flex gap-2 flex-wrap mt-3">
-        <ElButton size="small" disabled title="全站设置页签尚未搬迁">维护计划与全站设置</ElButton>
-        <ElButton size="small" disabled title="全站设置页签尚未搬迁">临时通行码管理</ElButton>
+        <ElButton size="small" @click="goTab('Settings')">维护计划与全站设置</ElButton>
+        <ElButton size="small" @click="goTab('Settings')">临时通行码管理</ElButton>
       </div>
     </section>
 
@@ -318,7 +318,7 @@
         <ElButton size="small" @click="goTab('Accounts')">账号与会话管理</ElButton>
         <ElButton size="small" @click="goTab('Moderate')">内容审核与举报</ElButton>
         <ElButton size="small" @click="goTab('Notifications')">全站通知中心</ElButton>
-        <ElButton size="small" disabled title="全站设置页签尚未搬迁">全站设置与维护</ElButton>
+        <ElButton size="small" @click="goTab('Settings')">全站设置与维护</ElButton>
         <ElButton size="small" @click="goTab('Logs')">管理员操作日志</ElButton>
       </div>
     </section>
