@@ -92,6 +92,9 @@
           inputmode="numeric"
           @input="vals.native_app_version_code = (vals.native_app_version_code ?? '').replace(/[^0-9]/g, '')"
         />
+        <p class="text-xs text-g-500 mt-1">
+          打开表单时自动填入下一个可用序号（历史最高 + 1），可手动改；改序号会自动同步下载地址里的 /releases/&lt;序号&gt;/，其余部分不动。
+        </p>
       </div>
       <div class="field">
         <label>安装包下载地址（HTTPS）</label>
@@ -220,7 +223,7 @@
       <div class="steps">
         <div>1. 先拿到正式签名 APK 并放好下载地址（替换网站里的安装包文件，或拿到新的直链）。</div>
         <div>2. SHA-256 与文件大小可以不填：发布时会拉取安装包实测，自动填入真实值；填了就会和实测值比对，对不上拦住不发。</div>
-        <div>3. 在上面把版本号和版本序号一起改大，序号必须比历史最高序号还大。</div>
+        <div>3. 版本号手动改大；序号打开表单时已自动填好下一个可用序号（历史最高 + 1），改序号会自动同步下载地址里的数字，序号必须比历史最高序号还大。</div>
         <div>4. 发布后立即生效并写入版本历史。需要回到旧版时用上面的回滚，线上序号会直接降回旧版的号。</div>
         <div>5. 重要版本可以打开强制更新，或把最低可用序号设成新版序号，老版本就必须更了。</div>
       </div>
@@ -325,9 +328,9 @@
   ): string | null {
     const name = (input.versionName ?? '').trim()
     if (!name || name.length > 40) return '请填写 1～40 个字符的版本名称。'
-    if (!/^\d+$/.test((input.versionCodeText ?? '').trim())) return '新版本序号必须是大于历史最高序号的正整数。'
+    if (!/^\d+$/.test((input.versionCodeText ?? '').trim())) return '新版本序号必须是大于历史最高序号（当前 ' + maxCode + '）的正整数。'
     const code = Number(input.versionCodeText.trim())
-    if (!Number.isSafeInteger(code) || code <= maxCode) return '新版本序号必须是大于历史最高序号的正整数。'
+    if (!Number.isSafeInteger(code) || code <= maxCode) return '新版本序号必须是大于历史最高序号的正整数：历史最高是 ' + maxCode + '，当前填的是 ' + code + '。'
     const url = (input.apkUrl ?? '').trim()
     if (!/^https:\/\//i.test(url) || url.length > 1000) return '安装包地址必须使用 HTTPS。'
     if (!knownApkUrls.includes(url)) {
@@ -371,6 +374,21 @@
     return String(e)
   }
 
+  /**
+   * RPC 错误原文：PostgREST 返回的 message 就是数据库函数 raise 的原文
+   * （如 new version code must be greater than the highest version ever
+   * published (31)），连同错误码一起原样显示，不再统一映射成一句前端文案。
+   */
+  function rpcErrorText(e: unknown): string {
+    if (e && typeof e === 'object') {
+      const o = e as { message?: unknown; code?: unknown }
+      const message = o.message ? String(o.message) : ''
+      const code = o.code ? String(o.code) : ''
+      if (message) return code ? message + '（错误码 ' + code + '）' : message
+    }
+    return errMsg(e)
+  }
+
   function fmtTime(value?: string | null): string {
     if (!value) return '—'
     const d = new Date(value)
@@ -406,6 +424,37 @@
   const savedSha = computed(() => (saved.value.native_app_sha256 ?? '').trim())
   const savedSize = computed(() => Number(saved.value.native_app_file_size || 0) || 0)
 
+  /** 把下载地址里的 /releases/<数字>/ 换成指定序号；没有这一段或已是该序号就不动。 */
+  function syncApkUrlCode(code: number): void {
+    const url = (vals.value.native_app_apk_url ?? '').trim()
+    if (!/\/releases\/\d+\//.test(url)) return
+    const next = url.replace(/\/releases\/\d+\//, '/releases/' + code + '/')
+    if (next === url) return
+    vals.value = { ...vals.value, native_app_apk_url: next }
+  }
+
+  /**
+   * 序号自动补齐（2026-12-20）：下一个可用序号 = 历史最高 + 1，历史最高与后端
+   * 同一口径（线上镜像值与发布历史最大值取大者）；下载地址里的数字跟着走。
+   * 只在发布历史成功读到时调用——历史读不到时不知道真正的历史最高，不瞎猜。
+   */
+  function autofillNextRelease(): void {
+    const next = maxPublishedCode.value + 1
+    vals.value = { ...vals.value, native_app_version_code: String(next) }
+    syncApkUrlCode(next)
+  }
+
+  // 改序号就同步改下载地址里的 /releases/<数字>/，其余部分不动；地址里没有这一段就不动。
+  // （watch 是自动导入的 vue API，与本页 ref/computed/onMounted 同款。）
+  watch(
+    () => vals.value.native_app_version_code,
+    (codeText) => {
+      const code = Number((codeText ?? '').trim())
+      if (!Number.isSafeInteger(code) || code <= 0) return
+      syncApkUrlCode(code)
+    }
+  )
+
   async function load(): Promise<void> {
     loading.value = true
     loadErr.value = ''
@@ -420,7 +469,11 @@
       ;((data ?? []) as Array<{ key: string; value: string }>).forEach((x) => {
         o[x.key] = x.value
       })
-      vals.value = o
+      // 2026-12-20 根因修：vals 与 saved 必须是两个独立对象。之前两处指向同一个
+      // 对象 o，用户在表单里改序号会同步改掉 saved，导致 savedCode / maxPublishedCode
+      // 被草稿值抬高，校验拿填的序号跟它自己比——填 32，历史最高就变成 32，
+      // 32 <= 32，任何序号都被拦住（复现见 NATIVE_APP_PUBLISH_AUTOFILL_CHANGELOG）。
+      vals.value = { ...o }
       saved.value = o
       const { data: history, error: historyError } = await (supabase as any).rpc(
         'admin_list_native_app_releases'
@@ -429,8 +482,14 @@
         // 旧站是静默忽略历史错误；这里如实提示一行，不编造历史。
         historyErr.value = '发布历史读取失败：' + errMsg(historyError)
         releases.value = []
+        // 历史读不到就不知道真正的历史最高，不瞎猜下一个序号：序号留空，
+        // 等用户手动填，校验与后端都会按真实值拦住（fail closed）。
+        vals.value = { ...vals.value, native_app_version_code: '' }
+        msg.value = '发布历史读取失败，无法算出下一个可用序号，请点“刷新”重试，或手动填写比历史最高更大的序号。'
       } else {
         releases.value = Array.isArray(history) ? (history as NativeAppRelease[]) : []
+        // 序号自动补齐：下一个可用序号 = 历史最高 + 1，并同步下载地址里的数字。
+        autofillNextRelease()
       }
     } catch (error) {
       loadErr.value = '原生版状态读取失败：' + errMsg(error)
@@ -593,7 +652,9 @@
       ElMessage.success(msg.value)
       await load()
     } catch (error) {
-      msg.value = '原生版发布失败：' + errMsg(error)
+      // 后端拒绝时把后端返回的真实原因原样显示（PostgREST 的 message 就是函数里
+      // raise 的原文），不要再统一映射成“必须大于历史最高序号”那一句。
+      msg.value = '原生版发布失败：' + rpcErrorText(error)
       ElMessage.error(msg.value)
     } finally {
       busy.value = false
