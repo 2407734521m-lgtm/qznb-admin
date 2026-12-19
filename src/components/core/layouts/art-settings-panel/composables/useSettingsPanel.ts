@@ -20,7 +20,7 @@ export function useSettingsPanel() {
 
   // Composables
   const { openFestival, cleanup } = useCeremony()
-  const { setSystemTheme, setSystemAutoTheme } = useTheme()
+  const { setSystemTheme } = useTheme()
   const { initColorWeak } = useSettingsState()
   const { domOperations } = useSettingsHandlers()
 
@@ -67,7 +67,8 @@ export function useSettingsPanel() {
     // 初始化系统主题
     const initSystemTheme = () => {
       if (systemThemeMode.value === SystemThemeEnum.AUTO) {
-        setSystemAutoTheme()
+        // 默认不再跟随系统深色：已存的自动模式迁移为浅色；用户在顶栏手动点的深色（mode 为 dark）不受影响。
+        setSystemTheme(SystemThemeEnum.LIGHT, SystemThemeEnum.LIGHT)
       } else {
         setSystemTheme(systemThemeType.value)
       }
