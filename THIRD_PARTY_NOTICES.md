@@ -52,3 +52,13 @@
 - **有没有许可证**：有，**MIT**。
 - **用的内容**：npm 包 `@vue-flow/core`（1.48.2），Vue 3 版画布库：节点拖拽、连线、缩放平移由 core 提供；只引 core，不另加 controls / minimap / background 包（1.48.2 的 core 不再导出 Background，画布背景用 CSS 纯色）。画布、节点面板、属性编辑、列表、校验与保存均为本站自有代码，只按契约格式与 Vue Flow 的节点 / 边格式互转。
 - **实际做法（与原计划的出入）**：契约的节点 `type` 是业务类型（submitter / approver / condition / action），Vue Flow 的节点 `type` 是节点组件类型，两者同名不同义：画布里节点组件类型一律用 `default`（默认节点只渲染 `data.label`），业务类型存在 `data.nodeType` 里、颜色用 class 区分，存表前再转回契约格式；`approval_flows` 表与 8 个 RPC 在主站 qznb 仓（后端线），新后台本仓只做前端（审批中心「流程图」页签：画布 + 节点面板 + 属性编辑 + 列表 + 启用开关 + 审批行当前节点）与本文档。
+
+---
+
+## Metabase — 定时 / 周期报表邮件（工单 #55 新后台大功能第 5 批，wo55-445~453）
+
+- **来源**：metabase/metabase，https://github.com/metabase/metabase
+- **有没有许可证**：有，**AGPL-3.0**。
+- **抄的内容**：Metabase 定时订阅（Subscriptions）的概念与产品形态——按日报 / 周报 / 月报把报表定时发到指定邮箱、阈值命中时加急、失败重试、退订链接。只借了这个概念与产品形态，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 Metabase 的代码**。
+- **实际做法（与原计划的出入）**：`report_subscriptions` 表与发送记录表、报表生成 RPC、定时发送 Edge Function、阈值加急、失败重试 RPC、退订 token、停用 RPC 在主站 qznb 仓（后端线并行在做，尚未落库）；新后台本仓只做前端（「报表订阅」页签：订阅列表与最近发送状态、预览本次报表、阈值规则编辑、订阅人 / 报表类型选择、失败重试、停用开关；数据分析页「报表订阅」区）与本文档。前端先行实现：后端函数未部署时页面显示降级提示、不崩溃。详见 `docs/report-subscriptions.md`。
+- **明确声明本站自有代码**：新后台「报表订阅」页签与数据分析页「报表订阅」区的前端代码、`src/utils/reportSubscriptions.ts`（RPC 封装与阈值规则描述），均为本站自有代码。

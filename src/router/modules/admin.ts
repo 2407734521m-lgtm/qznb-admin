@@ -10,6 +10,7 @@ import { AppRouteRecord } from '@/types/router'
  * 审核、反馈、审核中心、表白墙、歌声墙、段位归「待处理」，通知中心归「消息触达」。
  * 注意：旧站分组名与任务描述里的「内容运营 / 消息与反馈」不一致，以 live 为准。
  * 维护订阅（maintenanceSubscribers）仅超管：访客邮箱是隐私数据，普通管理员不可见。
+ * 报表订阅（reportSubscriptions）仅超管：收件邮箱是隐私数据，普通管理员不可见。
  */
 export const adminPendingRoutes: AppRouteRecord = {
   name: 'AdminPending',
@@ -257,6 +258,17 @@ export const adminMessagingRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.admin.maintenanceSubscribers',
         icon: 'ri:mail-send-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'reportSubscriptions',
+      name: 'ReportSubscriptions',
+      component: '/admin/reportSubscriptions',
+      meta: {
+        title: 'menus.admin.reportSubscriptions',
+        icon: 'ri:mail-add-line',
         keepAlive: false,
         roles: ['R_SUPER']
       }
