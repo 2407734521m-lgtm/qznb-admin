@@ -43,3 +43,12 @@
 - **抄的内容**：PostHog Cohorts（分群）的概念与规则组合方式——按字段 + 运算符 + 值的条件行、AND / OR 组合、规则实时算人、不存静态名单。只借了这个概念与规则组合方式，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 PostHog 的代码，不碰 `ee/` 目录**。
 - **实际做法（与原计划的出入）**：分群表、8 个 RPC（匹配、按 id 匹配、列表、新建、更新、删除、分群发通知、分群邮件收件人解析）与三条预置种子、发送记录表在主站 qznb 仓（迁移 `supabase/migrations/20261220000000_member_segments.sql`，已应用生产库并验证通过；迁移历史只留一份），新后台本仓只做前端（成员分群页签：分群列表、规则编辑器、实时预览、预置分群区；发通知 / 发邮件选分群见 notifications / bulkEmail 页签）与本文档。详见 `docs/member-segments.md`。
 - **明确声明本站自有代码**：`member_segments` 表、`segment_send_logs` 表、8 个分群 RPC（`match_member_segment`、`match_member_segment_by_id`、`admin_list_member_segments`、`admin_create_member_segment`、`admin_update_member_segment`、`admin_delete_member_segment`、`admin_send_notification_to_segment`、`admin_resolve_segment_email_recipients`）、三条预置分群种子、新后台「成员分群」页签与发通知 / 发邮件选分群的前端代码，均为本站自有代码。
+
+---
+
+## Vue Flow — 审批流可视化编辑器（工单 #55 新后台大功能第 4 批，wo55-435~444）
+
+- **来源**：bcakmakoglu/vue-flow，https://github.com/bcakmakoglu/vue-flow
+- **有没有许可证**：有，**MIT**。
+- **用的内容**：npm 包 `@vue-flow/core`（1.48.2），Vue 3 版画布库：节点拖拽、连线、缩放平移由 core 提供；只引 core，不另加 controls / minimap / background 包（1.48.2 的 core 不再导出 Background，画布背景用 CSS 纯色）。画布、节点面板、属性编辑、列表、校验与保存均为本站自有代码，只按契约格式与 Vue Flow 的节点 / 边格式互转。
+- **实际做法（与原计划的出入）**：契约的节点 `type` 是业务类型（submitter / approver / condition / action），Vue Flow 的节点 `type` 是节点组件类型，两者同名不同义：画布里节点组件类型一律用 `default`（默认节点只渲染 `data.label`），业务类型存在 `data.nodeType` 里、颜色用 class 区分，存表前再转回契约格式；`approval_flows` 表与 8 个 RPC 在主站 qznb 仓（后端线），新后台本仓只做前端（审批中心「流程图」页签：画布 + 节点面板 + 属性编辑 + 列表 + 启用开关 + 审批行当前节点）与本文档。
