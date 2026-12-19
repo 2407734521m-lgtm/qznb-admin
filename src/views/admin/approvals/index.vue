@@ -1,5 +1,8 @@
 <template>
   <div class="admin-approvals-page">
+    <!-- wo55-437 审批中心新增“流程图”页签：审批列表与流程图同页切换。 -->
+    <ElTabs v-model="activeTab" class="approvals-tabs">
+      <ElTabPane label="审批列表" name="list">
     <!-- 统计卡：点卡切换状态筛选（口径与旧站 AdminApprovalCenter 一致） -->
     <div class="stat-grid">
       <div class="art-card stat-card" @click="filter = 'pending'">
@@ -186,6 +189,11 @@
             <div v-if="row.requester_id === me && row.status === 'pending'" class="cell-sub">
               这是你发起的申请，需要由另一位超级管理员处理。
             </div>
+            <!-- wo55-440/441 流程图当前节点：有流程才显示，无流程不显示该行、不报错。 -->
+            <div v-if="currentNodeMap[row.id]" class="cell-sub">
+              当前节点：{{ currentNodeMap[row.id]?.node_label }}（{{ nodeTypeLabel(currentNodeMap[row.id]?.node_type) }}）/
+              所属流程：{{ currentNodeMap[row.id]?.flow_name }}
+            </div>
           </template>
         </ElTableColumn>
         <ElTableColumn label="目标" width="120">
@@ -281,6 +289,11 @@
         本阶段强制覆盖永久删除普通成员账号和成员角色调整。禁用/恢复仍按现有可逆权限流程执行；其他高风险模块会在逐项接入审批前保持原有权限边界，不会显示虚假的“已审批保护”。
       </p>
     </div>
+      </ElTabPane>
+      <ElTabPane label="流程图" name="flows" lazy>
+        <FlowList />
+      </ElTabPane>
+    </ElTabs>
   </div>
 </template>
 
@@ -288,6 +301,8 @@
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import FlowList from './components/FlowList.vue'
+  import { FLOW_NODE_TYPE_LABEL, getFlowCurrentNode, type FlowCurrentNode } from '@/utils/approvalFlows'
 
   interface ApprovalRequest {
     id: string
@@ -365,6 +380,28 @@
   const busyId = ref<string | null>(null)
   const me = ref('')
   const myName = ref('')
+  // wo55-437 审批列表 / 流程图页签。
+  const activeTab = ref<'list' | 'flows'>('list')
+  // wo55-440/441 每条待审批的当前流程节点（request_id → 当前节点；无流程的不进 map）。
+  const currentNodeMap = ref<Record<string, FlowCurrentNode>>({})
+
+  function nodeTypeLabel(t: string | null | undefined): string {
+    if (!t) return '未知类型'
+    return (FLOW_NODE_TYPE_LABEL as Record<string, string>)[t] ?? t
+  }
+
+  /** 读待审批的当前流程节点：逐条调接口，单条失败静默跳过、不打断列表。 */
+  async function loadCurrentNodes() {
+    const pending = rows.value.filter((item) => item.status === 'pending')
+    const settled = await Promise.allSettled(pending.map((item) => getFlowCurrentNode(item.id)))
+    const map: Record<string, FlowCurrentNode> = {}
+    settled.forEach((result, idx) => {
+      if (result.status === 'fulfilled' && result.value.flow_id) {
+        map[pending[idx].id] = result.value
+      }
+    })
+    currentNodeMap.value = map
+  }
   const filter = ref<FilterKey>('pending')
   const applicantFilter = ref('')
   const actionTypeFilter = ref<'all' | ApprovalRequest['action_type']>('all')
@@ -406,6 +443,8 @@
         .maybeSingle()
       myName.value = prof?.display_name?.trim() || prof?.username?.trim() || ''
     }
+    // wo55-440/441 待审批的当前流程节点与列表一起读（失败不拦列表）。
+    await loadCurrentNodes()
     loading.value = false
   }
 
@@ -1001,5 +1040,9 @@
 
   .expiry-banner {
     cursor: pointer;
+  }
+
+  .approvals-tabs {
+    margin-bottom: 4px;
   }
 </style>
