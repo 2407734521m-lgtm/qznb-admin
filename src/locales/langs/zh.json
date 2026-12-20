@@ -249,6 +249,7 @@
         "chatRooms": "群管理",
         "broadcast": "广播",
         "notifications": "通知中心",
+        "notificationChannels": "渠道与路由",
         "bulkEmail": "批量邮件",
         "maintenanceSubscribers": "维护订阅",
         "reportSubscriptions": "报表订阅",
