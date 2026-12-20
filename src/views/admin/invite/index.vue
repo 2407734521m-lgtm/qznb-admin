@@ -1,12 +1,12 @@
 <template>
   <div class="admin-invite-page">
     <div v-if="isSuper">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">邀请码管理</h3>
           <p class="text-xs text-g-500 mt-1">
-            邀请周期：创建 → 可使用 → 已过期 / 已停用（作废）{{ inviteV2 ? ' / 已用完（次数耗尽）' : '' }}。停用即作废，重新启用可恢复；过期后需重新生成，注册时由服务端校验有效性。
+            邀请周期：创建 <ArtSvgIcon icon="ri:arrow-right-line" class="invite-flow-icon" /> 可使用 <ArtSvgIcon icon="ri:arrow-right-line" class="invite-flow-icon" /> 已过期 / 已停用（作废）{{ inviteV2 ? ' / 已用完（次数耗尽）' : '' }}。停用即作废，重新启用可恢复；过期后需重新生成，注册时由服务端校验有效性。
           </p>
           <p class="text-xs text-g-500 mt-1">
             共 {{ list.length }} 个 · 可使用 {{ statusCounts.usable }} · 已过期 {{ statusCounts.expired }} · 已停用 {{ statusCounts.disabled }} · 已用完 {{ statusCounts.used_up }}
@@ -51,13 +51,13 @@
           style="max-width: 260px"
         />
         <ElButton size="small" @click="toggleSort">
-          创建时间 {{ createdSort === 'asc' ? '↑ 最早在前' : '↓ 最新在前' }}
+          创建时间 <ArtSvgIcon :icon="createdSort === 'asc' ? 'ri:arrow-up-line' : 'ri:arrow-down-line'" class="invite-flow-icon" /> {{ createdSort === 'asc' ? '最早在前' : '最新在前' }}
         </ElButton>
       </div>
       <p v-if="loadError" class="err-text">读取失败：{{ loadError }}</p>
     </div>
 
-    <div v-if="justCreated.length > 0" class="art-card p-5 mb-4 just-created">
+    <div v-if="justCreated.length > 0" class="art-card p-4 mb-4 just-created">
       <div class="text-sm font-bold">刚创建的邀请码（只显示一次，请复制保存，关掉后无法找回）</div>
       <div v-for="code in justCreated" :key="code" class="just-created-row">
         <span class="just-created-code">{{ code }}</span>
@@ -68,9 +68,9 @@
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
-      <h4 class="text-sm font-bold mb-3">批量生成邀请码</h4>
-      <p class="text-xs text-g-500 mb-3">
+    <div class="art-card deai-card p-4 mb-4">
+      <h4 class="text-sm font-bold mb-4">批量生成邀请码</h4>
+      <p class="text-xs text-g-500 mb-4">
         一次生成 1–20 个 8 位随机邀请码（大小写字母+数字），昵称按「批量-序号」自动编号；生成后当场复制保存，关掉后无法找回。
       </p>
       <div class="batch-form">
@@ -109,7 +109,7 @@
             <span class="just-created-code">{{ r.code }}</span>
             <ElButton size="small" @click="copyCode(r.code)">复制</ElButton>
           </template>
-          <span v-else class="text-xs text-red-500">生成失败：{{ r.reason ?? '未知原因' }}</span>
+          <span v-else class="text-xs" style="color: var(--deai-danger)">生成失败：{{ r.reason ?? '未知原因' }}</span>
         </div>
       </div>
       <div class="cleanup-block">
@@ -126,9 +126,9 @@
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
-      <h4 class="text-sm font-bold mb-3">新建邀请码</h4>
-      <p class="text-xs text-g-500 mb-3">新码创建成功后只展示一次，请当场复制保存。</p>
+    <div class="art-card deai-card p-4 mb-4">
+      <h4 class="text-sm font-bold mb-4">新建邀请码</h4>
+      <p class="text-xs text-g-500 mb-4">新码创建成功后只展示一次，请当场复制保存。</p>
       <div class="batch-form">
         <div class="batch-field">
           <label class="field-label">新邀请码</label>
@@ -164,7 +164,7 @@
       </div>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <p v-if="!loading && shown.length === 0 && !loadError" class="empty-text">
         {{ list.length === 0 ? '还没有邀请码，添加一个吧' : '这个状态下没有邀请码。' }}
       </p>
@@ -284,7 +284,7 @@
     used_up: 'danger'
   }
 
-  // 邀请状态机（只用现有字段派生，不新增后端字段）：创建 → 可使用 → 已过期 / 已停用（作废）/ 已用完（次数耗尽）。
+  // 邀请状态机（只用现有字段派生，不新增后端字段）：创建到可使用，再到已过期 / 已停用（作废）/ 已用完（次数耗尽）。
   function inviteStatus(ic: InviteRow): InviteStatus {
     if (!ic.active) return 'disabled'
     if (ic.expires_at && new Date(ic.expires_at).getTime() < Date.now()) return 'expired'
@@ -672,23 +672,23 @@
 <style scoped>
   .filter-row {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .err-text {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
     font-size: 13px;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .just-created {
@@ -697,9 +697,9 @@
 
   .just-created-row {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     align-items: center;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .just-created-code {
@@ -712,13 +712,13 @@
 
   .batch-form {
     display: grid;
-    gap: 12px;
+    gap: var(--deai-space-2);
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
 
   .batch-field {
     display: grid;
-    gap: 6px;
+    gap: var(--deai-space-1);
   }
 
   .field-label {
@@ -728,15 +728,15 @@
 
   .actions-row {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .batch-results {
     display: grid;
-    gap: 8px;
-    margin-top: 12px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-2);
   }
 
   .batch-result-row {
@@ -744,29 +744,33 @@
     gap: 8px;
     align-items: center;
     flex-wrap: wrap;
-    border-top: 1px solid var(--el-border-color-lighter);
-    padding-top: 9px;
+    border-top: 1px solid var(--deai-border-subtle);
+    padding-top: var(--deai-space-1);
   }
 
   .cleanup-block {
-    margin-top: 16px;
-    border-top: 1px solid var(--el-border-color-lighter);
-    padding-top: 12px;
+    margin-top: var(--deai-space-2);
+    border-top: 1px solid var(--deai-border-subtle);
+    padding-top: var(--deai-space-2);
     display: grid;
     gap: 8px;
   }
 
   .expire-cell {
     display: inline-flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     align-items: center;
     flex-wrap: wrap;
+  }
+
+  .invite-flow-icon {
+    vertical-align: -2px;
   }
 
   .panel-note {
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
     line-height: 1.6;
   }
 </style>

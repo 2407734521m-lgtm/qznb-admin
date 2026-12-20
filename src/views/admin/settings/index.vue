@@ -1,7 +1,7 @@
 <template>
   <div class="admin-settings-page">
     <div class="settings-layout">
-      <nav class="settings-nav art-card" aria-label="设置分组">
+      <nav class="settings-nav art-card deai-card" aria-label="设置分组">
         <button
           v-for="g in SETTING_GROUPS"
           :key="g.id"
@@ -19,7 +19,7 @@
              site_settings.admin_wallpaper，预设三款 + 自定义图片上传到 site-assets/admin-wallpapers/。
              注意：新壳目前还没有消费 qz:admin-wallpaper-changed 事件的逻辑，
              保存成功后只落库 + 发事件，壁纸在新壳视觉上生效需壳侧接线（见文件底注释）。 -->
-        <section id="set-wallpaper" class="art-card p-5 mb-4">
+        <section id="set-wallpaper" class="art-card deai-card p-4 mb-4">
           <div class="flex-cb mb-2">
             <div>
               <h3 class="text-base font-bold">后台壁纸</h3>
@@ -92,7 +92,7 @@
         </section>
 
         <!-- 站点设置 -->
-        <section id="set-site" class="art-card p-5 mb-4">
+        <section id="set-site" class="art-card deai-card p-4 mb-4">
           <h3 class="text-base font-bold mb-4">全站设置</h3>
 
           <label class="field-label">网站标题</label>
@@ -169,11 +169,11 @@
 
           <div class="sub-box">
             <div class="text-sm font-bold mb-1">定时开启与关闭</div>
-            <p class="text-xs text-g-500 mb-3">按当前设备时区设置。计划启用后优先于手动开关：到开启时间自动进入维护模式，到关闭时间自动恢复网站；取消计划后恢复手动控制。</p>
+            <p class="text-xs text-g-500 mb-4">按当前设备时区设置。计划启用后优先于手动开关：到开启时间自动进入维护模式，到关闭时间自动恢复网站；取消计划后恢复手动控制。</p>
             <label class="field-label">自动开启时间</label>
-            <ElDatePicker v-model="scheduleStart" type="datetime" placeholder="选择自动开启时间" style="width: 100%; max-width: 320px; margin-bottom: 10px" />
+            <ElDatePicker v-model="scheduleStart" type="datetime" placeholder="选择自动开启时间" style="width: 100%; max-width: 320px; margin-bottom: var(--deai-space-1)" />
             <label class="field-label">自动关闭时间</label>
-            <ElDatePicker v-model="scheduleEnd" type="datetime" placeholder="选择自动关闭时间" style="width: 100%; max-width: 320px; margin-bottom: 12px" />
+            <ElDatePicker v-model="scheduleEnd" type="datetime" placeholder="选择自动关闭时间" style="width: 100%; max-width: 320px; margin-bottom: var(--deai-space-2)" />
             <div class="flex gap-2 flex-wrap">
               <ElButton type="primary" :loading="scheduleBusy" @click="() => void saveMaintenanceSchedule()">保存并启用计划</ElButton>
               <ElButton :disabled="scheduleBusy || !scheduleEnabled" @click="() => void clearMaintenanceSchedule()">取消定时计划</ElButton>
@@ -196,7 +196,7 @@
 
           <div class="sub-box mt-4">
             <div class="text-sm font-bold mb-1">恢复邮件通知</div>
-            <p class="text-xs text-g-500 mb-3">维护期间在维护页登记邮箱的访客（当前 {{ notifyCount }} 人）。关闭维护后点发送，系统会给他们每人发一封「网站已恢复」邮件；发送成功的人会自动从名单移除，失败的保留待重试。</p>
+            <p class="text-xs text-g-500 mb-4">维护期间在维护页登记邮箱的访客（当前 {{ notifyCount }} 人）。关闭维护后点发送，系统会给他们每人发一封「网站已恢复」邮件；发送成功的人会自动从名单移除，失败的保留待重试。</p>
             <ElButton type="primary" :loading="notifyBusy" :disabled="notifyCount === 0" @click="() => void sendNotify()">
               {{ notifyBusy ? '发送中…' : notifyConfirm ? `确认发送给 ${notifyCount} 人？` : `发送恢复通知（${notifyCount} 人）` }}
             </ElButton>
@@ -204,7 +204,7 @@
         </section>
 
         <!-- 功能开关 -->
-        <section id="set-features" class="art-card p-5 mb-4">
+        <section id="set-features" class="art-card deai-card p-4 mb-4">
           <div class="flex-cb mb-2">
             <h3 class="text-base font-bold">全站功能开关中心</h3>
             <span class="text-xs text-g-500">数据库权限强制执行</span>
@@ -231,14 +231,14 @@
               </ElButton>
             </div>
           </div>
-          <p class="text-xs text-g-500 mt-3">说明：暂停只拦截对应的新提交或上传，不删除历史数据。点赞暂停后仍可取消自己的点赞；媒体和视频暂停后，已有文件仍可读取。</p>
+          <p class="text-xs text-g-500 mt-4">说明：暂停只拦截对应的新提交或上传，不删除历史数据。点赞暂停后仍可取消自己的点赞；媒体和视频暂停后，已有文件仍可读取。</p>
         </section>
 
         <!-- 临时通行码 -->
-        <section v-if="vals.maintenance_access_codes_enabled === 'true'" id="set-access" class="art-card p-5 mb-4">
+        <section v-if="vals.maintenance_access_codes_enabled === 'true'" id="set-access" class="art-card deai-card p-4 mb-4">
           <h3 class="text-base font-bold mb-2">六位数临时通行码</h3>
           <p class="text-xs text-g-500 mb-4">独立于管理员登录。仅绕过维护页面，不授予管理员权限；撤销后已进入的临时会话也会失效。</p>
-          <div class="flex gap-3 flex-wrap items-center mb-4">
+          <div class="flex gap-4 flex-wrap items-center mb-4">
             <label class="text-xs text-g-500 flex items-center gap-2">有效期
               <ElSelect v-model="codeMinutes" style="width: 112px">
                 <ElOption v-for="o in MINUTE_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
@@ -256,23 +256,23 @@
           </div>
           <div v-if="generatedCode" class="code-box">
             <div class="text-xs mb-2" style="color: rgba(255,255,255,.65)">新验证码（仅本次显示）</div>
-            <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-4 flex-wrap">
               <strong class="code-digits">{{ generatedCode }}</strong>
               <ElButton size="small" @click="() => void copyCode()">复制</ElButton>
             </div>
             <p v-if="codeExpiresAt" class="text-xs mt-2" style="color: rgba(255,255,255,.65)">有效期至：{{ new Date(codeExpiresAt).toLocaleString() }}</p>
           </div>
         </section>
-        <section v-else id="set-access" class="art-card p-5 mb-4">
+        <section v-else id="set-access" class="art-card deai-card p-4 mb-4">
           <h3 class="text-base font-bold mb-2">临时通行码管理</h3>
           <p class="text-xs text-g-500">当前已关闭访客临时通行码。开启上方开关后，才会显示生成、复制和撤销通行码的管理工具。</p>
         </section>
 
         <!-- 健康检查 -->
-        <section id="set-health" class="art-card p-5 mb-4">
-          <h3 class="text-base font-bold mb-3">健康检查</h3>
+        <section id="set-health" class="art-card deai-card p-4 mb-4">
+          <h3 class="text-base font-bold mb-4">健康检查</h3>
           <ElButton type="primary" :loading="healthBusy" @click="() => void checkHealth()">开始检查</ElButton>
-          <div v-if="health" class="text-sm mt-3" style="line-height: 2">
+          <div v-if="health" class="text-sm mt-4" style="line-height: 2">
             <div>数据库：{{ health.db }}</div>
             <div>存储桶：{{ health.storage }}</div>
             <div>邮件函数：{{ health.notify }}</div>
@@ -280,12 +280,12 @@
         </section>
 
         <!-- 数据导出 -->
-        <section id="set-export" class="art-card p-5 mb-4">
+        <section id="set-export" class="art-card deai-card p-4 mb-4">
           <h3 class="text-base font-bold mb-2">数据库数据导出</h3>
-          <p class="text-xs text-g-500 mb-3">逐表分页导出全部业务数据并校验行数，同时记录 Storage 文件清单。当前导出不包含照片、音频、视频等文件本体，也不是事务级快照，不能代替完整灾备。</p>
+          <p class="text-xs text-g-500 mb-4">逐表分页导出全部业务数据并校验行数，同时记录 Storage 文件清单。当前导出不包含照片、音频、视频等文件本体，也不是事务级快照，不能代替完整灾备。</p>
           <ElButton type="primary" :loading="exportBusy" @click="() => void runBackup()">导出数据库数据与文件清单</ElButton>
           <p v-if="exportBusy" class="text-xs text-g-500 mt-2">正在逐表导出，请勿关闭页面…</p>
-          <div class="mt-3">
+          <div class="mt-4">
             <div v-for="b in backups" :key="b.id" class="backup-row">
               {{ (b.created_at || '').slice(0, 16).replace('T', ' ') }} · {{ b.scope }} · {{ b.status === 'ok' ? '成功' : '失败' }}{{ b.note ? ` · ${b.note}` : '' }}
             </div>
@@ -1171,15 +1171,15 @@
 <style scoped>
   .settings-layout {
     display: flex;
-    gap: 16px;
+    gap: var(--deai-space-2);
     align-items: flex-start;
   }
 
   .settings-nav {
     position: sticky;
-    top: 16px;
+    top: var(--deai-space-2);
     flex: 0 0 148px;
-    padding: 8px;
+    padding: var(--deai-space-1);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -1187,7 +1187,7 @@
 
   .settings-nav button {
     text-align: left;
-    padding: 9px 12px;
+    padding: var(--deai-space-1) var(--deai-space-2);
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -1229,13 +1229,13 @@
     display: block;
     font-size: 12.5px;
     color: var(--el-text-color-secondary);
-    margin: 0 0 6px;
+    margin: 0 0 var(--deai-space-1);
   }
 
   .field-row {
     display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: var(--deai-space-1);
+    margin-bottom: var(--deai-space-1);
     align-items: center;
   }
 
@@ -1247,22 +1247,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    border-top: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-2) 0;
+    border-top: 1px solid var(--deai-border-subtle);
   }
 
   .setting-row--nested {
-    padding-left: 12px;
+    padding-left: var(--deai-space-2);
     border-left: 3px solid var(--el-border-color);
   }
 
   .sub-box {
-    margin-top: 14px;
-    padding: 12px;
-    border-radius: 12px;
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border-radius: var(--deai-radius-card);
     background: var(--el-fill-color-light);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .text-ok {
@@ -1270,7 +1270,7 @@
   }
 
   .text-danger {
-    color: #be123c;
+    color: var(--deai-danger);
   }
 
   .feature-list {
@@ -1282,19 +1282,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 11px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) var(--deai-space-2);
+    border-radius: var(--deai-radius-card);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-bg-color);
   }
 
   .code-box {
-    margin-top: 14px;
-    padding: 14px;
-    border-radius: 12px;
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border-radius: var(--deai-radius-card);
     background: #202632;
-    border: 1px solid #202632;
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .code-digits {
@@ -1306,8 +1306,8 @@
 
   .backup-row {
     font-size: 12.5px;
-    padding: 6px 0;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    padding: var(--deai-space-1) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
     overflow-wrap: anywhere;
   }
 
@@ -1317,12 +1317,12 @@
   }
 
   .wallpaper-preview {
-    border-radius: 14px;
-    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--deai-radius-card);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-fill-color-light);
     background-size: cover;
     background-position: center;
-    padding: 16px;
+    padding: var(--deai-space-2);
     min-height: 168px;
     box-sizing: border-box;
   }
@@ -1330,7 +1330,7 @@
   .wallpaper-preview-top {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--deai-space-1);
     font-size: 13px;
     font-weight: 700;
   }
@@ -1353,21 +1353,21 @@
     padding: 2px 8px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.7);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .wallpaper-preview-content {
-    margin-top: 18px;
+    margin-top: var(--deai-space-2);
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: flex-end;
   }
 
   .wallpaper-preview-card {
     background: rgba(255, 255, 255, 0.82);
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 12px;
-    padding: 12px 14px;
+    border: 1px solid var(--deai-border-subtle);
+    border-radius: var(--deai-radius-card);
+    padding: var(--deai-space-2);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -1389,7 +1389,7 @@
 
   .wallpaper-preview-stats {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
   }
 
   .wallpaper-preview-stats i {
@@ -1397,20 +1397,20 @@
     height: 8px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.75);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .wallpaper-presets {
     display: grid;
-    gap: 10px;
+    gap: var(--deai-space-1);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   }
 
   .wallpaper-preset {
     text-align: left;
-    padding: 10px;
-    border-radius: 12px;
-    border: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1);
+    border-radius: var(--deai-radius-card);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-bg-color);
     cursor: pointer;
     display: flex;
@@ -1427,7 +1427,7 @@
     height: 56px;
     border-radius: 8px;
     background-size: cover;
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .wallpaper-preset strong {
@@ -1443,15 +1443,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
   }
 
   .wallpaper-upload-button {
     display: inline-block;
-    padding: 8px 16px;
+    padding: var(--deai-space-1) var(--deai-space-2);
     border-radius: 8px;
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-bg-color);
     font-size: 13.5px;
     cursor: pointer;
