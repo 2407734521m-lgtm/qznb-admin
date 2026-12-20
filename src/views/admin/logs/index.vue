@@ -267,6 +267,119 @@
       </div>
     </div>
 
+    <!-- 版本记录（工单 #55 第 6 批 wo55-458~463）：与操作日志并列，默认收起 -->
+    <div class="art-card p-5 mb-4">
+      <div class="flex-cb">
+        <div>
+          <h3 class="text-base font-bold">版本记录</h3>
+          <p class="text-xs text-g-500 mt-1">
+            每次改动记改前 / 改后快照，可展开对照、一键还原（概念来源 PaperTrail，MIT；实现为本站自有代码）。
+            目标表、操作人、时间走服务端筛选；还原只改本次改动的字段，身份类字段不会动。
+          </p>
+        </div>
+        <ElButton size="small" @click="toggleVersions">
+          {{ versionsCollapsed ? '展开版本记录' : '收起' }}
+        </ElButton>
+      </div>
+      <div v-if="!versionsCollapsed" class="mt-4">
+        <p v-if="!isSuper" class="text-sm text-g-500">版本记录仅超管可见。</p>
+        <template v-else>
+          <div class="toolbar">
+            <ElButton
+              v-for="[value, label] in timeOptions"
+              :key="value"
+              :type="versionTimeFilter === value ? 'primary' : 'default'"
+              size="small"
+              @click="changeVersionTimeFilter(value)"
+            >
+              {{ label }}
+            </ElButton>
+            <ElSelect
+              v-model="versionTargetFilter"
+              placeholder="全部目标表"
+              size="small"
+              style="width: 170px"
+              aria-label="按目标表筛选"
+              @change="() => void reloadVersions()"
+            >
+              <ElOption
+                v-for="opt in versionTargetOptions"
+                :key="opt.value"
+                :label="opt.label"
+                :value="opt.value"
+              />
+            </ElSelect>
+            <ElSelect
+              v-model="versionActorFilter"
+              placeholder="全部操作人"
+              size="small"
+              style="width: 170px"
+              aria-label="按操作人筛选"
+              @change="() => void reloadVersions()"
+            >
+              <ElOption
+                v-for="opt in versionActorOptions"
+                :key="opt.value"
+                :label="opt.label"
+                :value="opt.value"
+              />
+            </ElSelect>
+            <ElButton size="small" :loading="versionsLoading" @click="() => void reloadVersions()">刷新</ElButton>
+            <span class="text-xs text-g-500">共 {{ versionsTotal.toLocaleString('zh-CN') }} 条</span>
+          </div>
+          <p v-if="versionsErr" class="text-xs mt-3" style="color: #be123c">{{ versionsErr }}</p>
+          <p v-if="versionsLoading && versions.length === 0 && !versionsErr" class="text-sm text-g-500 mt-3">正在读取版本记录…</p>
+          <ElTable
+            v-if="versions.length > 0"
+            :data="versions"
+            style="width: 100%"
+            class="mt-4"
+            row-key="id"
+          >
+            <ElTableColumn type="expand">
+              <template #default="{ row }">
+                <RecordVersionCompare :version="row" />
+                <div class="mt-3" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+                  <span class="text-xs text-g-500">版本 #{{ row.id }} · {{ fmtCellTime(row.created_at) }}</span>
+                  <ElButton
+                    type="danger"
+                    size="small"
+                    :loading="restoringId === row.id"
+                    @click="() => void onRestore(row)"
+                  >
+                    还原到这次改动之前
+                  </ElButton>
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="时间" width="150">
+              <template #default="{ row }">{{ fmtCellTime(row.created_at) }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="目标表" width="130">
+              <template #default="{ row }">{{ targetTableLabel(row.target_table) }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="目标编号" width="130">
+              <template #default="{ row }">{{ row.target_id }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="操作" width="90">
+              <template #default="{ row }">{{ operationLabel(row.operation) }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="操作人" min-width="140">
+              <template #default="{ row }">{{ row.actor_display_name || (row.actor ? personName(row.actor) : '—') }}</template>
+            </ElTableColumn>
+          </ElTable>
+          <p v-if="!versionsLoading && versions.length === 0 && !versionsErr" class="text-sm text-g-500 mt-3">
+            暂无版本记录——表里目前 0 行，等真实改动发生后才有。
+          </p>
+          <div v-if="versions.length < versionsTotal" class="load-more">
+            <ElButton :loading="versionsLoadingMore" @click="() => void loadMoreVersions()">
+              {{ versionsLoadingMore ? '加载中…' : `加载更多（已加载 ${versions.length} / 共 ${versionsTotal} 条）` }}
+            </ElButton>
+          </div>
+        </template>
+      </div>
+    </div>
+
     <!-- 详情抽屉：只读，不可修改或删除 -->
     <ElDrawer
       v-model="drawerOpen"
@@ -305,8 +418,17 @@
 
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
   import Sparkline from '../analytics/Sparkline.vue'
+  import RecordVersionCompare from './RecordVersionCompare.vue'
+  import { logAdminAction } from '@/utils/overview'
+  import {
+    listRecordVersions,
+    operationLabel,
+    restoreRecordVersion,
+    targetTableLabel,
+    type RecordVersion
+  } from '@/utils/recordVersions'
 
   /**
    * 操作日志：读 admin_audit_logs，只追加、只读，不提供改删入口。
@@ -541,6 +663,158 @@
   const copiedId = ref<number | null>(null)
   const detailCopied = ref(false)
 
+  // 版本记录（工单 #55 第 6 批 wo55-458~463）：默认收起，展开后首次加载。
+  // 仅超管可见（前端只做隐藏，后端 RPC 再校验一次）；非超管不调列表 RPC。
+  const isSuper = ref(false)
+  const versionsCollapsed = ref(true)
+  const versionsLoaded = ref(false)
+  const versions = ref<RecordVersion[]>([])
+  const versionsTotal = ref(0)
+  const versionsLoading = ref(false)
+  const versionsLoadingMore = ref(false)
+  const versionsErr = ref('')
+  const versionTargetFilter = ref('all')
+  const versionActorFilter = ref('all')
+  const versionTimeFilter = ref<'all' | 'today' | '7d' | '30d'>('all')
+  const restoringId = ref<number | null>(null)
+  const VERSION_PAGE_SIZE = 50
+
+  // 目标表下拉选项从已加载版本记录派生（与 logs 页签 actorOptions 同款做法），不硬编码表名。
+  const versionTargetOptions = computed(() => {
+    const tables = [...new Set(versions.value.map((v) => v.target_table).filter((t): t is string => !!t))]
+    return [
+      { value: 'all', label: '全部目标表' },
+      ...tables.map((t) => ({ value: t, label: targetTableLabel(t) }))
+    ]
+  })
+
+  const versionActorOptions = computed(() => {
+    const ids = [...new Set(versions.value.map((v) => v.actor).filter((x): x is string => !!x))]
+    return [
+      { value: 'all', label: '全部操作人' },
+      ...ids.map((id) => ({
+        value: id,
+        label: versions.value.find((v) => v.actor === id)?.actor_display_name || names.value[id] || id.slice(0, 8)
+      }))
+    ]
+  })
+
+  // 版本时间筛选转服务端参数（与 logs 页签 baseRows 同口径；p_to 开区间上界，这里不设上界）。
+  function versionTimeRange(): { from: string | null; to: string | null } {
+    if (versionTimeFilter.value === 'all') return { from: null, to: null }
+    const dayStart = new Date()
+    dayStart.setHours(0, 0, 0, 0)
+    const since = versionTimeFilter.value === 'today'
+      ? dayStart.getTime()
+      : versionTimeFilter.value === '7d'
+        ? dayStart.getTime() - 6 * 864e5
+        : dayStart.getTime() - 29 * 864e5
+    return { from: new Date(since).toISOString(), to: null }
+  }
+
+  async function resolveVersionNames(rows: RecordVersion[]): Promise<void> {
+    const ids = [...new Set(rows.map((v) => v.actor).filter((x): x is string => !!x && UUID_RE.test(x) && !names.value[x]))]
+    if (!ids.length) return
+    const { data: profs } = await supabase.from('profiles').select('id, username, display_name').in('id', ids)
+    const map: Record<string, string> = {}
+    ;(profs || []).forEach((p: { id: string; username?: string | null; display_name?: string | null }) => {
+      map[p.id] = p.display_name || p.username || p.id
+    })
+    names.value = { ...names.value, ...map }
+  }
+
+  async function reloadVersions(): Promise<void> {
+    if (!isSuper.value) return
+    versionsLoading.value = true
+    try {
+      const { from, to } = versionTimeRange()
+      const { result, error } = await listRecordVersions({
+        targetTable: versionTargetFilter.value === 'all' ? null : versionTargetFilter.value,
+        actor: versionActorFilter.value === 'all' ? null : versionActorFilter.value,
+        from,
+        to,
+        limit: VERSION_PAGE_SIZE,
+        offset: 0
+      })
+      if (error || !result) {
+        versionsErr.value = error || '版本记录加载失败。'
+        return
+      }
+      versionsErr.value = ''
+      versions.value = result.rows
+      versionsTotal.value = result.total
+      versionsLoaded.value = true
+      await resolveVersionNames(result.rows)
+    } finally {
+      versionsLoading.value = false
+    }
+  }
+
+  async function loadMoreVersions(): Promise<void> {
+    if (versionsLoadingMore.value || versions.value.length >= versionsTotal.value) return
+    versionsLoadingMore.value = true
+    try {
+      const { from, to } = versionTimeRange()
+      const { result, error } = await listRecordVersions({
+        targetTable: versionTargetFilter.value === 'all' ? null : versionTargetFilter.value,
+        actor: versionActorFilter.value === 'all' ? null : versionActorFilter.value,
+        from,
+        to,
+        limit: VERSION_PAGE_SIZE,
+        offset: versions.value.length
+      })
+      if (error || !result) {
+        versionsErr.value = error || '加载更多版本记录失败。'
+        return
+      }
+      versions.value = [...versions.value, ...result.rows]
+      versionsTotal.value = result.total
+      await resolveVersionNames(result.rows)
+    } finally {
+      versionsLoadingMore.value = false
+    }
+  }
+
+  function toggleVersions(): void {
+    versionsCollapsed.value = !versionsCollapsed.value
+    if (!versionsCollapsed.value && !versionsLoaded.value) void reloadVersions()
+  }
+
+  function changeVersionTimeFilter(value: 'all' | 'today' | '7d' | '30d'): void {
+    versionTimeFilter.value = value
+    void reloadVersions()
+  }
+
+  // 460/462 还原：确认弹窗写清目标表 / 目标 id / 改动时间；成功后写审计 + 刷新列表；
+  // 失败原样显示后端文案，不刷新列表、不清展开态。
+  async function onRestore(v: RecordVersion): Promise<void> {
+    try {
+      await ElMessageBox.confirm(
+        `确定要把「${targetTableLabel(v.target_table)} #${v.target_id}」还原到 ${fmtCellTime(v.created_at)} 这次改动之前吗？还原只改本次改动的字段，身份类字段不会动；还原本身也会记一版，可反悔。`,
+        '还原确认',
+        { confirmButtonText: '确认还原', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    restoringId.value = v.id
+    const { ok, result, error } = await restoreRecordVersion(v.id)
+    restoringId.value = null
+    if (!ok) {
+      ElMessage.error(error || '还原失败。')
+      return
+    }
+    ElMessage.success('已还原。')
+    await logAdminAction('record_version_restore', {
+      version_id: v.id,
+      target_table: v.target_table,
+      target_id: v.target_id,
+      operation: v.operation,
+      audit_id: result?.audit_id ?? null
+    })
+    await reloadVersions()
+  }
+
   const timeOptions: ['all' | 'today' | '7d' | '30d', string][] = [
     ['all', '全部时间'], ['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天']
   ]
@@ -772,6 +1046,8 @@
   }
 
   onMounted(async () => {
+    const { data: role } = await supabase.rpc('my_role')
+    isSuper.value = role === 'super_admin'
     const { data: { user } } = await supabase.auth.getUser()
     myId.value = user?.id ?? null
     await reload()
