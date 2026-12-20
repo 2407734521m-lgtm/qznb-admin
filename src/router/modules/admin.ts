@@ -107,6 +107,8 @@ export const adminContentRoutes: AppRouteRecord = group('AdminContent', '/admin/
  */
 export const adminMessagingRoutes: AppRouteRecord = group('AdminMessaging', '/admin/messaging', 'menus.admin.messaging', 'ri:message-3-line', [
   page('communication', 'Communication', '/admin/communication', 'menus.admin.communication', 'ri:chat-3-line', ALL),
+  // 工单 #55 第 10 批：群管理（管理员与超管均可；后端只许 admin / super_admin，含二级 PIN 门）。
+  page('chatRooms', 'ChatRooms', '/admin/chatRooms', 'menus.admin.chatRooms', 'ri:group-2-line', ALL),
   page('notifications', 'Notifications', '/admin/notifications', 'menus.admin.notifications', 'ri:notification-2-line', ALL),
   page('broadcast', 'Broadcast', '/admin/broadcast', 'menus.admin.broadcast', 'ri:megaphone-line', ALL),
   page('bulkEmail', 'BulkEmail', '/admin/bulkEmail', 'menus.admin.bulkEmail', 'ri:mail-line', ALL),

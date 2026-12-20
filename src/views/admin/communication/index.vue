@@ -6,7 +6,10 @@
           <h2 class="panel-title">沟通中心</h2>
           <p class="panel-sub">统一管理成员弹窗、站内通知和定向消息。预约广播到达设定时间后，在成员下一轮页面同步时显示。</p>
         </div>
-        <ElButton size="small" type="primary" plain @click="goBroadcastHistory">查看统计 · 历史记录</ElButton>
+        <div class="flex gap-2">
+          <ElButton size="small" type="primary" plain @click="goChatRooms">群管理</ElButton>
+          <ElButton size="small" type="primary" plain @click="goBroadcastHistory">查看统计 · 历史记录</ElButton>
+        </div>
       </div>
       <div class="chip-row" role="tablist" aria-label="沟通类型">
         <ElButton
@@ -126,6 +129,7 @@
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useRouter } from 'vue-router'
   import BroadcastView from '../broadcast/index.vue'
   import NotificationsView from '../notifications/index.vue'
 
@@ -150,6 +154,14 @@
 
   const section = ref<Section>('broadcast')
   const isSuper = ref(false)
+  const router = useRouter()
+
+  /**
+   * 跳到群管理页签（工单 #55 第 10 批，归「消息与通知」分组，与沟通中心同组）。
+   */
+  function goChatRooms(): void {
+    void router.push('/admin/messaging/chatRooms')
+  }
 
   /**
    * 跳到弹窗广播的统计与历史区（同一页签内往下翻才看得到，页头给一个真入口）。
