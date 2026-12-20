@@ -75,7 +75,7 @@ export const upgradeLogList = ref<UpgradeLog[]>([
       '配置管理优化：新增 setting.ts 配置文件，支持一键复制与重置系统默认设置'
     ],
     remark:
-      '重要提示：本次升级涉及样式系统（Sass → Tailwind CSS）与图标库（Iconfont → Iconify）的底层重构，属于破坏性更新。建议新项目直接使用 v3.0，旧版本项目不建议升级。'
+      '重要提示：本次升级涉及样式系统（Sass 升级为 Tailwind CSS）与图标库（Iconfont 升级为 Iconify）的底层重构，属于破坏性更新。建议新项目直接使用 v3.0，旧版本项目不建议升级。'
   },
   {
     version: 'v2.6.1',

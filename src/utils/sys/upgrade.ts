@@ -220,7 +220,7 @@ class VersionManager {
         this.performLogout()
       }
 
-      console.info(`[Upgrade] 升级完成: ${storedVersion} → ${StorageConfig.CURRENT_VERSION}`)
+      console.info(`[Upgrade] 升级完成: ${storedVersion} -> ${StorageConfig.CURRENT_VERSION}`)
     } catch (error) {
       console.error('[Upgrade] 系统升级处理失败:', error)
     }

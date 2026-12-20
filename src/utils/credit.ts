@@ -15,15 +15,15 @@ import { supabase } from '@/utils/supabase'
  * Supabase 架构上，模型已由后端按原样逐行移植成 SQL，本仓只调 RPC / 读表，
  * 不抄上游代码。见 THIRD_PARTY_NOTICES.md。
  *
- * 分数与阈值是本站适配层（契约 §3，数值只进 credit_settings 配置表、不进代码）：
+ * 分数与阈值是本站适配层（契约 第3节，数值只进 credit_settings 配置表、不进代码）：
  * 初始分 100；举报成立 -10；禁言 -15；每日回分 +2（须连续 7 天无违规）；
  * 限制 <60 自动限制；恢复 >=70 自动解除；新人沙盒 7 天；举报权重按等级 1/2/3/5/8。
  *
- * 读他人信用分走 get_member_credit（管理员可读他人，契约 §8.2）；
- * 改信用配置数值没有后端 RPC（契约 §8.1），本页只展示 credit_settings 的读值，
+ * 读他人信用分走 get_member_credit（管理员可读他人，契约 第8.2节）；
+ * 改信用配置数值没有后端 RPC（契约 第8.1节），本页只展示 credit_settings 的读值，
  * 不画改配置的按钮（不做假按钮）。
  *
- * 错误分流（契约 §4 通则）：42501 未登录 / 权限不足 / 未完成二级 PIN；
+ * 错误分流（契约 第4节 通则）：42501 未登录 / 权限不足 / 未完成二级 PIN；
  * 22023 参数非法 / 成员不存在。
  */
 
@@ -243,7 +243,7 @@ export async function adminSetCreditLevel(
   }
 }
 
-/** 信用配置读值（契约 §8.1：改数值无 RPC，只展示；RLS cs_sel 放行登录成员只读）。 */
+/** 信用配置读值（契约 第8.1节：改数值无 RPC，只展示；RLS cs_sel 放行登录成员只读）。 */
 export async function listCreditSettings(): Promise<RpcResult<CreditSetting[]>> {
   const { data, error } = await supabase
     .from('credit_settings')
@@ -258,7 +258,7 @@ export async function listCreditSettings(): Promise<RpcResult<CreditSetting[]>> 
   return { data: rows, error: null, errorCode: null }
 }
 
-/** 等级名中文（契约 §2：0 新手 / 1 初级 / 2 成员 / 3 活跃 / 4 领袖）。 */
+/** 等级名中文（契约 第2节：0 新手 / 1 初级 / 2 成员 / 3 活跃 / 4 领袖）。 */
 export function levelNameZh(level: number): string {
   switch (level) {
     case 0:
@@ -276,7 +276,7 @@ export function levelNameZh(level: number): string {
   }
 }
 
-/** 事件类型中文（契约 §1.3：report_upheld / mute / manual_adjust / daily_recovery）。 */
+/** 事件类型中文（契约 第1.3节：report_upheld / mute / manual_adjust / daily_recovery）。 */
 export function eventTypeLabel(eventType: string): string {
   switch (eventType) {
     case 'report_upheld':
@@ -292,7 +292,7 @@ export function eventTypeLabel(eventType: string): string {
   }
 }
 
-/** 配置键中文（契约 §3；改数值只改配置行，不改代码）。 */
+/** 配置键中文（契约 第3节；改数值只改配置行，不改代码）。 */
 export function settingKeyLabel(key: string): string {
   switch (key) {
     case 'initial_score':

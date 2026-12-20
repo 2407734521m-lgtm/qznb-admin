@@ -229,7 +229,7 @@
             <template v-if="savedViews.length">
               <span v-for="view in savedViews" :key="view.name" class="view-chip">
                 <ElButton size="small" @click="applyView(view)">{{ view.name }}</ElButton>
-                <ElButton size="small" link :aria-label="`删除视图：${view.name}`" @click="removeView(view.name)">×</ElButton>
+                <ElButton size="small" link :aria-label="`删除视图：${view.name}`" @click="removeView(view.name)"><ArtSvgIcon icon="ri:close-line" /></ElButton>
               </span>
             </template>
             <p v-else class="text-xs text-g-500">保存常用分类和搜索词，下次一键恢复。</p>
@@ -479,7 +479,7 @@
     ['test', '测试', true]
   ]
 
-  // 旧站页签 id → 新后台路由名；尚未搬入新后台的页签映射为 null，跳转按钮不渲染、只提示。
+  // 旧站页签 id 对应新后台路由名；尚未搬入新后台的页签映射为 null，跳转按钮不渲染、只提示。
   const TAB_ROUTES: Record<string, string | null> = {
     overview: null, opsStudio: 'OpsStudio', analytics: 'Analytics', backups: 'Backups', release: 'Release',
     appCenter: 'AppCenter', nativeAppCenter: 'NativeAppCenter', appClickStats: 'AppClickStats',

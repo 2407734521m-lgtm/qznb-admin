@@ -19,6 +19,6 @@ const EmojiText: { [key: string]: string } = {
   '500': 'X_X' // 服务器内部错误，无法完成请求
 }
 
-// const EmojiIcon = ['🟢', '🔴', '🟡 ', '🚀', '✨', '💡', '🛠️', '🔥', '🎉', '🌟', '🌈']
+// const EmojiIcon = ['绿', '红', '黄', '火箭', '闪光', '灯泡', '工具', '火焰', '庆祝', '星星', '彩虹']
 
 export default EmojiText

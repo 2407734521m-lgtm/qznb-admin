@@ -11,6 +11,7 @@ import '@fontsource/plus-jakarta-sans/500.css'
 import '@fontsource/plus-jakarta-sans/600.css'
 import '@fontsource/plus-jakarta-sans/700.css'
 import '@utils/sys/console.ts'                      // 控制台输出内容
+import '@utils/ui/iconify-loader.ts'                 // 去 AI 味离线图标（点 1–3 / 点 5 换上的图标先本地注册，弱网不断图标）
 import { setupGlobDirectives } from './directives'
 import { setupErrorHandle } from './utils/sys/error-handle'
 

@@ -575,7 +575,7 @@ export async function searchAdminRecords(
       .map((row) => ({
         id: `quiz-${row.id}`,
         label: truncateLabel(
-          `${row.from_name ?? '小陈'} → ${row.to_name ?? ''} 的问答`,
+          `${row.from_name ?? '小陈'} · ${row.to_name ?? ''} 的问答`,
           '问答记录'
         ),
         group: '问答记录',

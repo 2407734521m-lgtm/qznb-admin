@@ -1,6 +1,6 @@
 <!-- 工单 #55 第 8 批（473~480）通用 Excel 导入弹窗：活动报名 / 招聘申请共用。
-  流程（复用成员导入 081 同款）：下载模板 → 选 .xlsx → 干跑校验 → 逐行结果 →
-  切“正式导入”二次确认 → 写库并展示汇总（inserted / skipped / failed + 审计 id）。
+  流程（复用成员导入 081 同款）：下载模板、选 .xlsx、干跑校验、逐行结果、
+  切“正式导入”二次确认、写库并展示汇总（inserted / skipped / failed + 审计 id）。
   模板生成 / 文件解析用 ExcelJS（MIT 开源库）；字段清单与校验规则从
   get_excel_import_spec 拿，与导入 RPC 用同一份接口。 -->
 <template>
