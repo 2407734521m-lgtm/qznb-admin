@@ -85,7 +85,7 @@
             size="small"
             @click="actionTypeFilter = opt.value"
           >
-            {{ opt.label }}
+            <ArtSvgIcon v-if="actionTypeFilter === opt.value" icon="ri:check-line" />{{ opt.label }}
           </ElButton>
         </ElButtonGroup>
       </div>
@@ -99,7 +99,7 @@
             size="small"
             @click="handlerSelfFilter = opt.value"
           >
-            {{ opt.label }}
+            <ArtSvgIcon v-if="handlerSelfFilter === opt.value" icon="ri:check-line" />{{ opt.label }}
           </ElButton>
         </ElButtonGroup>
         <span v-if="rows.length > 0 && !myDisplayName" class="text-xs text-g-500">
@@ -116,7 +116,7 @@
             size="small"
             @click="filter = opt.value"
           >
-            {{ opt.label }}
+            <ArtSvgIcon v-if="filter === opt.value" icon="ri:check-line" />{{ opt.label }}
           </ElButton>
         </ElButtonGroup>
       </div>
@@ -130,7 +130,7 @@
             size="small"
             @click="pickDeadlineBucket(opt.value)"
           >
-            {{ opt.label }}
+            <ArtSvgIcon v-if="deadlineBucket === opt.value" icon="ri:check-line" />{{ opt.label }}
           </ElButton>
         </ElButtonGroup>
       </div>
