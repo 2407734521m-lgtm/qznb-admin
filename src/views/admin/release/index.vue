@@ -17,7 +17,7 @@
         <a v-if="buildSha" :href="`${repoUrl}/commit/${buildSha}`" target="_blank" rel="noreferrer" class="link">
           查看当前构建提交 <ArtSvgIcon icon="ri:arrow-right-up-line" class="link-icon" />
         </a>
-        <p v-else class="text-xs text-g-500 mt-2">当前页面没有注入构建 SHA，无法自动比较版本。</p>
+        <p v-else class="sha-warning">当前页面没有注入构建 SHA，无法自动比较版本。</p>
       </div>
     </div>
 
@@ -512,6 +512,19 @@
     color: #1d4ed8;
     font-size: 11.5px;
     margin-top: var(--deai-space-1);
+  }
+
+  /* 未注入构建 SHA 是警告态：与本页 .version-match.is-mismatch 同款琥珀样式。
+     根因：Pages 构建（deploy.yml）只注入 VITE_SUPABASE_*，从不注入 VITE_GIT_COMMIT_SHA，
+     所以 buildSha 线上恒为空，琥珀 .callout 永不渲染；这行灰字是用户实际看到的提示。 */
+  .sha-warning {
+    margin-top: var(--deai-space-1);
+    padding: var(--deai-space-1);
+    border-radius: var(--deai-radius-card);
+    font-size: 11.5px;
+    background: rgba(240, 184, 90, 0.07);
+    border: 1px solid rgba(240, 184, 90, 0.21);
+    color: #d97706;
   }
 
   .callout {
