@@ -350,6 +350,18 @@ async function handleDynamicRoutes(
       return
     }
 
+    // 会话已失效：fetchGetUserInfo 拿不到 Supabase 用户时抛 plain Error('未登录')，
+    // 不是 401 HttpError，不能走 500 + 锁死——否则过期会话每次打开都是 #/500，
+    // 且 #/login 本就不是真实路由（真实登录路径是 /auth/login），用户无路可退。
+    // 按未登录处理：清掉过期登录态、重置初始化失败标记，回登录页。
+    if (error instanceof Error && error.message === '未登录') {
+      routeInitInProgress = false
+      resetRouteInitState()
+      useUserStore().setLoginStatus(false)
+      next({ name: 'Login', query: { redirect: to.fullPath } })
+      return
+    }
+
     // 标记初始化失败，防止死循环
     routeInitFailed = true
     routeInitInProgress = false

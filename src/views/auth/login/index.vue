@@ -117,6 +117,7 @@
   import { reportLoginDevice } from '@/utils/deviceFingerprint'
   import { useUserStore } from '@/store/modules/user'
   import { fetchGetUserInfo } from '@/api/auth'
+  import { resetRouteInitState } from '@/router/guards/beforeEach'
   import { ElNotification, type FormInstance, type FormRules } from 'element-plus'
 
   defineOptions({ name: 'Login' })
@@ -210,6 +211,9 @@
     userStore.setUserInfo(userInfo)
     userStore.setLoginStatus(true)
     userStore.checkAndClearWorktabs()
+    // 之前若因会话过期锁死过路由初始化（routeInitFailed），重新登录必须清掉，
+    // 否则守卫仍会把本次导航拦到 500 / 404。
+    resetRouteInitState()
 
     formData.pin = ''
     formData.pinConfirm = ''
