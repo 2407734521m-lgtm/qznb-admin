@@ -1,7 +1,7 @@
 <template>
   <div class="admin-maintenance-subscribers-page">
     <!-- 维护订阅 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">维护订阅</h3>
@@ -17,22 +17,22 @@
 
     <!-- 统计卡 -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="applyStatusFilter('toNotify')">
+      <div class="art-card deai-card stat-card" @click="applyStatusFilter('toNotify')">
         <div class="stat-value">{{ counts.toNotify }}</div>
         <div class="stat-label">待通知</div>
         <div class="stat-hint">已确认且未退订 · 点卡只看待通知</div>
       </div>
-      <div class="art-card stat-card" @click="applyStatusFilter('confirmed')">
+      <div class="art-card deai-card stat-card" @click="applyStatusFilter('confirmed')">
         <div class="stat-value">{{ counts.confirmed }}</div>
         <div class="stat-label">已确认</div>
         <div class="stat-hint">点卡只看已确认</div>
       </div>
-      <div class="art-card stat-card" @click="applyStatusFilter('pending')">
+      <div class="art-card deai-card stat-card" @click="applyStatusFilter('pending')">
         <div class="stat-value">{{ counts.pending }}</div>
         <div class="stat-label">待确认</div>
         <div class="stat-hint">点卡只看待确认</div>
       </div>
-      <div class="art-card stat-card" @click="applyStatusFilter('unsubscribed')">
+      <div class="art-card deai-card stat-card" @click="applyStatusFilter('unsubscribed')">
         <div class="stat-value">{{ counts.unsubscribed }}</div>
         <div class="stat-label">已退订</div>
         <div class="stat-hint">点卡只看已退订</div>
@@ -40,7 +40,7 @@
     </div>
 
     <!-- 订阅列表 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">订阅列表</h3>
@@ -105,7 +105,7 @@
     </div>
 
     <!-- 发送记录 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">发送记录</h3>
@@ -491,7 +491,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -522,7 +522,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .search-input {
@@ -536,28 +536,28 @@
 
   .table-wrap {
     overflow-x: auto;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .pager {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: center;
     justify-content: center;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .logs-title {
     font-size: 14px;
     font-weight: 700;
-    margin: 18px 0 4px;
+    margin: var(--deai-space-2) 0 4px;
   }
 
   .logs-title-row {
@@ -565,7 +565,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin: 18px 0 4px;
+    margin: var(--deai-space-2) 0 4px;
   }
 
   .logs-title-inline {
@@ -574,7 +574,7 @@
 
   .logs-actions {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: center;
   }
 

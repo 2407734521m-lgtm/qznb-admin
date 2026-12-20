@@ -1,7 +1,7 @@
 <template>
   <div class="admin-notifications-page">
     <!-- 发送站内通知 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">发送站内通知</h3>
@@ -148,7 +148,7 @@
     </div>
 
     <!-- 发送失败重试 -->
-    <div v-if="failedSend" class="art-card p-5 mb-4 retry-panel">
+    <div v-if="failedSend" class="art-card p-4 mb-4 retry-panel">
       <div class="text-sm font-bold">上次发送失败，可重试发送</div>
       <p class="text-xs text-g-500 mt-2">
         {{ new Date(failedSend.at).toLocaleString() }} 发送失败：标题「{{ failedSend.title }}」，收件人{{
@@ -173,23 +173,23 @@
 
     <!-- 统计卡 -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="filter = 'all'">
+      <div class="art-card deai-card stat-card" @click="filter = 'all'">
         <div class="stat-value">{{ counts.all }}</div>
         <div class="stat-label">最近记录</div>
         <div class="stat-hint">最近最多 200 条</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'unread'">
+      <div class="art-card deai-card stat-card" @click="filter = 'unread'">
         <div class="stat-value">{{ counts.unread }}</div>
         <div class="stat-label">未读</div>
         <div class="stat-hint">点卡只看未读</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'read'">
+      <div class="art-card deai-card stat-card" @click="filter = 'read'">
         <div class="stat-value">{{ counts.read }}</div>
         <div class="stat-label">已读</div>
         <div class="stat-hint">点卡只看已读</div>
       </div>
       <div
-        class="art-card stat-card"
+        class="art-card deai-card stat-card"
         @click="dateFilter = 'today'; customRangeOpen = false; customFrom = ''; customTo = ''; page = 1"
       >
         <div class="stat-value">{{ todayCount }}</div>
@@ -199,7 +199,7 @@
     </div>
 
     <!-- 类型分布 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="text-sm font-bold">类型分布（当前筛选）</div>
       <p v-if="typeDistribution.total === 0" class="text-xs text-g-500 mt-2">当前筛选下暂无通知。</p>
       <div v-else class="dist-list">
@@ -220,7 +220,7 @@
     </div>
 
     <!-- 列表与筛选 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">站内通知中心</h3>
@@ -229,7 +229,7 @@
         <ElButton size="small" :loading="loading" @click="load">刷新</ElButton>
       </div>
 
-      <div v-if="unreadTypeCounts.total > 0" class="chip-row mt-3">
+      <div v-if="unreadTypeCounts.total > 0" class="chip-row mt-4">
         <span class="text-xs text-g-500">未读按类型：</span>
         <ElButton size="small" round :type="unreadTypeFilter === 'all' ? 'primary' : 'default'" @click="unreadTypeFilter = 'all'">
           全部未读 {{ unreadTypeCounts.total }}
@@ -299,7 +299,7 @@
         <span class="text-xs text-g-500">归档仅本次查看隐藏，刷新后恢复</span>
       </div>
 
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElButton size="small" round :type="typeFilter === 'all' ? 'primary' : 'default'" @click="typeFilter = 'all'">
           全部类型 {{ counts.all }}
         </ElButton>
@@ -342,7 +342,7 @@
           :title="'点击切换排序'"
           @click="sortOrder = sortOrder === 'desc' ? 'asc' : 'desc'"
         >
-          {{ sortOrder === 'desc' ? '最新在前 ↓' : '最早在前 ↑' }}
+          <ArtSvgIcon :icon="sortOrder === 'desc' ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="sort-icon" /> {{ sortOrder === 'desc' ? '最新在前' : '最早在前' }}
         </ElButton>
       </div>
 
@@ -417,7 +417,7 @@
           全部标记已读{{ shown.some((n) => !n.is_read) ? `（${shown.filter((n) => !n.is_read).length} 条未读）` : '' }}
         </ElButton>
       </div>
-      <p class="text-xs text-g-500 mt-3">最近最多 200 条记录；发送操作只新增站内通知，不修改或删除历史通知。</p>
+      <p class="text-xs text-g-500 mt-4">最近最多 200 条记录；发送操作只新增站内通知，不修改或删除历史通知。</p>
 
       <div v-if="topRecipients.length > 0" class="top-recipients">
         <div class="text-sm font-bold">通知最多的收件人</div>
@@ -452,7 +452,7 @@
                 : '没有可读取的通知记录，或当前账号没有读取权限。'
         }}
       </p>
-      <p v-if="archivedIds.length > 0" class="text-xs text-g-500 mt-3">
+      <p v-if="archivedIds.length > 0" class="text-xs text-g-500 mt-4">
         已归档 {{ archivedIds.length }} 条（仅本次查看隐藏，不删数据、不改已读状态）
         <ElButton size="small" class="ml-2" @click="archivedIds = []">恢复全部</ElButton>
       </p>
@@ -463,7 +463,7 @@
           <template v-if="g.items.some((n) => !n.is_read)"> · 未读 {{ g.items.filter((n) => !n.is_read).length }}</template>
         </div>
         <div class="notice-list">
-          <article v-for="n in g.items" :key="String(n.id)" class="art-card notice-card" :style="{ opacity: n.is_read ? 0.82 : 1 }">
+          <article v-for="n in g.items" :key="String(n.id)" class="art-card deai-card notice-card" :style="{ opacity: n.is_read ? 0.82 : 1 }">
             <div class="notice-head">
               <div class="notice-title-wrap">
                 <div class="notice-title">{{ n.title || '（无标题）' }}</div>
@@ -481,7 +481,7 @@
                 </ElButton>
               </div>
             </div>
-            <div class="chip-row mt-3">
+            <div class="chip-row mt-4">
               <ElButton size="small" @click="copyNotice(n)">复制</ElButton>
               <ElButton v-if="n.link" size="small" @click="openLink(n.link)">打开链接</ElButton>
               <!-- wo55-383 复制通知链接：只有有链接的通知才显示 -->
@@ -674,7 +674,7 @@
   const pinnedOnly = ref(false)
   // wo55-384 只看已归档开关
   const archivedOnly = ref(false)
-  // wo55-385 角色快选：成员 id → 角色（admin / super_admin / member），取自 admin_member_accounts
+  // wo55-385 角色快选：成员 id 对应角色（admin / super_admin / member），取自 admin_member_accounts
   const roleById = ref<Record<string, string>>({})
   const rolesLoaded = ref(false)
   const isSuperAdmin = ref(false)
@@ -1494,7 +1494,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -1529,18 +1529,18 @@
 
   .compose-form {
     display: grid;
-    gap: 12px;
-    margin-top: 14px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .field-label {
     font-size: 12.5px;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -1548,9 +1548,9 @@
   .recipient-list {
     max-height: 150px;
     overflow-y: auto;
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
-    padding: 6px 10px;
+    padding: var(--deai-space-1) var(--deai-space-1);
   }
 
   .recipient-row {
@@ -1565,7 +1565,7 @@
 
   .dist-list {
     display: grid;
-    gap: 6px;
+    gap: var(--deai-space-1);
     margin-top: 8px;
   }
 
@@ -1615,7 +1615,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .search-input {
@@ -1625,7 +1625,7 @@
 
   .switch-label {
     display: inline-flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     align-items: center;
     font-size: 12.5px;
     cursor: pointer;
@@ -1633,39 +1633,39 @@
 
   .custom-range {
     display: grid;
-    gap: 10px;
+    gap: var(--deai-space-1);
     margin-top: 8px;
   }
 
   .top-recipients {
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .date-group {
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .group-label {
     color: var(--el-text-color-secondary);
     font-size: 11px;
     font-weight: 700;
-    margin: 14px 0 8px;
+    margin: var(--deai-space-2) 0 var(--deai-space-1);
   }
 
   .notice-list {
     display: grid;
-    gap: 10px;
+    gap: var(--deai-space-1);
   }
 
   .notice-card {
-    padding: 14px;
+    padding: var(--deai-space-2);
     margin-bottom: 0;
   }
 
@@ -1690,7 +1690,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-shrink: 0;
   }
 
@@ -1734,9 +1734,9 @@
   }
 
   .notice-body {
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
     border-top: 1px solid rgba(0, 0, 0, 0.08);
-    padding-top: 9px;
+    padding-top: var(--deai-space-1);
   }
 
   .notice-summary {
@@ -1746,7 +1746,7 @@
   }
 
   .notice-body-text {
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
     font-size: 13px;
     line-height: 1.7;
     overflow-wrap: anywhere;
@@ -1763,7 +1763,7 @@
   }
 
   .detail-list {
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
     display: grid;
     gap: 4px;
   }
@@ -1771,7 +1771,7 @@
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--deai-space-2);
     font-size: 12px;
   }
 
@@ -1795,6 +1795,10 @@
   }
 
   /* wo55-430 去成员分群页新建：真链接，指向 /admin/members/segments。 */
+  .sort-icon {
+    vertical-align: -2px;
+  }
+
   .segment-create-link {
     font-size: 12px;
     color: var(--el-color-primary);

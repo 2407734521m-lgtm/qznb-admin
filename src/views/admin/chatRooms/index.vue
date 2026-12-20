@@ -1,6 +1,6 @@
 <template>
   <div class="admin-chatrooms-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">群管理</h3>
@@ -17,13 +17,13 @@
           <ElButton type="primary" :disabled="!canManage" @click="openCreate">新建群聊</ElButton>
         </div>
       </div>
-      <p v-if="!canManage && roleChecked" class="text-sm mt-2" style="color: #be123c">
+      <p v-if="!canManage && roleChecked" class="text-sm mt-2" style="color: var(--deai-danger)">
         群管理仅管理员可用，当前账号不是管理员。
       </p>
-      <p v-if="pinBlocked" class="text-sm mt-2" style="color: #be123c">
+      <p v-if="pinBlocked" class="text-sm mt-2" style="color: var(--deai-danger)">
         当前会话未完成二级验证（42501），请先完成二级验证再使用群管理。全部接口只许管理员。
       </p>
-      <p v-if="loadErr" class="text-xs mt-3" style="color: #be123c">{{ loadErr }}</p>
+      <p v-if="loadErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ loadErr }}</p>
       <div class="toolbar">
         <ElSelect v-model="dissolvedFilter" size="small" style="width: 150px" aria-label="按解散状态筛选" @change="() => void load(true)">
           <ElOption label="全部群聊" value="all" />
@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <p v-if="loading && rooms.length === 0" class="text-sm text-g-500">正在读取群列表…</p>
       <ElTable
         v-else
@@ -120,7 +120,7 @@
             <ElOption label="私有（仅邀请）" value="private" />
             <ElOption label="公开（成员可列表、加入）" value="public" />
           </ElSelect>
-          <span class="text-xs text-g-500 ml-3">公开群任何已入班成员可列表、加入；私有群仅邀请。</span>
+          <span class="text-xs text-g-500 ml-4">公开群任何已入班成员可列表、加入；私有群仅邀请。</span>
         </ElFormItem>
         <ElFormItem label="初始成员">
           <ElSelect
@@ -143,7 +143,7 @@
           <p class="text-xs text-g-500 mt-1">不选也可以：创建者本人单独成群，之后再加人。</p>
         </ElFormItem>
       </ElForm>
-      <p v-if="createErr" class="text-xs mt-3" style="color: #be123c">{{ createErr }}</p>
+      <p v-if="createErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ createErr }}</p>
       <template #footer>
         <ElButton @click="createVisible = false">取消</ElButton>
         <ElButton type="primary" :loading="creating" @click="() => void submitCreate()">创建</ElButton>
@@ -168,7 +168,7 @@
           />
         </ElFormItem>
       </ElForm>
-      <p v-if="dissolveErr" class="text-xs mt-3" style="color: #be123c">{{ dissolveErr }}</p>
+      <p v-if="dissolveErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ dissolveErr }}</p>
       <template #footer>
         <ElButton @click="dissolveVisible = false">取消</ElButton>
         <ElButton type="danger" :loading="dissolving" @click="() => void submitDissolve()">确认解散</ElButton>
@@ -183,7 +183,7 @@
       :close-on-click-modal="false"
       @closed="resetMembers"
     >
-      <p class="text-xs text-g-500 mb-3">
+      <p class="text-xs text-g-500 mb-4">
         没有“管理员列某群成员”的接口（后端只放群成员读成员表），这里不拼当前成员列表：
         加人从已入班成员里选；移出 / 禁言按用户名选人，后端校验“是否在本群”。群主不能直接移出，须先转让群主。
       </p>
@@ -294,8 +294,8 @@
           </div>
         </ElFormItem>
       </ElForm>
-      <p v-if="membersErr" class="text-xs mt-3" style="color: #be123c">{{ membersErr }}</p>
-      <p v-if="membersOk" class="text-xs mt-3" style="color: #15803d">{{ membersOk }}</p>
+      <p v-if="membersErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ membersErr }}</p>
+      <p v-if="membersOk" class="text-xs mt-4" style="color: #15803d">{{ membersOk }}</p>
     </ElDialog>
 
     <!-- 群消息备查 + 撤回 -->
@@ -306,11 +306,11 @@
       :close-on-click-modal="false"
       @closed="resetMessages"
     >
-      <p class="text-xs text-g-500 mb-3">
+      <p class="text-xs text-g-500 mb-4">
         备查读任意群（含已解散）的消息原文，倒序。撤回后行不删，只显示撤回态；撤回过的消息原文摘要只在审计日志里，
         这里不显示。本页不提供真删消息的按钮。
       </p>
-      <p v-if="messagesErr" class="text-xs mb-3" style="color: #be123c">{{ messagesErr }}</p>
+      <p v-if="messagesErr" class="text-xs mb-4" style="color: var(--deai-danger)">{{ messagesErr }}</p>
       <p v-if="messagesLoading && messages.length === 0" class="text-sm text-g-500">正在读取消息…</p>
       <div v-else-if="messages.length === 0" class="text-sm text-g-500">这个群还没有消息。</div>
       <div v-for="m in messages" :key="m.id" class="message-row">
@@ -355,8 +355,8 @@
         正文清空并显示撤回态；非本人撤回会写入审计日志（含原文前 200 字摘要）。
       </p>
       <p class="text-sm mt-2 message-body">{{ recallMessage?.body }}</p>
-      <ElInput v-model="recallReason" placeholder="撤回原因（可留空）" maxlength="500" show-word-limit class="mt-3" />
-      <p v-if="recallErr" class="text-xs mt-3" style="color: #be123c">{{ recallErr }}</p>
+      <ElInput v-model="recallReason" placeholder="撤回原因（可留空）" maxlength="500" show-word-limit class="mt-4" />
+      <p v-if="recallErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ recallErr }}</p>
       <template #footer>
         <ElButton @click="recallVisible = false">取消</ElButton>
         <ElButton type="danger" :loading="recalling" @click="() => void submitRecall()">确认撤回</ElButton>
@@ -869,7 +869,7 @@
   }
 
   .message-row {
-    padding: 12px 2px;
+    padding: var(--deai-space-2) 2px;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
