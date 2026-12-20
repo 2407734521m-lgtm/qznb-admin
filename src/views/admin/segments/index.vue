@@ -846,7 +846,6 @@
   .preset-list {
     display: flex;
     flex-direction: column;
-    gap: var(--deai-space-2);
     margin-top: var(--deai-space-2);
   }
 
@@ -855,9 +854,12 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: var(--deai-space-2);
-    border: 1px solid var(--deai-border-subtle);
-    border-radius: 8px;
-    padding: var(--deai-space-2);
+    padding: var(--deai-space-2) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
+  }
+
+  .preset-item:last-child {
+    border-bottom: none;
   }
 
   .preset-main {
