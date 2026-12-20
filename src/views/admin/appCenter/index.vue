@@ -1,7 +1,7 @@
 <template>
   <div class="admin-appcenter-page">
     <!-- 应用列表：多应用一览 + 四段式导航（口径与旧站 AdminAppCenter.tsx 一致） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">应用列表</h3>
@@ -10,12 +10,12 @@
         <ElButton :loading="loading" @click="() => void load()">刷新</ElButton>
       </div>
       <div class="stat-grid">
-        <div class="art-card stat-card" role="button" tabindex="0" @click="scrollToId('opsx-app-publish')" @keydown.enter="scrollToId('opsx-app-publish')">
+        <div class="art-card deai-card stat-card" role="button" tabindex="0" @click="scrollToId('opsx-app-publish')" @keydown.enter="scrollToId('opsx-app-publish')">
           <div class="stat-value">{{ saved.app_version_name || '未设置' }}</div>
           <div class="stat-label">主站 App</div>
           <div class="stat-hint">序号 {{ saved.app_version_code || '0' }} · {{ saved.app_force_update === 'true' ? '强制更新开' : '强制更新关' }} · 点卡片去发布</div>
         </div>
-        <div class="art-card stat-card" role="button" tabindex="0" @click="scrollToId('opsx-app-admin')" @keydown.enter="scrollToId('opsx-app-admin')">
+        <div class="art-card deai-card stat-card" role="button" tabindex="0" @click="scrollToId('opsx-app-admin')" @keydown.enter="scrollToId('opsx-app-admin')">
           <div class="stat-value">{{ saved.admin_app_version_name || '未设置' }}</div>
           <div class="stat-label">管理版 App · 青春管理</div>
           <div class="stat-hint">序号 {{ saved.admin_app_version_code || '0' }} · {{ saved.admin_app_force_update === 'true' ? '强制更新开' : '强制更新关' }} · 点卡片去发布</div>
@@ -27,11 +27,11 @@
         <ElButton size="small" @click="scrollToId('opsx-app-rollback')">回滚</ElButton>
         <ElButton size="small" @click="scrollToId('opsx-app-ops')">软件公告与成员</ElButton>
       </div>
-      <p class="text-xs text-g-500 mt-3">专属公告与网页版/移动端成员列表沿用本站现有结构，统一在本页下方（软件运营区）。</p>
+      <p class="text-xs text-g-500 mt-4">专属公告与网页版/移动端成员列表沿用本站现有结构，统一在本页下方（软件运营区）。</p>
     </div>
 
     <!-- 应用管理 · 线上状态 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <h3 class="text-base font-bold">应用管理 · 线上状态</h3>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
@@ -47,12 +47,12 @@
           {{ reach === 'checking' ? '检测中…' : '检测下载地址' }}
         </ElButton>
         <span v-if="reach === 'ok'" class="text-xs" style="color: #178a68">能连上（粗略检测，不保证文件就是最新包）</span>
-        <span v-if="reach === 'fail'" class="text-xs" style="color: #d24545">连不上，请检查地址是否填错</span>
+        <span v-if="reach === 'fail'" class="text-xs" style="color: var(--deai-danger)">连不上，请检查地址是否填错</span>
       </div>
     </div>
 
     <!-- 版本推送（主站） -->
-    <div id="opsx-app-publish" class="art-card p-5 mb-4">
+    <div id="opsx-app-publish" class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">版本推送</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">同学打开应用时，应用拿自己的序号和这里比：这里更大就弹更新框。填写完成后点击下方「确认发布移动端版本」，系统会保存并生成版本记录。</p>
       <div class="field">
@@ -84,7 +84,7 @@
     </div>
 
     <!-- 发布此版本 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">发布此版本</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">版本号、序号、安装包地址、更新说明和强制更新配置会作为一次完整发布保存，并写入版本历史。发布后只向移动端软件成员推送。</p>
       <ElButton type="primary" :loading="releaseBusy" @click="() => void publishRelease()">
@@ -93,17 +93,17 @@
     </div>
 
     <!-- 更新框预览 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">更新框预览</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">按上面正在填的内容实时预览，同学在应用里看到的就是这样（旧版本号 1.0 为示意）。</p>
       <div class="update-preview">
         <div class="update-card">
           <div class="update-head">
-            <span class="update-icon" aria-hidden="true">↑</span>
+            <span class="update-icon" aria-hidden="true"><ArtSvgIcon icon="ri:arrow-up-line" /></span>
             <span class="update-title">版本更新</span>
             <span v-if="!(draftForce || draftMin > 0)" class="update-close" aria-hidden="true">×</span>
           </div>
-          <div class="update-ver">1.0 → {{ (vals.app_version_name || '').trim() || '（未填）' }}</div>
+          <div class="update-ver">1.0 <ArtSvgIcon icon="ri:arrow-right-line" class="flow-icon" /> {{ (vals.app_version_name || '').trim() || '（未填）' }}</div>
           <div class="update-notes">{{ previewNotes }}</div>
           <div class="update-actions">
             <span class="update-btn-primary">更新</span>
@@ -115,7 +115,7 @@
     </div>
 
     <!-- 下载与分享 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">下载与分享</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">把链接或二维码发到班群，同学点开/扫码就能装最新版；已经装了旧版的直接覆盖安装，不用卸载。</p>
       <div class="note-block break-all">{{ savedUrl || '（先在上面填写下载地址并发布版本）' }}</div>
@@ -132,11 +132,11 @@
           @click="() => logAppClick('main', 'qr_view', 'admin_app_center', { appVersionName: saved.app_version_name, appVersionCode: saved.app_version_code ? Number(saved.app_version_code) : undefined })"
         />
       </div>
-      <p class="text-xs text-g-500 mt-3">注意：低于最低可用序号的旧版收不到推送，得靠这个链接/二维码手动装一次 {{ saved.app_version_name || '最新版' }}；装上新版后就能在上面收到推送了。</p>
+      <p class="text-xs text-g-500 mt-4">注意：低于最低可用序号的旧版收不到推送，得靠这个链接/二维码手动装一次 {{ saved.app_version_name || '最新版' }}；装上新版后就能在上面收到推送了。</p>
     </div>
 
     <!-- 管理版应用 · 青春管理 -->
-    <div id="opsx-app-admin" class="art-card p-5 mb-4">
+    <div id="opsx-app-admin" class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">管理版应用 · 青春管理</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">管理版使用独立版本号、安装包、更新说明和强制更新策略，不会影响学生版。填写完毕后统一发布，系统会保存版本历史。</p>
       <dl class="detail-list">
@@ -173,11 +173,11 @@
       <ElButton type="primary" :loading="adminReleaseBusy" @click="() => void publishAdminRelease()">
         {{ adminReleaseBusy ? '发布中…' : '确认发布管理版' }}
       </ElButton>
-      <p class="text-xs text-g-500 mt-3">发布会一次性保存版本号、序号、APK 地址、更新说明和强制更新策略，并写入独立版本历史。不会修改学生版配置。</p>
+      <p class="text-xs text-g-500 mt-4">发布会一次性保存版本号、序号、APK 地址、更新说明和强制更新策略，并写入独立版本历史。不会修改学生版配置。</p>
     </div>
 
     <!-- 主站发布历史 -->
-    <div id="opsx-app-history" class="art-card p-5 mb-4">
+    <div id="opsx-app-history" class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">主站发布历史</h3>
       <template v-if="appReleases.length">
         <div v-for="item in appReleases.slice(0, 10)" :key="item.id" class="history-row">
@@ -194,7 +194,7 @@
     </div>
 
     <!-- 管理版发布历史 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">管理版发布历史</h3>
       <template v-if="adminReleases.length">
         <div v-for="item in adminReleases.slice(0, 10)" :key="item.id" class="history-row">
@@ -211,7 +211,7 @@
     </div>
 
     <!-- 回滚：用旧版内容填表再发布；序号不能改回旧值，只能发更高序号的新版 -->
-    <div id="opsx-app-rollback" class="art-card p-5 mb-4">
+    <div id="opsx-app-rollback" class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">回滚</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">点“用此版本填表”，会把该版本的内容（版本号、安装包地址、更新说明、强制策略）填进上方发布表单，序号自动填为当前序号 +1；确认后点对应的「确认发布」即完成回滚。不会删除任何历史记录。</p>
       <h4 class="text-sm font-bold mb-2">主站 App</h4>
@@ -239,7 +239,7 @@
     </div>
 
     <!-- 发新版的步骤 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">发新版的步骤</h3>
       <ol class="steps">
         <li>先把新版安装包放好（替换网站里的安装包文件，或拿到新的直链）。</li>
@@ -251,7 +251,7 @@
     </div>
 
     <!-- 软件运营区：软件成员与平台（口径与旧站 AdminSoftwareOperations.tsx 一致） -->
-    <div id="opsx-app-ops" class="art-card p-5 mb-4">
+    <div id="opsx-app-ops" class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">软件成员与平台</h3>
@@ -274,7 +274,7 @@
         <p v-else-if="outdatedMembers.length === 0" class="text-xs text-g-500 mt-1">全部已上报版本的软件成员都已是最新版。</p>
         <div v-else class="mt-1">
           <div v-for="m in outdatedMembers" :key="m.id" class="text-xs text-g-500 outdated-row">
-            {{ m.display_name || m.username }} · 当前 {{ m.app_version_name || '旧版 / 未上报' }} #{{ m.app_version_code }} → 最新 #{{ latestVersionCode }}
+            {{ m.display_name || m.username }} · 当前 {{ m.app_version_name || '旧版 / 未上报' }} #{{ m.app_version_code }} <ArtSvgIcon icon="ri:arrow-right-line" class="flow-icon" /> 最新 #{{ latestVersionCode }}
           </div>
         </div>
       </div>
@@ -295,7 +295,7 @@
     </div>
 
     <!-- 发布软件公告 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">发布软件公告</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">公告只发送给最近使用移动端软件的正式成员；网页版用户不会收到这类软件专属公告。</p>
       <div class="field">
@@ -320,7 +320,7 @@
           <ElOption v-for="o in WHEN_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
         </ElSelect>
       </div>
-      <div v-if="annWhenMode === 'later'" class="field mt-3">
+      <div v-if="annWhenMode === 'later'" class="field mt-4">
         <label>发布时间</label>
         <ElDatePicker v-model="annStartAt" type="datetime" placeholder="选择日期和时间" :disabled-date="disablePastDate" style="width: 260px" />
         <p class="text-xs text-g-500 mt-1">到点自动发出，不用守着。</p>
@@ -337,7 +337,7 @@
         <label>跳转按钮文字</label>
         <ElInput v-model="annActionLabel" :maxlength="20" placeholder="查看详情" />
       </div>
-      <div class="flex justify-end mt-3">
+      <div class="flex justify-end mt-4">
         <ElButton type="primary" :loading="annBusy" @click="() => void publishAnnouncement()">
           {{ annBusy ? '发布中…' : '发布给软件成员' }}
         </ElButton>
@@ -345,7 +345,7 @@
     </div>
 
     <!-- 软件公告记录 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">软件公告记录</h3>
       <template v-if="announcements.length">
         <article v-for="item in announcements" :key="item.id" class="history-row">
@@ -366,7 +366,7 @@
     </div>
 
     <!-- 软件版本发布历史（运营区完整列表） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">软件版本发布历史</h3>
       <template v-if="appReleases.length">
         <div v-for="item in appReleases" :key="item.id" class="history-row">
@@ -870,8 +870,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 700px) {
@@ -881,7 +881,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
     cursor: pointer;
   }
 
@@ -906,28 +906,28 @@
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .field {
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .field label {
     display: block;
     font-size: 13px;
     font-weight: 600;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .toolbar {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .detail-list {
@@ -937,10 +937,10 @@
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
     font-size: 13px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .detail-row span:first-child {
@@ -956,21 +956,21 @@
   .note-block {
     font-size: 13px;
     background: var(--el-fill-color-light);
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 11px;
-    padding: 10px 12px;
+    border: 1px solid var(--deai-border-subtle);
+    border-radius: var(--deai-radius-card);
+    padding: var(--deai-space-1) var(--deai-space-2);
   }
 
   .qr-img {
-    border-radius: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--deai-radius-card);
+    border: 1px solid var(--deai-border-subtle);
     background: #fff;
     cursor: pointer;
   }
 
   .history-row {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    padding: var(--deai-space-1) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .history-row:last-child {
@@ -981,30 +981,30 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .steps {
     font-size: 13.5px;
     line-height: 1.9;
     margin: 0;
-    padding-left: 20px;
+    padding-left: var(--deai-space-2);
   }
 
   .count-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
-    margin-top: 12px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-2);
   }
 
   .count-box {
     background: var(--el-fill-color-light);
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 11px;
-    padding: 9px;
+    border: 1px solid var(--deai-border-subtle);
+    border-radius: var(--deai-radius-card);
+    padding: var(--deai-space-1);
   }
 
   .count-num {
@@ -1015,10 +1015,10 @@
   }
 
   .outdated-box {
-    margin-top: 12px;
-    border: 1px solid var(--el-border-color);
-    border-radius: 11px;
-    padding: 10px;
+    margin-top: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
+    border-radius: var(--deai-radius-card);
+    padding: var(--deai-space-1);
     background: #fffbeb;
   }
 
@@ -1030,9 +1030,9 @@
   .member-row {
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 10px 0;
-    border-top: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-1);
+    padding: var(--deai-space-1) 0;
+    border-top: 1px solid var(--deai-border-subtle);
   }
 
   /* 更新框预览：按旧站内联样式一比一还原的手机更新弹窗示意 */
@@ -1041,13 +1041,13 @@
     margin: 0 auto;
     background: #eef1f6;
     border-radius: 22px;
-    padding: 18px;
+    padding: var(--deai-space-2);
   }
 
   .update-card {
     background: #fff;
     border-radius: 20px;
-    padding: 16px 16px 14px;
+    padding: var(--deai-space-2);
     box-shadow: 0 14px 34px rgba(10, 25, 50, 0.16);
     color: #1c2733;
   }
@@ -1055,13 +1055,13 @@
   .update-head {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: var(--deai-space-1);
   }
 
   .update-icon {
     width: 34px;
     height: 34px;
-    border-radius: 11px;
+    border-radius: var(--deai-radius-card);
     display: grid;
     place-items: center;
     background: linear-gradient(140deg, #e8f1ff, #d3e4fd);
@@ -1083,15 +1083,15 @@
   }
 
   .update-ver {
-    margin: 9px 0 10px;
+    margin: var(--deai-space-1) 0;
     font-size: 12.5px;
     color: #7a8494;
   }
 
   .update-notes {
     background: #f4f6f9;
-    border-radius: 13px;
-    padding: 11px 12px;
+    border-radius: var(--deai-radius-card);
+    padding: var(--deai-space-1) var(--deai-space-2);
     font-size: 12.5px;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -1102,8 +1102,8 @@
 
   .update-actions {
     display: flex;
-    gap: 9px;
-    margin-top: 13px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-2);
   }
 
   .update-btn-primary {
@@ -1123,16 +1123,20 @@
     height: 42px;
     border-radius: 999px;
     background: #fff;
-    border: 1px solid #dbe2ec;
+    border: 1px solid var(--deai-border-subtle);
     color: #5d6575;
     font-size: 14.5px;
     display: grid;
     place-items: center;
   }
 
+  .flow-icon {
+    vertical-align: -2px;
+  }
+
   .update-force-tip {
     font-size: 11.5px;
-    color: #c23a3a;
-    margin: 9px 0 0;
+    color: var(--deai-danger);
+    margin: var(--deai-space-1) 0 0;
   }
 </style>
