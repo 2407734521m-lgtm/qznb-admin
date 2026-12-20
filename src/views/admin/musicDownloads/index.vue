@@ -5,7 +5,7 @@
       <div
         v-for="opt in statusOptions"
         :key="opt.value"
-        class="art-card stat-card"
+        class="art-card deai-card stat-card"
         :class="{ 'is-active': filter === opt.value }"
         @click="changeFilter(opt.value)"
       >
@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">音乐下载记录</h3>
@@ -106,7 +106,7 @@
         </div>
       </div>
 
-      <div class="toolbar mt-3">
+      <div class="toolbar mt-4">
         <ElButton size="small" @click="applyMemberSearch">搜索成员</ElButton>
         <ElButton size="small" @click="applySongSearch">搜索歌名</ElButton>
         <ElButton size="small" plain @click="clearFilters">清除筛选</ElButton>
@@ -115,18 +115,18 @@
           {{ autoRefresh ? '自动刷新：开（30 秒）' : '自动刷新：关' }}
         </ElButton>
         <ElButton size="small" plain :title="'下载时间排序：切换下载记录按下载时间的排序（只改当前页展示顺序）'" @click="timeSortNewest = !timeSortNewest">
-          {{ timeSortNewest ? '下载时间最新在前 ↓' : '下载时间最早在前 ↑' }}
+          下载时间 <ArtSvgIcon :icon="timeSortNewest ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="deai-inline-icon" /> {{ timeSortNewest ? '最新在前' : '最早在前' }}
         </ElButton>
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500">正在读取…</p>
-    <div v-else-if="rows.length === 0" class="art-card p-5 text-sm text-g-500">
+    <div v-else-if="rows.length === 0" class="art-card deai-card p-4 text-sm text-g-500">
       暂无符合条件的记录。有人在下载页点过下载后，这里会出现记录。
     </div>
 
-    <div v-else class="art-card p-5">
+    <div v-else class="art-card deai-card p-4">
       <ElTable :data="sortedRows" row-key="id" style="width: 100%">
         <ElTableColumn type="expand">
           <template #default="{ row }">
@@ -136,7 +136,7 @@
               <div class="detail-row"><span>设备</span><span>{{ row.device_label || '—' }}</span></div>
               <div v-if="row.error" class="detail-row"><span>失败原因</span><span>{{ row.error }}</span></div>
             </div>
-            <div class="text-xs text-g-500 mt-3 mb-1">原始记录（只读 JSON）</div>
+            <div class="text-xs text-g-500 mt-4 mb-1">原始记录（只读 JSON）</div>
             <pre class="raw-json">{{ JSON.stringify(row, null, 2) }}</pre>
           </template>
         </ElTableColumn>
@@ -164,7 +164,7 @@
           </template>
         </ElTableColumn>
       </ElTable>
-      <div class="mt-3 flex justify-end">
+      <div class="mt-4 flex justify-end">
         <ElPagination
           v-model:current-page="page"
           :page-size="PAGE_SIZE"
@@ -529,7 +529,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -569,7 +569,7 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
@@ -578,8 +578,8 @@
   .filter-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 900px) {
@@ -596,13 +596,13 @@
 
   .detail-list {
     display: grid;
-    gap: 6px;
+    gap: var(--deai-space-1);
     font-size: 13px;
   }
 
   .detail-row {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .detail-row > span:first-child {
@@ -616,12 +616,15 @@
 
   .raw-json {
     margin: 0;
-    padding: 9px 11px;
+    padding: var(--deai-space-1) 11px;
     background: #f8fafc;
-    border: 1px solid #eef2f7;
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 10px;
     white-space: pre-wrap;
     font-size: 12px;
     overflow-wrap: anywhere;
+  }
+  .deai-inline-icon {
+    vertical-align: -2px;
   }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div class="admin-surveys-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">问卷调查</h3>
@@ -19,30 +19,30 @@
           <ElButton :disabled="!canManage" @click="openCreate('vote')">新建投票</ElButton>
         </div>
       </div>
-      <p v-if="!canManage && roleChecked" class="text-sm mt-2" style="color: #be123c">
+      <p v-if="!canManage && roleChecked" class="text-sm mt-2" style="color: var(--deai-danger)">
         问卷调查仅管理员可用，当前账号不是管理员。
       </p>
-      <p v-if="pinBlocked" class="text-sm mt-2" style="color: #be123c">
+      <p v-if="pinBlocked" class="text-sm mt-2" style="color: var(--deai-danger)">
         当前会话未完成二级验证（42501），请先完成二级验证再使用问卷调查。全部接口只许管理员。
       </p>
-      <p v-if="loadErr" class="text-xs mt-3" style="color: #be123c">{{ loadErr }}</p>
+      <p v-if="loadErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ loadErr }}</p>
       <div class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ surveys.length }}</div>
           <div class="stat-label">全部问卷 / 投票</div>
           <div class="stat-hint">含草稿（仅管理员可见）</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ countBy('draft') }}</div>
           <div class="stat-label">草稿</div>
           <div class="stat-hint">待发布</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ countBy('open') }}</div>
           <div class="stat-label">进行中</div>
           <div class="stat-hint">成员可答题</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ countBy('closed') }}</div>
           <div class="stat-label">已截止</div>
           <div class="stat-hint">结果已公示</div>
@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <p v-if="loading && surveys.length === 0" class="text-sm text-g-500">正在读取问卷…</p>
       <ElTable v-else :data="visibleSurveys" style="width: 100%" :empty-text="surveys.length === 0 ? '还没有问卷，先新建一个。' : '当前筛选下没有问卷。'">
         <ElTableColumn label="标题" min-width="220">
@@ -126,7 +126,7 @@
 
     <!-- 新建 / 编辑问卷 -->
     <ElDialog v-model="editorVisible" :title="editorTitle" width="860px" :close-on-click-modal="false" @closed="resetEditor">
-      <div v-if="editorLocked" class="mb-3 text-sm" style="color: #b45309">
+      <div v-if="editorLocked" class="mb-4 text-sm" style="color: #b45309">
         已有 {{ editingRow?.response_count ?? 0 }} 人提交，问题、类型与匿名开关已锁定（后端会拒绝修改），只能改标题、说明与截止时间。
       </div>
       <ElForm label-width="96px" label-position="left">
@@ -141,11 +141,11 @@
             <ElOption label="问卷" value="survey" />
             <ElOption label="投票" value="vote" />
           </ElSelect>
-          <span class="text-xs text-g-500 ml-3">投票与问卷同一套题目与统计，只换文案与展示。</span>
+          <span class="text-xs text-g-500 ml-4">投票与问卷同一套题目与统计，只换文案与展示。</span>
         </ElFormItem>
         <ElFormItem label="匿名">
           <ElSwitch v-model="form.is_anonymous" :disabled="editorLocked" />
-          <span class="text-xs text-g-500 ml-3">匿名问卷不存提交人，但每人仍限答一次（后端去重键判定）。</span>
+          <span class="text-xs text-g-500 ml-4">匿名问卷不存提交人，但每人仍限答一次（后端去重键判定）。</span>
         </ElFormItem>
         <ElFormItem label="截止时间">
           <ElDatePicker v-model="form.endsAt" type="datetime" placeholder="不限期" style="width: 260px" :disabled-date="disablePastDate" />
@@ -165,7 +165,7 @@
           <ElButton size="small" :disabled="editorLocked" @click="addQuestion">+ 加一题</ElButton>
         </div>
         <p v-if="editorLocked" class="text-xs text-g-500 mb-2">问题编辑区已锁定：已有提交后改问题后端会报 22023。</p>
-        <div v-for="(q, qi) in form.questions" :key="q.id" class="art-card question-card">
+        <div v-for="(q, qi) in form.questions" :key="q.id" class="art-card deai-card question-card">
           <div class="flex-cb mb-2">
             <span class="text-xs font-bold">{{ qi + 1 }} · {{ q.id }}</span>
             <div class="flex gap-1">
@@ -184,11 +184,11 @@
                 <ElOption label="排序" value="ranking" />
               </ElSelect>
               <template v-if="q.type === 'rating'">
-                <span class="text-xs text-g-500 ml-3">满分</span>
+                <span class="text-xs text-g-500 ml-4">满分</span>
                 <ElInputNumber v-model="q.max" :min="3" :max="10" :disabled="editorLocked" size="small" class="ml-1" style="width: 90px" />
               </template>
               <template v-if="q.type === 'text'">
-                <span class="text-xs text-g-500 ml-3">字数上限</span>
+                <span class="text-xs text-g-500 ml-4">字数上限</span>
                 <ElInputNumber v-model="q.max_length" :min="1" :max="2000" :disabled="editorLocked" size="small" class="ml-1" style="width: 110px" />
               </template>
             </ElFormItem>
@@ -224,7 +224,7 @@
           </ElForm>
         </div>
       </div>
-      <p v-if="editorErr" class="text-xs mt-3" style="color: #be123c">{{ editorErr }}</p>
+      <p v-if="editorErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ editorErr }}</p>
       <template #footer>
         <ElButton @click="editorVisible = false">取消</ElButton>
         <ElButton type="primary" :loading="saving" @click="() => void saveEditor()">{{ isCreating ? '创建' : '保存' }}</ElButton>
@@ -233,16 +233,16 @@
 
     <!-- 统计 -->
     <ElDialog v-model="resultsVisible" :title="resultsTitle" width="760px" @closed="results = null">
-      <p v-if="resultsErr" class="text-sm" style="color: #be123c">{{ resultsErr }}</p>
+      <p v-if="resultsErr" class="text-sm" style="color: var(--deai-danger)">{{ resultsErr }}</p>
       <p v-else-if="resultsLoading" class="text-sm text-g-500">正在读取统计…</p>
       <div v-else-if="results">
         <p class="text-sm mb-4">
           共 {{ results.total_responses }} 人提交 · {{ statusLabel(results.status) }} ·
           {{ results.kind === 'vote' ? '投票' : '问卷' }}。统计只含聚合，不显示任何提交人。
         </p>
-        <div v-for="rq in results.questions" :key="rq.id" class="art-card result-card">
+        <div v-for="rq in results.questions" :key="rq.id" class="art-card deai-card result-card">
           <div class="font-bold text-sm mb-1">{{ rq.prompt }}</div>
-          <div class="text-xs text-g-500 mb-3">{{ questionTypeLabel(rq.type) }} · 共 {{ rq.total }} 人作答</div>
+          <div class="text-xs text-g-500 mb-4">{{ questionTypeLabel(rq.type) }} · 共 {{ rq.total }} 人作答</div>
           <template v-if="rq.type === 'text'">
             <p class="text-sm">共 {{ rq.answered_count ?? 0 }} 人填写（填空原文不公示）。</p>
           </template>
@@ -663,7 +663,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -703,20 +703,20 @@
   }
 
   .question-card {
-    padding: 14px;
-    margin-bottom: 12px;
+    padding: var(--deai-space-2);
+    margin-bottom: var(--deai-space-2);
   }
 
   .result-card {
-    padding: 14px;
-    margin-bottom: 12px;
+    padding: var(--deai-space-2);
+    margin-bottom: var(--deai-space-2);
   }
 
   .dist-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .dist-label {

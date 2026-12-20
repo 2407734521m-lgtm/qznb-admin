@@ -27,13 +27,13 @@
   .pager-wrap {
     display: flex;
     justify-content: center;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 18px 0 6px;
+    padding: var(--deai-space-2) 0 var(--deai-space-1);
   }
 </style>

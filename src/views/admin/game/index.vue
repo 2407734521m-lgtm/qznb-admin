@@ -1,6 +1,6 @@
 <template>
   <div class="admin-game-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">游戏段位审核</h3>
@@ -10,19 +10,19 @@
         </div>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <!-- 已通过前三领奖台（口径与旧站 GameTab.tsx 一致） -->
     <div v-if="ok.length > 0" class="podium-grid mb-4" aria-label="已通过段位前三">
-      <div v-for="(g, i) in podium" :key="g.profile_id" class="art-card podium-card">
+      <div v-for="(g, i) in podium" :key="g.profile_id" class="art-card deai-card podium-card">
         <div class="text-xs text-g-500">第 {{ i + 1 }} 名</div>
         <div class="podium-name">{{ names[g.profile_id] || '…' }}</div>
         <div class="text-xs text-g-500">{{ g.game_name }}{{ g.rank ? ` · ${g.rank}` : '' }}</div>
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4" aria-label="待审核段位">
+    <div class="art-card deai-card p-4 mb-4" aria-label="待审核段位">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">待审核</h3>
@@ -58,10 +58,10 @@
           </template>
         </ElTableColumn>
       </ElTable>
-      <p v-if="filteredPend.length === 0" class="text-sm text-g-500 mt-3">暂无待审核段位</p>
+      <p v-if="filteredPend.length === 0" class="text-sm text-g-500 mt-4">暂无待审核段位</p>
     </div>
 
-    <div class="art-card p-5" aria-label="已通过段位">
+    <div class="art-card deai-card p-4" aria-label="已通过段位">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">已通过</h3>
@@ -94,7 +94,7 @@
           </template>
         </ElTableColumn>
       </ElTable>
-      <p v-if="filteredOk.length === 0" class="text-sm text-g-500 mt-3">暂无已通过段位</p>
+      <p v-if="filteredOk.length === 0" class="text-sm text-g-500 mt-4">暂无已通过段位</p>
     </div>
   </div>
 </template>
@@ -213,7 +213,7 @@
   .podium-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   @media (max-width: 700px) {
@@ -237,7 +237,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .search-input {
@@ -247,7 +247,7 @@
 
   .row-actions {
     display: inline-flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
   }
 </style>

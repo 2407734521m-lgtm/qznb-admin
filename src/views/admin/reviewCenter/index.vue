@@ -1,6 +1,6 @@
 <template>
   <div class="admin-review-center-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <h3 class="text-base font-bold">审核中心</h3>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
@@ -196,7 +196,7 @@
       </div>
       <div class="toolbar">
         <ElButton size="small" :type="onlyOverdue ? 'primary' : 'default'" @click="onlyOverdue = !onlyOverdue">
-          {{ onlyOverdue ? '✓ 只看超期待办' : '只看超期待办' }}
+          <ArtSvgIcon v-if="onlyOverdue" icon="ri:check-line" />只看超期待办
         </ElButton>
         <span class="text-xs text-g-500">超期 {{ overdueCount }} 条</span>
         <span v-if="onlyOverdue" class="text-xs text-g-500">仅显示等待超过 24 小时的待办。</span>
@@ -210,7 +210,7 @@
           :title="!me ? '未取到当前登录人，暂不可按本人筛选' : '只显示待你审批的待办：审批类只留待审批且非我发起的；其余待办无指派人，均为待你处理，本人发起的除外'"
           @click="onlyMineTodo = !onlyMineTodo"
         >
-          {{ onlyMineTodo ? '✓ 只看待我审批' : '只看待我审批' }}{{ onlyMineTodoCount ? `（${onlyMineTodoCount}）` : '' }}
+          <ArtSvgIcon v-if="onlyMineTodo" icon="ri:check-line" />只看待我审批{{ onlyMineTodoCount ? `（${onlyMineTodoCount}）` : '' }}
         </ElButton>
         <span class="text-xs text-g-500">
           口径：审批类只留待审批且非我发起的（照搬审批中心）；其余待办无指派人，均为待你处理，本人发起的除外。
@@ -267,7 +267,7 @@
     </div>
 
     <!-- 批量栏 -->
-    <div v-if="selectableInView.length > 0" class="art-card p-5 mb-4 batch-bar">
+    <div v-if="selectableInView.length > 0" class="art-card deai-card p-4 mb-4 batch-bar">
       <div class="batch-summary">
         <span v-if="selectedTotal > 0">
           已选 <strong>{{ selectedTotal }}</strong> 条可批量处理的待办
@@ -327,7 +327,7 @@
           <div v-for="t in customReplyTemplates" :key="t.id" class="template-row">
             <div class="text-sm"><b>{{ t.name }}</b><span class="text-xs text-g-500"> · {{ t.text }}</span></div>
             <!-- wo55-378 编辑自定义模板：内置 4 条无编辑按钮 -->
-            <div style="display: flex; gap: 6px; flex-shrink: 0">
+            <div style="display: flex; gap: var(--deai-space-1); flex-shrink: 0">
               <ElButton size="small" :disabled="batchBusy" @click="openEditCustomReplyTemplate(t)">编辑</ElButton>
               <ElButton size="small" type="danger" :disabled="batchBusy" @click="() => void deleteCustomReplyTemplate(t.id)">删除</ElButton>
             </div>
@@ -350,10 +350,10 @@
       </div>
     </div>
 
-    <p v-if="!loading && items.length === 0" class="art-card p-5 text-sm text-g-500">{{ emptyText }}</p>
+    <p v-if="!loading && items.length === 0" class="art-card deai-card p-4 text-sm text-g-500">{{ emptyText }}</p>
 
     <!-- 待办条目 -->
-    <div v-for="item in items" :key="item.key" class="art-card p-5 mb-3">
+    <div v-for="item in items" :key="item.key" class="art-card deai-card p-4 mb-4">
       <div class="item-head">
         <span class="kind-pill" :style="{ color: kindMeta[item.kind].color, background: kindMeta[item.kind].bg }">
           {{ kindMeta[item.kind].label }}
@@ -385,7 +385,7 @@
             <span v-else class="text-xs text-g-500">附件加载失败</span>
           </template>
         </div>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void loveSetStatus(item.row, 'published')">审核通过并发布</ElButton>
           <ElButton size="small" :disabled="busyKey === item.key" @click="() => void loveSetStatus(item.row, 'rejected')">拒绝投稿</ElButton>
         </div>
@@ -397,7 +397,7 @@
         <div class="text-sm mt-1"><b>{{ item.row.title || '（无标题）' }}</b></div>
         <div v-if="item.row.description" class="text-sm mt-1 item-body">{{ item.row.description }}</div>
         <audio v-if="songAudioUrls[item.row.id]" controls preload="none" :src="songAudioUrls[item.row.id]" style="width: 100%; height: 36px; margin-top: 8px" />
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void songSetStatus(item.row, 'published')">审核通过</ElButton>
           <ElButton size="small" :disabled="busyKey === item.key" @click="() => void songSetStatus(item.row, 'rejected')">拒绝</ElButton>
         </div>
@@ -411,7 +411,7 @@
           <span v-else class="text-xs text-g-500">（未填段位）</span>
           <span v-if="item.row.game_uid" class="text-xs text-g-500"> · ID: {{ item.row.game_uid }}</span>
         </div>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void gameReview(item.row, true)">通过</ElButton>
           <ElButton size="small" :disabled="busyKey === item.key" @click="() => void gameReview(item.row, false)">驳回</ElButton>
         </div>
@@ -456,7 +456,7 @@
               @update:model-value="(v: string) => (reportReasonDrafts = { ...reportReasonDrafts, [item.row.id]: v.slice(0, 500) })"
             />
           </div>
-          <div class="row-actions mt-3">
+          <div class="row-actions mt-4">
             <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void reportHandle(item.row, true)">已处理</ElButton>
             <ElButton size="small" :disabled="busyKey === item.key" @click="() => void reportHandle(item.row, false)">驳回</ElButton>
             <ElButton size="small" @click="() => void copyReport(item.row)">复制举报内容</ElButton>
@@ -557,7 +557,7 @@
         <div v-if="item.row.target_type === 'discipline' && !isSuper && !item.handled" class="text-xs text-g-500 mt-1">
           纪律申诉的通过需要超级管理员处理，你可以先驳回或等超管处理。
         </div>
-        <div v-if="!item.handled" class="row-actions mt-3">
+        <div v-if="!item.handled" class="row-actions mt-4">
           <ElButton
             size="small"
             type="primary"
@@ -581,7 +581,7 @@
           到期：{{ formatTime(item.row.expires_at) }}{{ isExpiringSoon(item.row.expires_at) ? '（24 小时内过期，请尽快处理）' : '' }}
         </div>
         <div v-if="item.row.requester_id === me" class="text-xs text-g-500 mt-1">这是你发起的申请，需要由另一位超级管理员处理。</div>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton size="small" type="primary" :disabled="busyKey === item.key || item.row.requester_id === me" @click="() => void approvalDecide(item.row, true)">
             {{ busyKey === item.key ? '处理中…' : '批准并执行' }}
           </ElButton>
@@ -599,7 +599,7 @@
         </div>
         <div class="text-sm mt-1 item-body">{{ item.row.description }}</div>
         <div class="text-xs text-g-500">申请日期：{{ item.row.request_date }}{{ item.row.resolution_note ? ` · 处理备注：${item.row.resolution_note}` : '' }}</div>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void contactResolve(item.row, true)">
             {{ busyKey === item.key ? '处理中…' : '标记完成' }}
           </ElButton>
@@ -618,7 +618,7 @@
           <template v-if="item.row.matched_word"> · 命中词「{{ item.row.matched_word }}」</template>
           <template v-if="item.row.action === 'rate_limited'"> · 连发限流</template>
         </div>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton
             v-if="(item.row.action === 'hidden' || item.row.action === 'rate_limited') && item.row.source_id"
             size="small"
@@ -644,7 +644,7 @@
         </div>
         <div class="text-sm mt-1 item-body">{{ (item.row.content || '').slice(0, 200) }}</div>
         <div v-if="item.row.hidden_reason" class="text-xs text-g-500 mt-1">被藏原因：{{ item.row.hidden_reason }}</div>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void hiddenPostRestore(item.row)">
             {{ busyKey === item.key ? '处理中…' : '恢复显示' }}
           </ElButton>
@@ -654,13 +654,13 @@
     </div>
 
     <!-- 近期操作 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb">
         <h3 class="text-base font-bold">近期操作</h3>
         <ElButton size="small" @click="() => void loadOps()">刷新</ElButton>
       </div>
       <p class="text-xs text-g-500 mt-2">最近的审核与置顶操作都在这里。误操作可以撤销，目标会恢复到操作前的状态；已被撤销或目标已彻底删除的操作不可撤销。</p>
-      <p v-if="recentOps.length === 0" class="text-xs text-g-500 mt-3">暂无近期操作记录。</p>
+      <p v-if="recentOps.length === 0" class="text-xs text-g-500 mt-4">暂无近期操作记录。</p>
       <div v-for="op in recentOps" :key="op.audit_id" class="op-row">
         <div class="op-main">
           <div class="text-sm">
@@ -2315,8 +2315,8 @@
 
 <style scoped>
   .banner {
-    margin-top: 10px;
-    padding: 8px 12px;
+    margin-top: var(--deai-space-1);
+    padding: 8px var(--deai-space-2);
     border-radius: 8px;
     background: var(--el-fill-color-light);
     font-size: 13px;
@@ -2327,15 +2327,15 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .stat-mini-card {
     flex: 1 1 140px;
     text-align: left;
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 8px var(--deai-space-1);
     background: #fff;
     color: rgba(0, 0, 0, 0.88);
     cursor: pointer;
@@ -2354,16 +2354,16 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .batch-bar {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--deai-space-1);
   }
 
   .batch-summary {
@@ -2374,15 +2374,15 @@
     display: block;
     font-size: 11.5px;
     color: var(--el-text-color-secondary);
-    margin: 8px 0 5px;
+    margin: 8px 0 var(--deai-space-1);
   }
 
   .template-manage {
     margin-top: 8px;
-    padding: 10px 12px;
+    padding: var(--deai-space-1) var(--deai-space-2);
     border-radius: 10px;
     background: var(--el-fill-color-lighter);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .template-row {
@@ -2390,13 +2390,13 @@
     justify-content: space-between;
     gap: 8px;
     align-items: center;
-    padding: 7px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
   .item-head {
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     align-items: center;
     flex-wrap: wrap;
   }
@@ -2405,13 +2405,13 @@
     font-size: 11px;
     font-weight: 700;
     border-radius: 999px;
-    padding: 2px 9px;
+    padding: 2px var(--deai-space-1);
   }
 
   .select-label {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--deai-space-1);
     font-size: 12px;
     color: var(--el-text-color-secondary);
     cursor: pointer;
@@ -2424,7 +2424,7 @@
 
   .media-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     margin-top: 8px;
   }
@@ -2438,7 +2438,7 @@
 
   .row-actions {
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -2454,11 +2454,11 @@
   }
 
   .appeal-target {
-    margin-top: 6px;
-    padding: 8px 10px;
+    margin-top: var(--deai-space-1);
+    padding: 8px var(--deai-space-1);
     border-radius: 10px;
     background: var(--el-fill-color-lighter);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .op-row {
@@ -2466,7 +2466,7 @@
     justify-content: space-between;
     gap: 8px;
     align-items: center;
-    padding: 9px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px solid var(--el-border-color-lighter);
   }
 

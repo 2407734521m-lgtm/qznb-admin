@@ -2,29 +2,29 @@
   <div class="admin-songwall-page">
     <!-- 统计卡：点卡切换筛选（口径与旧站 AdminSongWall.tsx 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="filter = 'pending'">
+      <div class="art-card deai-card stat-card" @click="filter = 'pending'">
         <div class="stat-value">{{ counts.pending }}</div>
         <div class="stat-label">待审核</div>
         <div class="stat-hint">点卡切换到待审核</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'published'">
+      <div class="art-card deai-card stat-card" @click="filter = 'published'">
         <div class="stat-value">{{ counts.published }}</div>
         <div class="stat-label">已发布</div>
         <div class="stat-hint">点卡切换到已发布</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'hidden'">
+      <div class="art-card deai-card stat-card" @click="filter = 'hidden'">
         <div class="stat-value">{{ counts.hidden }}</div>
         <div class="stat-label">已隐藏</div>
         <div class="stat-hint">点卡切换到已隐藏</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'rejected'">
+      <div class="art-card deai-card stat-card" @click="filter = 'rejected'">
         <div class="stat-value">{{ counts.rejected }}</div>
         <div class="stat-label">未通过</div>
         <div class="stat-hint">点卡切换到未通过</div>
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">歌声墙审核</h3>
@@ -32,7 +32,7 @@
         </div>
         <span class="text-sm text-g-500">共 {{ rows.length }} 条</span>
       </div>
-      <ElInput v-model="query" placeholder="搜索标题、描述或投稿账号 ID" clearable class="mb-3" style="width: 100%" />
+      <ElInput v-model="query" placeholder="搜索标题、描述或投稿账号 ID" clearable class="mb-4" style="width: 100%" />
       <div class="toolbar">
         <ElButton
           v-for="opt in filterOptions"
@@ -45,7 +45,7 @@
         </ElButton>
       </div>
       <p class="text-xs text-g-500">当前显示 {{ shown.length }} 条 · 已加载最近 200 条</p>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <!-- wo55-335：批量栏，只对当前筛选下的待审核行生效 -->
@@ -68,10 +68,10 @@
     </div>
 
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500">正在加载歌声投稿…</p>
-    <p v-else-if="shown.length === 0" class="art-card p-5 text-sm text-g-500">这个分类暂时没有投稿。</p>
+    <p v-else-if="shown.length === 0" class="art-card deai-card p-4 text-sm text-g-500">这个分类暂时没有投稿。</p>
 
     <div v-else class="song-list">
-      <article v-for="song in shown" :key="song.id" class="art-card p-5 song-card">
+      <article v-for="song in shown" :key="song.id" class="art-card deai-card p-4 song-card">
         <div class="song-media">
           <div class="song-title-row">
             <b class="song-title">{{ song.title || '（无标题）' }}</b>
@@ -274,7 +274,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -309,7 +309,7 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
@@ -320,9 +320,9 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    border: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1) var(--deai-space-2);
+    margin-bottom: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-lighter);
     font-size: 13px;
@@ -330,7 +330,7 @@
 
   .song-list {
     display: grid;
-    gap: 10px;
+    gap: var(--deai-space-1);
   }
 
   .song-card {
@@ -370,7 +370,7 @@
 
   .row-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     margin-top: 8px;
   }

@@ -1,6 +1,6 @@
 <template>
   <div class="admin-contentmanager-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">内容管理</h3>
@@ -27,7 +27,7 @@
         v-model="query"
         :placeholder="searchPlaceholder"
         clearable
-        class="mb-3"
+        class="mb-4"
         style="width: 100%"
       />
 
@@ -101,13 +101,13 @@
         </ElButton>
       </div>
 
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500">正在加载{{ kindLabel }}…</p>
 
-    <div v-else class="art-card p-5">
-      <div class="toolbar mb-3">
+    <div v-else class="art-card deai-card p-4">
+      <div class="toolbar mb-4">
         <ElButton size="small" :disabled="!selected.length || batchBusy" @click="() => void batchModerate('hide')">
           批量隐藏
         </ElButton>
@@ -187,7 +187,7 @@
         </ElTableColumn>
       </ElTable>
 
-      <p v-if="visibleRows.length === 0" class="text-sm text-g-500 mt-3">{{ emptyText }}</p>
+      <p v-if="visibleRows.length === 0" class="text-sm text-g-500 mt-4">{{ emptyText }}</p>
 
       <div class="pager">
         <ElButton size="small" :disabled="page <= 0 || loading" @click="page = Math.max(0, page - 1)">上一页</ElButton>
@@ -836,7 +836,7 @@
 <style scoped>
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
@@ -852,7 +852,7 @@
 
   .cell-content {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: flex-start;
   }
 
@@ -889,16 +889,16 @@
 
   .row-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
 
   .pager {
     display: flex;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: center;
     justify-content: center;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 </style>

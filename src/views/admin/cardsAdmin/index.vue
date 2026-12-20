@@ -1,6 +1,6 @@
 <template>
   <div class="admin-cardsadmin-page">
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">圣诞贺卡后台</h3>
@@ -68,9 +68,9 @@
   .entry-url {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    padding: 12px 14px;
+    padding: var(--deai-space-2) var(--deai-space-2);
     border-radius: 12px;
     background: var(--el-fill-color-light);
     box-sizing: border-box;
@@ -93,11 +93,11 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .entry-note {
-    margin: 12px 0 0;
+    margin: var(--deai-space-2) 0 0;
     line-height: 1.7;
   }
 </style>

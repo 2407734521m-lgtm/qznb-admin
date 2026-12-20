@@ -1,6 +1,6 @@
 <template>
   <div class="admin-couplequiz-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">情侣问答（小陈想问）</h3>
@@ -12,31 +12,31 @@
         <ElButton :loading="loading" @click="() => void load()">刷新</ElButton>
       </div>
       <div v-if="!loading && list.length > 0" class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ list.length }} 条</div>
           <div class="stat-label">答题记录</div>
           <div class="stat-hint">每 30 秒自动刷新</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ completedCount }} 条</div>
           <div class="stat-label">已答完</div>
           <div class="stat-hint">18 题全部答完的会话</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ inProgressCount }} 条</div>
           <div class="stat-label">答题中</div>
           <div class="stat-hint">还没答完的会话也在实时更新</div>
         </div>
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && list.length === 0" class="text-sm text-g-500">正在读取答题记录…</p>
-    <div v-else-if="loadErr" class="art-card p-5 mb-4">
-      <p class="text-sm" style="color: #be123c">读取失败：{{ loadErr }}</p>
-      <ElButton type="primary" class="mt-3" @click="() => void load()">重新读取</ElButton>
+    <div v-else-if="loadErr" class="art-card deai-card p-4 mb-4">
+      <p class="text-sm" style="color: var(--deai-danger)">读取失败：{{ loadErr }}</p>
+      <ElButton type="primary" class="mt-4" @click="() => void load()">重新读取</ElButton>
     </div>
-    <p v-else-if="list.length === 0" class="art-card p-5 text-sm text-g-500">
+    <p v-else-if="list.length === 0" class="art-card deai-card p-4 text-sm text-g-500">
       还没有人答过。把 love.qianzhi.pw 的链接发给对方后，答题记录会出现在这里。
     </p>
 
@@ -44,7 +44,7 @@
       <section
         v-for="s in list"
         :key="s.id"
-        class="art-card p-4 session-card"
+        class="art-card deai-card p-4 session-card"
         :class="{ 'session-card-expanded': s.id === selectedId }"
       >
         <div class="progress-row">
@@ -118,7 +118,7 @@
               <span v-if="isLongest(s, a)">（停留最久，可能想了很久）</span>
             </div>
           </div>
-          <ElButton size="small" class="mt-3" @click="showReadOnlyNote">只读记录</ElButton>
+          <ElButton size="small" class="mt-4" @click="showReadOnlyNote">只读记录</ElButton>
         </div>
       </section>
     </div>
@@ -284,8 +284,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 700px) {
@@ -318,7 +318,7 @@
 
   .session-list {
     display: grid;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .session-card {
@@ -335,7 +335,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 7px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .progress-track {
@@ -364,7 +364,7 @@
     cursor: pointer;
     font-size: 12px;
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -388,8 +388,8 @@
   }
 
   .detail {
-    margin-top: 10px;
-    padding-top: 10px;
+    margin-top: var(--deai-space-1);
+    padding-top: var(--deai-space-1);
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
@@ -400,12 +400,12 @@
   }
 
   .detail-meta {
-    margin: 0 0 10px;
+    margin: 0 0 var(--deai-space-1);
     line-height: 1.7;
   }
 
   .answer-row {
-    padding: 10px 0;
+    padding: var(--deai-space-1) 0;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
@@ -416,7 +416,7 @@
 
   .answer-a {
     font-size: 14px;
-    margin: 4px 0 7px;
+    margin: 4px 0 var(--deai-space-1);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
