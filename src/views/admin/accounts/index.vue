@@ -66,6 +66,9 @@
         <ElButton size="small" :loading="loading" @click="load">刷新</ElButton>
       </div>
       <p v-if="loadError" class="err-text">读取失败：{{ loadError }}</p>
+      <ElButton v-if="pinGateError" size="small" type="primary" :loading="reloginBusy" class="pin-relogin-btn" @click="reverifyPin">
+        重新登录验证
+      </ElButton>
 
       <!-- 手机窄屏（≤768px）：筛选默认收起、导出收进菜单，打开先看到成员卡片；桌面宽屏不受影响 -->
       <div class="mobile-filter-toolbar">
@@ -958,6 +961,8 @@
   const roleRequestBusy = ref(false)
   const loading = ref(true)
   const loadError = ref('')
+  const pinGateError = ref(false)
+  const reloginBusy = ref(false)
   const busy = ref<string | null>(null)
   const selected = ref<Set<string>>(new Set())
   const page = ref(1)
@@ -1082,13 +1087,32 @@
   async function load() {
     loading.value = true
     loadError.value = ''
+    pinGateError.value = false
     const { data, error } = await supabase.rpc('admin_member_accounts')
     loading.value = false
     if (error) {
-      loadError.value = '账号资料加载失败：请确认已审核并执行 011_admin_member_accounts.sql。' + errMsg(error)
+      const msg = errMsg(error)
+      pinGateError.value = msg.toLowerCase().includes('forbidden')
+      loadError.value = pinGateError.value
+        ? '二级 PIN 未验证或已过期：请重新登录并验证 6 位二级 PIN 后再试。'
+        : '账号资料加载失败：' + msg
       return
     }
     rows.value = (data ?? []) as Account[]
+  }
+
+  /** 二级 PIN 未验证/已过期时退出当前会话，回登录页重新验证。 */
+  async function reverifyPin() {
+    if (reloginBusy.value) return
+    reloginBusy.value = true
+    try {
+      await supabase.auth.signOut({ scope: 'local' })
+    } catch {
+      // 退出失败也不拦回登录页。
+    } finally {
+      reloginBusy.value = false
+    }
+    await router.push({ name: 'Login' })
   }
 
   onMounted(async () => {
@@ -2483,6 +2507,10 @@
     color: var(--el-color-danger);
     font-size: 13px;
     margin-top: 10px;
+  }
+
+  .pin-relogin-btn {
+    margin-top: 8px;
   }
 
   .warn-text {

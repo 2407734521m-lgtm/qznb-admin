@@ -10,7 +10,7 @@
           </p>
           <p class="text-xs text-g-500 mt-1">来源：PostHog Cohorts（分群）概念，MIT 许可证，详见仓库根目录 THIRD_PARTY_NOTICES.md。</p>
           <p v-if="!isSuper" class="text-xs mt-1 non-super-hint">
-            仅超管可建/改/删分群，管理员只读可用分群发通知：你是普通管理员，只能查看分群与预览人数，新建、编辑、删除与启用 / 停用均已置灰（权限以后端为准，这里置灰只是提示）。
+            仅超管可建/改/删分群：当前会话不是超管身份（或二级 PIN 未验证/已过期），新建、编辑、删除与启用 / 停用均已置灰（权限以后端为准，这里置灰只是提示）。
           </p>
         </div>
         <ElButton type="primary" :disabled="!isSuper" :title="isSuper ? '' : '需要超管权限'" @click="startCreate">
@@ -30,8 +30,13 @@
       </div>
 
       <p v-if="loading && !segments.length" class="empty-text">正在读取分群…</p>
-      <p v-else-if="loadError" class="empty-text error-text">{{ loadError }}</p>
-      <p v-else-if="!presetSegments.length" class="empty-text">暂无预置分群（后端尚未部署分群接口或种子未建）。</p>
+      <template v-else-if="loadError">
+        <p class="empty-text error-text">{{ loadError }}</p>
+        <div v-if="pinGateError" class="pin-relogin-wrap">
+          <ElButton size="small" type="primary" :loading="reloginBusy" @click="reverifyPin">重新登录验证</ElButton>
+        </div>
+      </template>
+      <p v-else-if="!presetSegments.length" class="empty-text">暂无预置分群。</p>
 
       <div v-else class="preset-list">
         <div v-for="seg in presetSegments" :key="seg.id" class="preset-item">
@@ -167,7 +172,12 @@
       <p class="text-xs text-g-500 mt-1">命中人数为打开本页时实时算出；点开一行可看规则（只读）。</p>
 
       <p v-if="loading && !segments.length" class="empty-text">正在读取分群…</p>
-      <p v-else-if="loadError" class="empty-text error-text">{{ loadError }}</p>
+      <template v-else-if="loadError">
+        <p class="empty-text error-text">{{ loadError }}</p>
+        <div v-if="pinGateError" class="pin-relogin-wrap">
+          <ElButton size="small" type="primary" :loading="reloginBusy" @click="reverifyPin">重新登录验证</ElButton>
+        </div>
+      </template>
       <p v-else-if="!customSegments.length" class="empty-text">还没有自建分群，点右上角「新建分群」创建一个。</p>
 
       <div v-else class="table-wrap">
@@ -246,6 +256,9 @@
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useRouter } from 'vue-router'
+
+  const router = useRouter()
 
   // 规则 JSON 契约（与生产库迁移 20261220000000_member_segments.sql 一致）：
   // {"logic":"and"|"or","conditions":[{"field","op","value"}]}，conditions 1~10 条。
@@ -369,6 +382,8 @@
   const segments = ref<SegmentRow[]>([])
   const loading = ref(false)
   const loadError = ref('')
+  const pinGateError = ref(false)
+  const reloginBusy = ref(false)
   const viewing = ref<SegmentRow | null>(null)
 
   // ---- 最近发送记录（详情区） ----
@@ -688,14 +703,33 @@
     await loadList()
   }
 
+  /** 二级 PIN 未验证/已过期时退出当前会话，回登录页重新验证。 */
+  async function reverifyPin() {
+    if (reloginBusy.value) return
+    reloginBusy.value = true
+    try {
+      await supabase.auth.signOut({ scope: 'local' })
+    } catch {
+      // 退出失败也不拦回登录页。
+    } finally {
+      reloginBusy.value = false
+    }
+    await router.push({ name: 'Login' })
+  }
+
   async function loadList() {
     loading.value = true
     loadError.value = ''
+    pinGateError.value = false
     const { data, error } = await supabase.rpc('admin_list_member_segments')
     loading.value = false
     if (error) {
       segments.value = []
-      loadError.value = '分群列表加载失败：' + errMsg(error) + '（后端分群接口可能尚未部署。）'
+      const msg = errMsg(error)
+      pinGateError.value = msg.toLowerCase().includes('administrator required')
+      loadError.value = pinGateError.value
+        ? '二级 PIN 未验证或已过期：请重新登录并验证 6 位二级 PIN 后再试。'
+        : '分群列表加载失败：' + msg
       return
     }
     // 契约：直接返回数组行 {id, name, rules, is_preset, is_enabled, created_by, created_at, updated_at, member_count}。
@@ -802,6 +836,11 @@
     color: var(--el-color-danger);
     text-align: center;
     padding: 12px 0;
+  }
+
+  .pin-relogin-wrap {
+    text-align: center;
+    padding: 4px 0 12px;
   }
 
   .preset-list {
