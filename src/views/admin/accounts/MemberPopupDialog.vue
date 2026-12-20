@@ -216,8 +216,8 @@
 
   .chip-row {
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 7px;
+    margin-top: var(--deai-space-1);
   }
 </style>

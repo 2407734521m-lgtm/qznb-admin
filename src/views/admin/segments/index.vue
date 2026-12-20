@@ -1,7 +1,7 @@
 <template>
   <div class="admin-member-segments-page">
     <!-- 顶部说明卡 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">成员分群</h3>
@@ -20,7 +20,7 @@
     </div>
 
     <!-- 预置分群区（432） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">预置分群</h3>
@@ -48,7 +48,7 @@
             </div>
             <div class="preset-desc">{{ presetDescription(seg.name) }}</div>
             <div class="preset-rule">{{ describeRules(seg.rules) }}</div>
-            <div class="preset-count">实时命中 {{ seg.member_count }} 人</div>
+            <div class="preset-count">实时命中 {{ seg.member_count.toLocaleString() }} 人</div>
           </div>
           <div class="preset-actions">
             <ElButton size="small" @click="viewSegment(seg)">查看规则</ElButton>
@@ -78,7 +78,7 @@
     </div>
 
     <!-- 新建 / 编辑器（427）+ 实时预览（429） -->
-    <div v-if="editorOpen" class="art-card p-5 mb-4">
+    <div v-if="editorOpen" class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">{{ editingId ? '编辑分群' : '新建分群' }}</h3>
@@ -152,7 +152,7 @@
           <p v-else-if="previewError" class="error-text">{{ previewError }}</p>
           <div v-else-if="preview">
             <div class="preview-count">
-              命中 <b>{{ preview.count }}</b> 人
+              命中 <b>{{ preview.count.toLocaleString() }}</b> 人
             </div>
             <div v-if="preview.members.length" class="preview-members">
               <div v-for="m in preview.members" :key="m.id" class="preview-member">
@@ -167,7 +167,7 @@
     </div>
 
     <!-- 分群列表（428） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">全部自建分群</h3>
       <p class="text-xs text-g-500 mt-1">命中人数为打开本页时实时算出；点开一行可看规则（只读）。</p>
 
@@ -184,7 +184,7 @@
         <ElTable :data="customSegments" stripe style="width: 100%" :min-width="560">
           <ElTableColumn prop="name" label="名称" min-width="160" show-overflow-tooltip />
           <ElTableColumn label="命中人数" min-width="90">
-            <template #default="{ row }">{{ row.member_count }} 人</template>
+            <template #default="{ row }">{{ row.member_count.toLocaleString() }} 人</template>
           </ElTableColumn>
           <ElTableColumn label="更新时间" min-width="170">
             <template #default="{ row }">{{ formatTime(row.updated_at) }}</template>
@@ -214,7 +214,7 @@
     </div>
 
     <!-- 只读规则查看 -->
-    <div v-if="viewing" class="art-card p-5">
+    <div v-if="viewing" class="art-card deai-card p-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">「{{ viewing.name }}」的规则（只读）</h3>
@@ -828,36 +828,36 @@
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .error-text {
     font-size: 13px;
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
     text-align: center;
-    padding: 12px 0;
+    padding: var(--deai-space-2) 0;
   }
 
   .pin-relogin-wrap {
     text-align: center;
-    padding: 4px 0 12px;
+    padding: 4px 0 var(--deai-space-2);
   }
 
   .preset-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .preset-item {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
-    padding: 12px 14px;
+    padding: var(--deai-space-2);
   }
 
   .preset-main {
@@ -869,7 +869,7 @@
     font-weight: 700;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
   }
 
@@ -901,14 +901,14 @@
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     gap: 16px;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .field-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .field-label {
@@ -941,11 +941,11 @@
   .editor-actions {
     display: flex;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .editor-right {
-    border-left: 1px solid var(--el-border-color-lighter);
+    border-left: 1px solid var(--deai-border-subtle);
     padding-left: 16px;
   }
 
@@ -973,7 +973,7 @@
   .view-rule {
     font-size: 14px;
     font-weight: 700;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .view-cond {
@@ -989,9 +989,9 @@
   }
 
   .send-logs {
-    border-top: 1px solid var(--el-border-color-lighter);
-    margin-top: 12px;
-    padding-top: 12px;
+    border-top: 1px solid var(--deai-border-subtle);
+    margin-top: var(--deai-space-2);
+    padding-top: var(--deai-space-2);
   }
 
   .send-log-list {
@@ -1003,7 +1003,7 @@
 
   .send-log-item {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: baseline;
     font-size: 13px;
   }
@@ -1016,8 +1016,8 @@
     .editor-right {
       border-left: none;
       padding-left: 0;
-      border-top: 1px solid var(--el-border-color-lighter);
-      padding-top: 12px;
+      border-top: 1px solid var(--deai-border-subtle);
+      padding-top: var(--deai-space-2);
     }
 
     .preset-item {

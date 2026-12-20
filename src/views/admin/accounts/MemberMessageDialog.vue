@@ -111,10 +111,10 @@
 
 <style scoped>
   .recipients-box {
-    margin-top: 14px;
-    border: 1px solid var(--el-border-color-lighter);
+    margin-top: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 12px;
-    padding: 11px;
+    padding: var(--deai-space-1);
     background: var(--el-fill-color-lighter);
   }
 
@@ -126,7 +126,7 @@
   .form-grid {
     display: grid;
     gap: 8px;
-    margin-top: 13px;
+    margin-top: var(--deai-space-2);
   }
 
   .field-label {
@@ -135,6 +135,6 @@
   }
 
   .text-danger {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
   }
 </style>

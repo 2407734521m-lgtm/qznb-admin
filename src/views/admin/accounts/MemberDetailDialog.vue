@@ -61,7 +61,7 @@
           <div class="text-xs text-g-500 mt-2">
             最近会话活动：{{ activity?.sessions?.latest_activity_at ? new Date(activity.sessions.latest_activity_at).toLocaleString() : '暂无记录' }}
           </div>
-          <h5 class="section-title mt-3">最近活动时间线</h5>
+          <h5 class="section-title mt-4">最近活动时间线</h5>
           <p v-if="!activity?.timeline?.length" class="text-xs text-g-500">暂无活动记录。</p>
           <div v-else class="timeline-list">
             <div v-for="(event, index) in activity.timeline" :key="event.event_type + event.happened_at + index" class="timeline-row">
@@ -367,9 +367,9 @@
 
   .member-head {
     display: flex;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .avatar-circle {
@@ -391,29 +391,29 @@
   }
 
   .section-title {
-    margin: 0 0 6px;
+    margin: 0 0 var(--deai-space-1);
     font-size: 13px;
   }
 
   .detail-list {
     font-size: 13px;
     line-height: 1.9;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--deai-space-2);
     padding: 4px 0;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .activity-box {
-    margin-bottom: 14px;
-    padding: 12px;
+    margin-bottom: var(--deai-space-2);
+    padding: var(--deai-space-2);
     border-radius: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-fill-color-lighter);
   }
 
@@ -424,7 +424,7 @@
   }
 
   .activity-cell {
-    padding: 9px;
+    padding: var(--deai-space-1);
     border-radius: 9px;
     background: var(--el-fill-color-light);
   }
@@ -435,14 +435,14 @@
 
   .timeline-list {
     display: grid;
-    gap: 7px;
+    gap: var(--deai-space-1);
   }
 
   .timeline-row {
     display: flex;
-    gap: 9px;
-    border-top: 1px solid var(--el-border-color-lighter);
-    padding-top: 7px;
+    gap: var(--deai-space-1);
+    border-top: 1px solid var(--deai-border-subtle);
+    padding-top: var(--deai-space-1);
   }
 
   .timeline-type {
@@ -460,18 +460,18 @@
     width: 100%;
     border-radius: 10px;
     background: #000;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .actions-row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .edit-form {
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .edit-field {
@@ -483,6 +483,6 @@
   }
 
   .text-danger {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
   }
 </style>
