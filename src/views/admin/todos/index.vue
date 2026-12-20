@@ -7,7 +7,7 @@
     </AdminPageHeader>
 
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500 mb-4">正在汇总各队列…</p>
-    <p v-if="loadError" class="text-sm mb-4" style="color: #b0404f">汇总失败：{{ loadError }}</p>
+    <p v-if="loadError" class="text-sm mb-4" style="color: var(--deai-danger)">汇总失败：{{ loadError }}</p>
 
     <div class="art-card p-5">
       <div class="table-scroll">
@@ -17,7 +17,7 @@
           </ElTableColumn>
           <ElTableColumn label="数量" width="140">
             <template #default="{ row }">
-              <span v-if="row.failed" style="color: #b0404f">读取失败</span>
+              <span v-if="row.failed" style="color: var(--deai-danger)">读取失败</span>
               <span v-else-if="row.isText">{{ row.value }}</span>
               <span v-else class="todo-count">{{ row.value }}</span>
             </template>
