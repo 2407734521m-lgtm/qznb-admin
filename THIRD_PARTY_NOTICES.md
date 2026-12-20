@@ -62,3 +62,13 @@
 - **抄的内容**：Metabase 定时订阅（Subscriptions）的概念与产品形态——按日报 / 周报 / 月报把报表定时发到指定邮箱、阈值命中时加急、失败重试、退订链接。只借了这个概念与产品形态，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 Metabase 的代码**。
 - **实际做法（与原计划的出入）**：`report_subscriptions` 表与发送记录表、报表生成 RPC、定时发送 Edge Function、阈值加急、失败重试 RPC、退订 token、停用 RPC 在主站 qznb 仓（后端线并行在做，尚未落库）；新后台本仓只做前端（「报表订阅」页签：订阅列表与最近发送状态、预览本次报表、阈值规则编辑、订阅人 / 报表类型选择、失败重试、停用开关；数据分析页「报表订阅」区）与本文档。前端先行实现：后端函数未部署时页面显示降级提示、不崩溃。详见 `docs/report-subscriptions.md`。
 - **明确声明本站自有代码**：新后台「报表订阅」页签与数据分析页「报表订阅」区的前端代码、`src/utils/reportSubscriptions.ts`（RPC 封装与阈值规则描述），均为本站自有代码。
+
+---
+
+## PaperTrail — 审计时间线：前后值对比 + 一键还原（工单 #55 新后台大功能第 6 批，wo55-454~463）
+
+- **来源**：airblade/paper_trail，https://github.com/airblade/paper_trail
+- **有没有许可证**：有，**MIT**。
+- **抄的内容**：PaperTrail 的“每次改动记改前 / 改后快照 + 可还原”概念——改动时存一份版本（改前值、改后值、字段 diff、操作人、时间），之后可按版本把记录还原到改动之前。只借了这个概念与产品形态，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 PaperTrail 的 Ruby 代码**。
+- **实际做法（与原计划的出入）**：生产库实查发现改公告、改活动没有 SECURITY DEFINER 函数（前端直连表改），触发器是唯一能覆盖全部写路径又不改前端调用方式的做法，故公告板（board_messages）与活动（events）走 AFTER UPDATE OR DELETE 触发器记版本，App 公告上下架走 `admin_set_app_announcement_status` 函数内埋点，成员资料走 `admin_update_profile` 函数内埋点，删成员账号走两条删号函数删前快照；成员自改资料（profiles 直连）不在本次埋点内。`record_versions` 表、字段级 diff 函数、还原 RPC（`restore_record_version`，只许超管，关联检查 + 还原本身记一版 + 复用 `log_admin_action_id` 写审计）、列表 RPC（`admin_list_record_versions`，服务端筛选 + 分页）在主站 qznb 仓（迁移 `supabase/migrations/20261220040000_record_versions.sql`，已应用生产库并验证通过；迁移历史只留一份），新后台本仓只做前端（操作日志页签内「版本记录」区：展开对照改前 / 改后、仅超管可见的还原按钮 + 确认弹窗、目标表 / 操作人 / 时间筛选、还原失败原样显示后端文案）与本文档。详见 `docs/record-versions.md`。
+- **明确声明本站自有代码**：`record_versions` 表、触发器与埋点、`record_version_diff` / `record_version_insert` / `restore_record_version` / `admin_list_record_versions`、新后台「版本记录」区的前端代码、`src/utils/recordVersions.ts`（RPC 封装与对比值渲染）与 `src/views/admin/logs/RecordVersionCompare.vue`（改前 / 改后对照组件），均为本站自有代码。
