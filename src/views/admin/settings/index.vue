@@ -1273,9 +1273,10 @@
     color: var(--deai-danger);
   }
 
+  /* 与功能开关中心页 .flag-item 同款分隔线式：行间分隔线，不用整框描边。 */
   .feature-list {
-    display: grid;
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
   }
 
   .feature-item {
@@ -1283,10 +1284,12 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--deai-space-2);
-    padding: var(--deai-space-1) var(--deai-space-2);
-    border-radius: var(--deai-radius-card);
-    border: 1px solid var(--deai-border-subtle);
-    background: var(--el-bg-color);
+    padding: var(--deai-space-2) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
+  }
+
+  .feature-item:last-child {
+    border-bottom: none;
   }
 
   .code-box {
