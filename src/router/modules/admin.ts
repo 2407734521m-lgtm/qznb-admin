@@ -72,6 +72,9 @@ export const adminMembersRoutes: AppRouteRecord = group('AdminMembers', '/admin/
   page('accounts', 'Accounts', '/admin/accounts', 'menus.admin.accounts', 'ri:user-settings-line', SUPER),
   page('segments', 'MemberSegments', '/admin/segments', 'menus.admin.memberSegments', 'ri:group-line', ALL),
   page('invite', 'Invite', '/admin/invite', 'menus.admin.invite', 'ri:coupon-line', ALL),
+  // 工单 #55 第 11 批：积分与徽章（501~510）。页签本身管理员与超管均可见；
+  // 手动加 / 扣分只许超管，前端按 my_role() 置灰（后端 award_points 再校验一次）。
+  page('points', 'Points', '/admin/points', 'menus.admin.points', 'ri:medal-line', ALL),
   // 旧路径保留：/admin/members/mySecurity（隐藏）
   page('mySecurity', 'MySecurityLegacy', '/admin/mySecurity', 'menus.admin.mySecurity', 'ri:shield-keyhole-line', ALL, true)
 ])
