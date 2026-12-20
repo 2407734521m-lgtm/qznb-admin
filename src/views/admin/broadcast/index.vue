@@ -305,7 +305,7 @@
         <span class="flex-cb gap-2">
           <span class="text-xs text-g-500">共 {{ scheduledQueue.length }} 条</span>
           <ElButton size="small" :title="'点击切换定时队列排序'" @click="scheduleSort = scheduleSort === 'soonest' ? 'latest' : 'soonest'">
-            {{ scheduleSort === 'soonest' ? '最近发布在前' : '最晚发布在前' }}
+            <ArtSvgIcon :icon="scheduleSort === 'soonest' ? 'ri:arrow-up-line' : 'ri:arrow-down-line'" class="sort-icon" /> {{ scheduleSort === 'soonest' ? '最近发布在前' : '最晚发布在前' }}
           </ElButton>
         </span>
       </div>
@@ -2696,5 +2696,9 @@
     display: grid;
     gap: 8px;
     margin-top: var(--deai-space-2);
+  }
+
+  .sort-icon {
+    vertical-align: -2px;
   }
 </style>
