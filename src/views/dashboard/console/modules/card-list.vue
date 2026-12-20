@@ -36,7 +36,7 @@
    * 注册成员 / 社区动态 / 日常帖子 / 相册照片。
    * 副文案去重（去 AI 味第一批）：卡 2「社区动态」留「累计发布」；
    * 卡 3「日常帖子」的近 7 天新增数暂无现成查询（overview.ts 只有成员的 new7），
-   * 不编数据，写「近 7 天新增待接通」。
+   * 不编数据，副文案写「累计发布 · 近 7 天新增（待接通）」。
    */
   const dataList = reactive<CardDataItem[]>([
     { des: '注册成员', icon: 'ri:group-line', num: 0, hint: '统计中…' },
@@ -55,7 +55,9 @@
       dataList[1].num = stats.posts
       dataList[1].hint = '累计发布'
       dataList[2].num = stats.dailyPosts
-      dataList[2].hint = '累计发布 · 近 7 天新增待接通'
+      // 日常帖子近 7 天新增数暂无现成查询，不编数；「待接通」用括号贴在
+      // 「近 7 天新增」后面，不再拼成一句读不通的话
+      dataList[2].hint = '累计发布 · 近 7 天新增（待接通）'
       dataList[3].num = stats.photos
       dataList[3].hint = '累计上传'
     } catch {

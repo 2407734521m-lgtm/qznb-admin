@@ -165,6 +165,9 @@
         },
         yAxis: {
           type: 'value',
+          // 整数计数（人数）不许出现小数刻度：最大值只有 1 时 ECharts 默认会
+          // 切出 0 / 0.2 / 0.4 …，minInterval: 1 强制刻度间隔至少为 1
+          minInterval: 1,
           axisLabel: getAxisLabelStyle(props.showAxisLabel),
           axisLine: getAxisLineStyle(props.showAxisLine),
           splitLine: getSplitLineStyle(props.showSplitLine)

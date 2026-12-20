@@ -124,11 +124,46 @@ export function useTheme() {
 }
 
 /**
+ * 去 AI 味第 1 批返修（2026-12-20，线上核对未通过项 1）：
+ * 旧默认主色蓝 #5D87FF 的持久化迁移。
+ *
+ * 根因：第一批只把代码默认主色改成粉紫 #B48DF3（config/index.ts
+ * systemMainColor[0]），但 settingStore 经 pinia-plugin-persistedstate
+ * 把 systemThemeColor 存进 localStorage（键 `setting`）；凡是在第一批之前
+ * 打开过后台的浏览器，initializeTheme() 都会用存量旧蓝覆盖新默认，导致
+ * logo 旁激活态、图表、统计图标底、登录按钮全是蓝，粉紫只对全新浏览器生效。
+ * 只在 token 文件里再改颜色修不了这个问题。
+ *
+ * 修法：启动时一次性把存量旧默认蓝迁到当前默认主色（systemMainColor[0]，
+ * 现为 #B48DF3），并写 localStorage 标记 `deai-theme-migrated-v1`，只跑一次；
+ * 之后用户在设置面板里再手动选蓝，不会再被迁回来（用户选择优先于迁移）。
+ * 只认旧默认值 #5D87FF 一种值——用户之前手动选过的其他预设色一律不动。
+ */
+const DEAI_LEGACY_DEFAULT_THEME_COLOR = '#5D87FF'
+const DEAI_THEME_MIGRATED_KEY = 'deai-theme-migrated-v1'
+
+function migrateLegacyDefaultThemeColor(settingStore: ReturnType<typeof useSettingStore>) {
+  try {
+    if (localStorage.getItem(DEAI_THEME_MIGRATED_KEY)) return
+    const current = settingStore.systemThemeColor
+    if (typeof current === 'string' && current.toLowerCase() === DEAI_LEGACY_DEFAULT_THEME_COLOR.toLowerCase()) {
+      settingStore.setElementTheme(AppConfig.systemMainColor[0])
+    }
+    localStorage.setItem(DEAI_THEME_MIGRATED_KEY, '1')
+  } catch {
+    // localStorage 不可用时不阻塞启动；下次启动再试
+  }
+}
+
+/**
  * 初始化主题系统
  */
 export function initializeTheme() {
   const settingStore = useSettingStore()
   const prefersDark = usePreferredDark()
+
+  // 存量旧默认蓝一次性迁到粉紫（见上），再按迁移后的值应用主题
+  migrateLegacyDefaultThemeColor(settingStore)
 
   // 根据系统偏好应用主题
   const applyThemeByMode = () => {
