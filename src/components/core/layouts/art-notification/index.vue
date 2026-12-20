@@ -196,6 +196,8 @@
     const noticeList = ref<NoticeItem[]>([])
     const msgList = ref<MessageItem[]>([])
     const pendingList = ref<PendingItem[]>([])
+    // 待办角标用真实总数，不用列表条数（列表固定 5 条定义，角标会恒为 5）。
+    const pendingTotal = ref(0)
 
     async function loadRealNotifications() {
       if (loading.value) return
@@ -270,8 +272,10 @@
           time: '待处理',
           to: d.to
         }))
+        pendingTotal.value = defs.reduce((sum, d) => sum + (counts[d.key] ?? 0), 0)
       } catch {
         pendingList.value = []
+        pendingTotal.value = 0
       }
     }
 
@@ -291,7 +295,7 @@
       },
       {
         name: computed(() => t('notice.bar[2]')),
-        num: pendingList.value.length
+        num: pendingTotal.value
       }
     ])
 
@@ -299,6 +303,7 @@
       noticeList,
       msgList,
       pendingList,
+      pendingTotal,
       barList,
       refresh
     }

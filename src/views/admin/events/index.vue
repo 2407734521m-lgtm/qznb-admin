@@ -43,22 +43,22 @@
           v-model="startAt"
           type="datetime"
           placeholder="开始时间（可选）"
-          style="flex: 1; min-width: 0"
+          style="flex: 1 1 160px"
         />
         <el-date-picker
           v-if="endsReady"
           v-model="endAt"
           type="datetime"
           placeholder="结束时间（可选）"
-          style="flex: 1; min-width: 0"
+          style="flex: 1 1 160px"
         />
-        <ElInput v-model="loc" placeholder="地点" style="flex: 1; min-width: 0" />
+        <ElInput v-model="loc" placeholder="地点" style="flex: 1 1 160px" />
         <ElInput
           v-model="cap"
           placeholder="名额（可选）"
           inputmode="numeric"
           aria-label="名额（可选，不填不限）"
-          style="flex: 1; min-width: 0"
+          style="flex: 1 1 160px"
         />
       </div>
       <ElButton type="primary" :loading="adding" @click="() => void add()">发布活动</ElButton>
@@ -72,7 +72,7 @@
           <h3 class="text-base font-bold">活动列表</h3>
           <p class="text-xs text-g-500 mt-1">点“报名名单”展开签到与名额 / 结束时间编辑；删除会连报名数据一起删，需二次确认。</p>
         </div>
-        <span class="text-xs text-g-500">共 {{ list.length }} 个</span>
+        <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">共 {{ list.length }} 个</span>
       </div>
 
       <div class="toolbar">
@@ -94,6 +94,7 @@
           {{ opt.label }}
         </ElButton>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
+        <ElButton size="small" :disabled="!rows.length" @click="exportEventList">导出 CSV</ElButton>
       </div>
       <p class="text-xs text-g-500">当前显示 {{ rows.length }} 条 · 最多读取最近 30 个</p>
 
@@ -103,45 +104,45 @@
       </p>
 
       <ElTable v-else :data="rows" row-key="id" stripe>
-        <ElTableColumn label="活动" min-width="200">
+        <ElTableColumn label="活动" min-width="160">
           <template #default="{ row }">
             <strong>{{ row.title }}</strong>
             <div v-if="row.description" class="cell-sub">{{ String(row.description).slice(0, 80) }}</div>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="时间" min-width="200">
+        <ElTableColumn label="时间" min-width="150">
           <template #default="{ row }">
             <span style="white-space: nowrap">
               {{ row.event_at ? formatTime(row.event_at) : '时间待定' }}{{ row.ends_at ? ` ～ ${formatTime(row.ends_at)}` : '' }}
             </span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="地点" width="110">
+        <ElTableColumn label="地点" width="80">
           <template #default="{ row }">
             <span>{{ row.location || '—' }}</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="已报名" width="80" align="right">
+        <ElTableColumn label="已报名" width="64" align="right">
           <template #default="{ row }">
             <span>{{ (counts[row.id] || { registered: 0 }).registered }} 人</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="已签到" width="80" align="right">
+        <ElTableColumn label="已签到" width="64" align="right">
           <template #default="{ row }">
             <span>{{ (counts[row.id] || { checked_in: 0 }).checked_in }} 人</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="名额" width="100">
+        <ElTableColumn label="名额" width="72">
           <template #default="{ row }">
             <span>{{ row.capacity != null ? `${row.capacity} 人` : '不限名额' }}</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="状态" width="90">
+        <ElTableColumn label="状态" width="72">
           <template #default="{ row }">
             <ElTag :type="eventStatus(row).cls === 'is-info' ? 'primary' : 'info'">{{ eventStatus(row).label }}</ElTag>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="300">
+        <ElTableColumn label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <span style="display: inline-flex; gap: 6px; flex-wrap: wrap">
               <ElButton size="small" @click="() => void toggleOpen(row.id)">
@@ -249,7 +250,7 @@
               v-model="endEdit"
               type="datetime"
               placeholder="结束时间（可选）"
-              style="flex: 1; min-width: 0"
+              style="flex: 1 1 160px"
             />
             <ElButton size="small" :loading="busyKey === 'end-' + openEvent.id" @click="() => void saveEnd(openEvent)">
               {{ busyKey === 'end-' + openEvent.id ? '保存中…' : '保存结束时间' }}
@@ -265,34 +266,34 @@
               @selection-change="onSignupSelectionChange"
             >
               <ElTableColumn type="selection" width="45" />
-              <ElTableColumn label="姓名" min-width="120">
+              <ElTableColumn label="姓名" min-width="90">
                 <template #default="{ row }">
                   <strong>{{ row.display_name || row.username || '成员' }}</strong>
                 </template>
               </ElTableColumn>
-              <ElTableColumn label="用户名" width="130">
+              <ElTableColumn label="用户名" width="100">
                 <template #default="{ row }">
                   <span>{{ row.username ? `@${row.username}` : '—' }}</span>
                 </template>
               </ElTableColumn>
-              <ElTableColumn label="状态" width="90">
+              <ElTableColumn label="状态" width="72">
                 <template #default="{ row }">
                   <ElTag :type="row.status === 'cancelled' ? 'info' : row.checked_in_at ? 'success' : 'primary'">
                     {{ statusLabel(row) }}
                   </ElTag>
                 </template>
               </ElTableColumn>
-              <ElTableColumn label="报名时间" width="170">
+              <ElTableColumn label="报名时间" width="150">
                 <template #default="{ row }">
                   <span style="white-space: nowrap">{{ formatTime(row.created_at) }}</span>
                 </template>
               </ElTableColumn>
-              <ElTableColumn label="签到时间" width="170">
+              <ElTableColumn label="签到时间" width="150">
                 <template #default="{ row }">
                   <span style="white-space: nowrap">{{ row.checked_in_at ? formatTime(row.checked_in_at) : '—' }}</span>
                 </template>
               </ElTableColumn>
-              <ElTableColumn label="操作" width="110">
+              <ElTableColumn label="操作" width="90" fixed="right">
                 <template #default="{ row }">
                   <ElButton
                     v-if="row.status === 'registered'"
@@ -746,6 +747,26 @@
     return String(e.title || '活动').replace(/[\\/:*?"<>|]/g, '').slice(0, 30) || '活动'
   }
 
+  function exportEventList(): void {
+    if (!rows.value.length) return say('当前筛选下没有活动可导出')
+    downloadCsv(
+      '活动列表-' + new Date().toISOString().slice(0, 10) + '.csv',
+      ['活动', '开始时间', '结束时间', '地点', '名额', '已报名', '已签到', '状态'],
+      rows.value.map((e) => [
+        e.title || '',
+        e.event_at ? formatTime(e.event_at) : '时间待定',
+        e.ends_at ? formatTime(e.ends_at) : '',
+        e.location || '',
+        e.capacity != null ? String(e.capacity) : '不限名额',
+        String((counts.value[e.id] || { registered: 0 }).registered),
+        String((counts.value[e.id] || { checked_in: 0 }).checked_in),
+        eventStatus(e).label
+      ])
+    )
+    say('已导出活动列表 ' + rows.value.length + ' 条')
+    void logAdminAction('event_list_export', { count: rows.value.length }).catch(() => undefined)
+  }
+
   async function exportCsv(e: EventRow | null) {
     if (!e) return
     busyKey.value = 'csv-' + e.id
@@ -888,7 +909,7 @@
 
   @media (max-width: 900px) {
     .stat-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

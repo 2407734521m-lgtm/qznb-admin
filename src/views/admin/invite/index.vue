@@ -226,7 +226,9 @@
       </p>
     </div>
     </div>
-    <p v-else-if="roleChecked" class="panel-note">邀请码仅超级管理员可管理</p>
+    <p v-else-if="roleChecked" class="panel-note">
+      邀请码仅超级管理员可管理。若你是超级管理员却看到这句提示，可能是二级 PIN 未验证或已过期，请重新登录并验证 6 位二级 PIN 后再试。
+    </p>
   </div>
 </template>
 

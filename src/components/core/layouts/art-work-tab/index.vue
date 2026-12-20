@@ -8,7 +8,7 @@
       tabStyle === 'tab-google' ? 'pt-1 pb-0 border-b border-[var(--art-card-border)]' : ''
     ]"
   >
-    <div class="w-full overflow-hidden" ref="scrollRef">
+    <div class="flex-1 min-w-0 overflow-hidden" ref="scrollRef">
       <ul
         class="float-left whitespace-nowrap !bg-transparent flex"
         :class="[tabStyle === 'tab-google' ? 'pl-1' : '']"
@@ -60,7 +60,7 @@
       </ul>
     </div>
 
-    <div class="flex">
+    <div class="flex shrink-0">
       <div
         class="flex-cc art-card-xs relative top-0 size-8 leading-8 text-center c-p tad-200 hover:!bg-hover-color"
         :style="{

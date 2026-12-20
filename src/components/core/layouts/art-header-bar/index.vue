@@ -116,7 +116,8 @@
           class="notice-button relative"
           @click="visibleNotice"
         >
-          <div class="absolute top-2 right-2 size-1.5 !bg-danger rounded-full"></div>
+          <!-- 红点只在真有未读时亮（与通知下拉同一口径：未读优先最近 20 条里的未读数） -->
+          <div v-if="unreadCount > 0" class="absolute top-2 right-2 size-1.5 !bg-danger rounded-full"></div>
         </ArtIconButton>
 
         <!-- 聊天按钮：新旧后台都没有管理员实时聊天，跳沟通中心（广播 / 通知 / 定向消息） -->
@@ -178,6 +179,7 @@
   import { languageOptions } from '@/locales'
   import { mittBus } from '@/utils/sys'
   import { themeAnimation } from '@/utils/ui/animation'
+  import { supabase } from '@/utils/supabase'
   import { useCommon } from '@/hooks/core/useCommon'
   import { useHeaderBar } from '@/hooks/core/useHeaderBar'
   import ArtUserMenu from './widget/ArtUserMenu.vue'
@@ -220,6 +222,22 @@
   const showNotice = ref(false)
   const notice = ref(null)
 
+  // 铃铛红点：真实未读数（口径与通知下拉一致），为 0 时不亮。
+  const unreadCount = ref(0)
+  async function refreshUnreadCount(): Promise<void> {
+    const { data } = await supabase
+      .from('notifications')
+      .select('id, is_read')
+      .order('is_read', { ascending: true })
+      .order('created_at', { ascending: false })
+      .limit(20)
+    unreadCount.value = ((data ?? []) as { is_read: boolean }[]).filter((r) => !r.is_read).length
+  }
+
+  watch(showNotice, (v) => {
+    if (!v) void refreshUnreadCount()
+  })
+
   // 菜单类型判断
   const isLeftMenu = computed(() => menuType.value === MenuTypeEnum.LEFT)
   const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU)
@@ -230,6 +248,7 @@
 
   onMounted(() => {
     initLanguage()
+    void refreshUnreadCount()
     document.addEventListener('click', bodyCloseNotice)
   })
 

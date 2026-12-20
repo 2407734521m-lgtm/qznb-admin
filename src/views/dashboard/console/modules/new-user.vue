@@ -1,5 +1,5 @@
 <template>
-  <div class="art-card p-5 h-128 overflow-hidden mb-5 max-sm:mb-4">
+  <div class="art-card p-5 h-128 max-sm:h-auto overflow-hidden mb-5 max-sm:mb-4">
     <div class="art-card-header">
       <div class="title">
         <h4>最近加入</h4>
@@ -20,7 +20,7 @@
       :header-cell-style="{ background: 'transparent' }"
     >
       <template #default>
-        <ElTableColumn label="成员" width="200px">
+        <ElTableColumn label="成员" width="120px">
           <template #default="scope">
             <div style="display: flex; align-items: center">
               <span
@@ -42,8 +42,12 @@
             </div>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="用户名" prop="username" />
-        <ElTableColumn label="注册时间" prop="joinedAt" />
+        <ElTableColumn label="用户名" prop="username" min-width="80" />
+        <ElTableColumn label="注册时间" prop="joinedAt" min-width="110">
+          <template #default="scope">
+            <span style="white-space: nowrap">{{ scope.row.joinedAt }}</span>
+          </template>
+        </ElTableColumn>
       </template>
     </ArtTable>
     <p v-if="!loading && tableData.length === 0 && !loadError" class="text-sm text-g-500 mt-4">

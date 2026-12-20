@@ -3,7 +3,7 @@
     <!-- 常用模板（服务器模板） -->
     <div class="art-card p-5 mb-4">
       <div class="flex-cb">
-        <div>
+        <div class="min-w-0">
           <h3 class="text-base font-bold">常用模板</h3>
           <p class="text-xs text-g-500 mt-1">
             {{
@@ -13,7 +13,7 @@
             }}
           </p>
         </div>
-        <span class="text-xs text-g-500">共 {{ templates.length }} 个模板</span>
+        <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">共 {{ templates.length }} 个模板</span>
       </div>
       <div class="chip-row mt-3">
         <ElSelect v-model="templatePick" placeholder="选择模板" style="width: 260px" @change="applyTemplate">
@@ -33,13 +33,13 @@
     <!-- 本地模板（只存本机浏览器） -->
     <div class="art-card p-5 mb-4">
       <div class="flex-cb">
-        <div>
+        <div class="min-w-0">
           <h3 class="text-base font-bold">本地模板</h3>
           <p class="text-xs text-g-500 mt-1">
             存在这台设备的浏览器里，不占服务器。选一个模板会把类型、标题、正文、按钮文字和可见范围填进下面的发布表单（指定成员名单和发布时间不入模板）。
           </p>
         </div>
-        <span class="text-xs text-g-500">共 {{ localTemplates.length }} 个模板</span>
+        <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">共 {{ localTemplates.length }} 个模板</span>
       </div>
       <div class="chip-row mt-3">
         <ElSelect v-model="localTemplatePick" placeholder="选择本地模板" style="width: 260px" @change="applyLocalTemplate">
@@ -336,7 +336,7 @@
     </div>
 
     <!-- 发布记录与回执 -->
-    <div class="art-card p-5">
+    <div id="broadcast-history" class="art-card p-5">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">发布记录与回执</h3>
@@ -584,6 +584,9 @@
       </div>
       <div class="chip-row mt-3">
         <ElButton size="small" :loading="loading" @click="load">刷新</ElButton>
+        <ElButton v-if="historyHasMore" size="small" :loading="loading" @click="loadMoreHistory">
+          加载更多（已加载 {{ list.length }} 条）
+        </ElButton>
       </div>
     </div>
 
@@ -1085,6 +1088,9 @@
   const busy = ref(false)
   const list = ref<BroadcastRow[]>([])
   const loading = ref(false)
+  // 历史只按需多取：默认 30 条，“加载更多”每次 +30，避免旧广播翻不到。
+  const historyLimit = ref(30)
+  const historyHasMore = ref(false)
   const counts = ref<Record<number, Record<string, number>>>({})
   const expanded = ref<number | null>(null)
   const respondents = ref<ReceiptRow[]>([])
@@ -1432,13 +1438,14 @@
       .from('admin_broadcasts')
       .select(`${BROADCAST_COLUMNS}, release_id`)
       .order('created_at', { ascending: false })
-      .limit(30)
+      .limit(historyLimit.value)
     let data: unknown = first.data
     if (!data) {
-      const retry = await supabase.from('admin_broadcasts').select(BROADCAST_COLUMNS).order('created_at', { ascending: false }).limit(30)
+      const retry = await supabase.from('admin_broadcasts').select(BROADCAST_COLUMNS).order('created_at', { ascending: false }).limit(historyLimit.value)
       data = retry.data
     }
     const rows = ((data ?? []) as unknown as BroadcastRow[]).map((row) => ({ ...row, release_id: row.release_id ?? null }))
+    historyHasMore.value = rows.length >= historyLimit.value
     list.value = rows
     const senderIds = [...new Set(rows.map((r) => r.created_by).filter((id): id is string => !!id))]
     if (senderIds.length) {
@@ -1486,6 +1493,11 @@
       deliveryStats.value = {}
     }
     loading.value = false
+  }
+
+  async function loadMoreHistory(): Promise<void> {
+    historyLimit.value += 30
+    await load()
   }
 
   async function loadMembers(): Promise<void> {
