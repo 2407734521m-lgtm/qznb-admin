@@ -1,6 +1,6 @@
 <template>
   <div class="admin-feedback-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">反馈与申诉</h3>
@@ -48,7 +48,7 @@
     <p v-if="!loading && shown.length === 0 && !loadError" class="empty-text">暂无反馈</p>
     <p v-if="loading" class="empty-text">正在读取反馈…</p>
 
-    <div v-for="f in shown" :key="f.id" class="art-card feedback-item">
+    <div v-for="f in shown" :key="f.id" class="art-card deai-card feedback-item">
       <div class="feedback-meta">
         <span class="text-xs text-g-500">{{ f.kind === 'login' ? '登录反馈' : '意见反馈' }} · {{ (f.created_at || '').slice(0, 16).replace('T', ' ') }}</span>
         <ElTag :type="f.status === 'open' ? 'warning' : f.status === 'in_progress' ? 'info' : 'success'">
@@ -340,7 +340,7 @@
     font-weight: 700;
     font-size: 12px;
     border-radius: 999px;
-    padding: 4px 12px;
+    padding: 4px var(--deai-space-2);
   }
 
   .filter-row {
@@ -348,13 +348,13 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .err-text {
     color: var(--el-color-danger);
     font-size: 13px;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .empty-text {
@@ -366,7 +366,7 @@
 
   .feedback-item {
     padding: 16px;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .feedback-meta {
@@ -374,37 +374,37 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .feedback-body {
     font-size: 14px;
     line-height: 1.7;
     overflow-wrap: anywhere;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .feedback-label {
     display: block;
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .actions-row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .handled-at {
     font-size: 11px;
     color: var(--el-text-color-secondary);
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
   }
 
   .reply-box {
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 </style>

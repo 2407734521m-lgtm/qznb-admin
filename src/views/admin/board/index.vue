@@ -2,22 +2,22 @@
   <div class="admin-board-page">
     <!-- 统计卡：点卡切换筛选（口径与旧站 BoardMgr.tsx 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="statusFilter = 'draft'">
+      <div class="art-card deai-card stat-card" @click="statusFilter = 'draft'">
         <div class="stat-value">{{ counts.draft }}</div>
         <div class="stat-label">草稿</div>
         <div class="stat-hint">只有管理员能看到</div>
       </div>
-      <div class="art-card stat-card" @click="statusFilter = 'scheduled'">
+      <div class="art-card deai-card stat-card" @click="statusFilter = 'scheduled'">
         <div class="stat-value">{{ counts.scheduled }}</div>
         <div class="stat-label">定时中</div>
         <div class="stat-hint">到时自动发布</div>
       </div>
-      <div class="art-card stat-card" @click="statusFilter = 'published'">
+      <div class="art-card deai-card stat-card" @click="statusFilter = 'published'">
         <div class="stat-value">{{ counts.published }}</div>
         <div class="stat-label">已发布</div>
         <div class="stat-hint">成员正在看到</div>
       </div>
-      <div class="art-card stat-card" @click="statusFilter = 'expired'">
+      <div class="art-card deai-card stat-card" @click="statusFilter = 'expired'">
         <div class="stat-value">{{ counts.expired }}</div>
         <div class="stat-label">已过期</div>
         <div class="stat-hint">过期后不再展示</div>
@@ -25,7 +25,7 @@
     </div>
 
     <!-- 首页横幅 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div class="min-w-0">
           <h3 class="text-base font-bold">首页 16:9 横幅</h3>
@@ -70,7 +70,7 @@
     </div>
 
     <!-- 发布公告 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div class="min-w-0">
           <h3 class="text-base font-bold">公告管理</h3>
@@ -105,24 +105,24 @@
         <ElButton size="small" :type="scheduleMode === 'now' ? 'primary' : 'default'" @click="scheduleMode = 'now'">立即发布</ElButton>
         <ElButton size="small" :type="scheduleMode === 'later' ? 'primary' : 'default'" @click="scheduleMode = 'later'">定时发布</ElButton>
       </div>
-      <div v-if="scheduleMode === 'later'" class="mt-3">
+      <div v-if="scheduleMode === 'later'" class="mt-4">
         <ElDatePicker v-model="scheduleDate" type="datetime" placeholder="选择发布时间" style="width: 260px" />
       </div>
     </div>
 
     <!-- 公告列表 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb mb-4">
         <div class="min-w-0">
           <h3 class="text-base font-bold">公告列表</h3>
           <p class="text-xs text-g-500 mt-1">最近 20 条管理员公告；撤下是软删除，进回收站。</p>
         </div>
-        <div style="display: flex; gap: 6px; flex-shrink: 0">
+        <div style="display: flex; gap: var(--deai-space-1); flex-shrink: 0">
           <ElButton size="small" :disabled="!filteredRows.length" @click="exportBoardCsv">导出 CSV</ElButton>
           <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
         </div>
       </div>
-      <ElInput v-model="query" placeholder="搜索公告标题或内容" clearable class="mb-3" style="width: 100%" />
+      <ElInput v-model="query" placeholder="搜索公告标题或内容" clearable class="mb-4" style="width: 100%" />
       <div class="toolbar filter-toolbar">
         <ElButton
           v-for="opt in statusFilterOptions"
@@ -135,11 +135,11 @@
         </ElButton>
       </div>
       <p class="text-xs text-g-500">当前显示 {{ pagedRows.length }} 条 · 共 {{ filteredRows.length }} 条</p>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
 
-      <p v-if="loading && list.length === 0" class="text-sm text-g-500 mt-3">正在加载公告…</p>
-      <p v-else-if="filteredRows.length === 0" class="text-sm text-g-500 mt-3">暂无公告</p>
-      <ElTable v-else :data="pagedRows" class="mt-3" style="width: 100%">
+      <p v-if="loading && list.length === 0" class="text-sm text-g-500 mt-4">正在加载公告…</p>
+      <p v-else-if="filteredRows.length === 0" class="text-sm text-g-500 mt-4">暂无公告</p>
+      <ElTable v-else :data="pagedRows" class="mt-4" style="width: 100%">
         <ElTableColumn label="公告" min-width="200">
           <template #default="{ row }: { row: BoardRow }">
             <div class="cell-text">
@@ -175,7 +175,7 @@
           </template>
         </ElTableColumn>
       </ElTable>
-      <div v-if="filteredRows.length > 10" class="mt-3 flex justify-end">
+      <div v-if="filteredRows.length > 10" class="mt-4 flex justify-end">
         <ElPagination
           v-model:current-page="page"
           :page-size="10"
@@ -187,11 +187,11 @@
 
     <!-- 修改发布时间 -->
     <ElDialog v-model="editDialogOpen" title="修改发布时间" width="min(420px, 92vw)" @closed="editingId = null">
-      <div v-if="editingRow" class="mb-3 text-sm">
+      <div v-if="editingRow" class="mb-4 text-sm">
         <b v-if="editingRow.title">{{ editingRow.title }}<br /></b>{{ (editingRow.content || '').slice(0, 80) }}
       </div>
       <ElDatePicker v-model="editDate" type="datetime" placeholder="选择发布时间" style="width: 100%" />
-      <p v-if="!editingScheduled" class="text-xs mt-3" style="color: #b0404f">确认后这条公告会先下线，到所选时间再自动发布。</p>
+      <p v-if="!editingScheduled" class="text-xs mt-4" style="color: var(--deai-danger)">确认后这条公告会先下线，到所选时间再自动发布。</p>
       <template #footer>
         <ElButton @click="editDialogOpen = false">取消</ElButton>
         <ElButton type="primary" @click="() => void confirmEditSchedule()">确认定时</ElButton>
@@ -670,7 +670,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -704,19 +704,19 @@
   }
 
   .field {
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .field label {
     display: block;
     font-size: 13px;
     font-weight: 600;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
@@ -746,7 +746,7 @@
 
   .row-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -754,14 +754,14 @@
   .detail-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--deai-space-1);
     font-size: 13px;
   }
 
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .detail-row span:first-child {

@@ -1,7 +1,7 @@
 <template>
   <div class="admin-recruit-page">
     <!-- 汇总：口径与旧站 AdminRecruit.tsx 一致 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">招聘管理 · 瑞氏集团有限公司</h3>
@@ -33,43 +33,43 @@
           </ElButton>
         </div>
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
       <p v-if="loading && !stats" class="text-sm text-g-500">正在加载…</p>
-      <p v-else-if="loadErr" class="text-sm" style="color: #be123c">{{ loadErr }}</p>
+      <p v-else-if="loadErr" class="text-sm" style="color: var(--deai-danger)">{{ loadErr }}</p>
       <div v-else-if="stats" class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ stats.total_positions }}</div>
           <div class="stat-label">职位</div>
           <div class="stat-hint">开放 {{ stats.open_positions }} 个</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ stats.total_applications }}</div>
           <div class="stat-label">申请</div>
           <div class="stat-hint">全部应聘申请</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ stats.pending }}</div>
           <div class="stat-label">待审核</div>
           <div class="stat-hint">点下方列表逐份审核</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ stats.approved }}</div>
           <div class="stat-label">已通过</div>
           <div class="stat-hint">已发录用通知</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ stats.rejected }}</div>
           <div class="stat-label">未通过</div>
           <div class="stat-hint">已驳回的申请</div>
         </div>
       </div>
-      <p v-if="fullPositions.length > 0" class="callout mt-3">
+      <p v-if="fullPositions.length > 0" class="callout mt-4">
         以下职位已招满，前台已显示“已满”，不能再报名：{{ fullPositions.map((p) => p.title).join('、') }}。
       </p>
     </div>
 
     <!-- 关闭时间 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">关闭时间</h3>
       <p class="text-xs text-g-500 mt-1">
         <template v-if="closeAt">
@@ -94,7 +94,7 @@
     </div>
 
     <!-- 新增 / 编辑职位 -->
-    <div v-if="form" class="art-card p-5 mb-4">
+    <div v-if="form" class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">{{ form.id === null ? '新增职位' : `编辑职位：${form.title}` }}</h3>
       <div class="field">
         <label>职位名称 *</label>
@@ -138,7 +138,7 @@
         <p class="text-xs text-g-500 mt-1">任职人会算进已占名额：名额占满后前台显示“已满员”，不能再报名；留空表示暂无任职人员。</p>
       </div>
       <ElCheckbox v-model="form.isOpen">对外开放招聘（关掉后游客看不到这个职位，也不能再报名）</ElCheckbox>
-      <div class="toolbar mt-3">
+      <div class="toolbar mt-4">
         <ElButton type="primary" :loading="saving" @click="() => void savePosition()">
           {{ saving ? '保存中…' : '保存职位' }}
         </ElButton>
@@ -147,7 +147,7 @@
     </div>
 
     <!-- 各职位招录情况 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">各职位招录情况</h3>
       <p v-if="positions.length === 0" class="text-sm text-g-500 mt-2">暂无职位，先新增一个。</p>
       <div v-else class="list">
@@ -166,13 +166,13 @@
     </div>
 
     <!-- 新增岗位申请 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">新增岗位申请</h3>
       <p class="text-xs text-g-500 mt-1">
         访客在招聘页“申请新增岗位”提交的都在这里审核。通过后自动在职位列表里新增该职位（名额 1 人，开放招聘）；
         驳回只记在后台，不通知申请人。
       </p>
-      <div class="toolbar mt-3">
+      <div class="toolbar mt-4">
         <ElSelect v-model="requestFilter" size="small" style="width: 150px" aria-label="新增岗位申请状态">
           <ElOption label="全部状态" value="all" />
           <ElOption label="待审核" value="pending" />
@@ -210,7 +210,7 @@
     </div>
 
     <!-- 招聘看板：atomic-crm 的 Kanban 分列思路，只借分列与卡片字段；数据与审核仍走本站 recruit 表与邮件通道 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <h3 class="text-base font-bold">招聘看板</h3>
         <ElButton size="small" @click="kanbanOpen = !kanbanOpen">{{ kanbanOpen ? '收起看板' : '展开看板' }}</ElButton>
@@ -250,9 +250,9 @@
     </div>
 
     <!-- 应聘申请 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-base font-bold">应聘申请</h3>
-      <div class="toolbar mt-3">
+      <div class="toolbar mt-4">
         <ElSelect v-model="positionFilter" size="small" style="width: 180px" aria-label="按职位筛选">
           <ElOption label="全部职位" value="all" />
           <ElOption v-for="p in positions" :key="p.id" :label="`${p.title}（${p.department}）`" :value="String(p.id)" />
@@ -264,7 +264,7 @@
           <ElOption label="未通过" value="rejected" />
         </ElSelect>
         <ElButton size="small" :aria-pressed="appSortNewest" title="切换申请列表按提交时间的排序" @click="appSortNewest = !appSortNewest">
-          {{ appSortNewest ? '提交时间：新在前 ↓' : '提交时间：旧在前 ↑' }}
+          提交时间 <ArtSvgIcon :icon="appSortNewest ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="deai-inline-icon" /> {{ appSortNewest ? '新在前' : '旧在前' }}
         </ElButton>
         <!-- wo55-338：导出当前筛选后的已加载申请为 CSV（不含简历附件）。 -->
         <ElButton size="small" :disabled="!visibleApplications.length" title="导出当前筛选后的申请为 CSV（不含简历附件）" @click="exportVisibleApplicationsCsv">
@@ -318,8 +318,8 @@
         <ElButton size="small" @click="selectedIds = []">取消选择</ElButton>
       </div>
 
-      <p v-if="applications.length === 0" class="text-sm text-g-500 mt-3">没有符合条件的申请。</p>
-      <p v-else-if="visibleApplications.length === 0" class="text-sm text-g-500 mt-3">没有符合搜索或筛选条件的申请。</p>
+      <p v-if="applications.length === 0" class="text-sm text-g-500 mt-4">没有符合条件的申请。</p>
+      <p v-else-if="visibleApplications.length === 0" class="text-sm text-g-500 mt-4">没有符合搜索或筛选条件的申请。</p>
       <div v-else class="list">
         <div v-for="app in visibleApplications" :key="app.id" class="list-row-col">
           <div class="flex-cb">
@@ -1285,8 +1285,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .stat-card {
@@ -1318,10 +1318,10 @@
     align-items: center;
     font-size: 13.5px;
     line-height: 1.6;
-    padding: 10px 12px;
+    padding: var(--deai-space-1) var(--deai-space-2);
     border-radius: 10px;
     background: var(--el-fill-color-light);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .toolbar {
@@ -1332,19 +1332,19 @@
   }
 
   .field {
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .field > label {
     display: block;
     font-size: 13px;
     font-weight: 600;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .form-row {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
   }
 
@@ -1359,8 +1359,8 @@
     box-sizing: border-box;
     font: inherit;
     font-size: 13.5px;
-    padding: 9px 11px;
-    border: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1) 11px;
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-blank);
     color: var(--el-text-color-regular);
@@ -1372,17 +1372,17 @@
 
   .list-row {
     display: flex;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: flex-start;
     justify-content: space-between;
-    padding: 10px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px solid var(--el-border-color-lighter);
     font-size: 13.5px;
     line-height: 1.7;
   }
 
   .list-row-col {
-    padding: 12px 0;
+    padding: var(--deai-space-2) 0;
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
@@ -1394,10 +1394,10 @@
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .pipeline-row {
@@ -1406,27 +1406,27 @@
     gap: 8px;
     flex-wrap: wrap;
     font-size: 12.5px;
-    padding: 5px 0;
+    padding: var(--deai-space-1) 0;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
   .kanban {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .kanban-col {
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 12px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     background: var(--el-fill-color-light);
     min-width: 0;
   }
 
   .kanban-col h4 {
-    margin: 0 0 10px;
+    margin: 0 0 var(--deai-space-1);
     font-size: 13.5px;
     display: flex;
     justify-content: space-between;
@@ -1440,9 +1440,9 @@
 
   .kanban-card {
     background: var(--el-fill-color-blank);
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: var(--deai-space-1) var(--deai-space-2);
     margin-top: 8px;
     line-height: 1.7;
     overflow-wrap: anywhere;
@@ -1455,9 +1455,12 @@
 
   .interview-editor {
     margin-top: 8px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     border-radius: 10px;
-    border: 1px solid var(--el-border-color-lighter);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-fill-color-light);
+  }
+  .deai-inline-icon {
+    vertical-align: -2px;
   }
 </style>

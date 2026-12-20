@@ -2,34 +2,34 @@
   <div class="admin-moderate-page">
     <!-- 统计卡：点卡切换队列（口径与旧站 Moderate.tsx 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="sub = 'reports'">
+      <div class="art-card deai-card stat-card" @click="sub = 'reports'">
         <div class="stat-value">{{ pendingReports }}</div>
         <div class="stat-label">待处理举报</div>
         <div class="stat-hint">点卡切换到举报队列</div>
       </div>
-      <div class="art-card stat-card" @click="sub = 'posts'">
+      <div class="art-card deai-card stat-card" @click="sub = 'posts'">
         <div class="stat-value">{{ posts.length }}</div>
         <div class="stat-label">帖子</div>
         <div class="stat-hint">已隐藏 {{ hiddenPosts }} 条</div>
       </div>
-      <div class="art-card stat-card" @click="sub = 'comments'">
+      <div class="art-card deai-card stat-card" @click="sub = 'comments'">
         <div class="stat-value">{{ cmts.length }}</div>
         <div class="stat-label">评论</div>
         <div class="stat-hint">已隐藏 {{ hiddenComments }} 条</div>
       </div>
-      <div class="art-card stat-card" @click="sub = 'trash'">
+      <div class="art-card deai-card stat-card" @click="sub = 'trash'">
         <div class="stat-value">{{ trashCount }}</div>
         <div class="stat-label">回收站</div>
         <div class="stat-hint">公告、帖子、评论合计</div>
       </div>
-      <div class="art-card stat-card" @click="sub = 'questions'">
+      <div class="art-card deai-card stat-card" @click="sub = 'questions'">
         <div class="stat-value">{{ anonymousQuestions.length }}</div>
         <div class="stat-label">匿名提问</div>
         <div class="stat-hint">点卡切换到匿名提问队列</div>
       </div>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">{{ SUB_TITLES[sub].title }}</h3>
@@ -38,7 +38,7 @@
         <ElButton size="small" :loading="refreshing" @click="refresh">刷新</ElButton>
       </div>
 
-      <p v-if="sub === 'posts'" class="text-xs text-g-500 mb-3">
+      <p v-if="sub === 'posts'" class="text-xs text-g-500 mb-4">
         置顶 {{ pinnedCount }}/3{{ pinnedCount >= 3 ? '（已满，请先取消一条再置顶）' : '' }}。批量操作：勾选本页行后点表头批量隐藏 / 恢复。
       </p>
 
@@ -350,8 +350,8 @@
                 <span v-if="row.answer" class="cell-sub">回答：{{ row.answer }}</span>
               </template>
             </ElTableColumn>
-            <ElTableColumn label="提问人 → 收件人" width="180">
-              <template #default="{ row }">{{ row.asker_name || '匿名提问' }} → {{ row.recipient_name || '…' }}</template>
+            <ElTableColumn label="提问人 / 收件人" width="180">
+              <template #default="{ row }">{{ row.asker_name || '匿名提问' }} <ArtSvgIcon icon="ri:arrow-right-line" class="deai-inline-icon" /> {{ row.recipient_name || '…' }}</template>
             </ElTableColumn>
             <ElTableColumn label="状态" width="90">
               <template #default="{ row }">
@@ -895,7 +895,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -933,7 +933,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .search-input {
@@ -955,7 +955,10 @@
 
   .row-actions {
     display: inline-flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
+  }
+  .deai-inline-icon {
+    vertical-align: -2px;
   }
 </style>

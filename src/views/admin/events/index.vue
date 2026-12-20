@@ -2,17 +2,17 @@
   <div class="admin-events-page">
     <!-- 统计卡（口径与旧站 EventTab.tsx 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ list.length }}</div>
         <div class="stat-label">活动</div>
         <div class="stat-hint">最近 30 个活动，按开始时间排序</div>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ upcomingCount }}</div>
         <div class="stat-label">即将开始</div>
         <div class="stat-hint">未到结束时间的活动</div>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ pastCount }}</div>
         <div class="stat-label">已结束</div>
         <div class="stat-hint">已过结束时间的活动</div>
@@ -20,7 +20,7 @@
     </div>
 
     <!-- 新建活动 -->
-    <section class="art-card p-5 mb-4" aria-label="新建活动">
+    <section class="art-card deai-card p-4 mb-4" aria-label="新建活动">
       <h3 class="text-base font-bold">新建活动</h3>
       <p class="text-xs text-g-500 mt-1 mb-4">发布后成员即可报名；名额与结束时间不填表示不限 / 待定。</p>
       <div class="form-field">
@@ -62,11 +62,11 @@
         />
       </div>
       <ElButton type="primary" :loading="adding" @click="() => void add()">发布活动</ElButton>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </section>
 
     <!-- 活动列表 -->
-    <section class="art-card p-5">
+    <section class="art-card deai-card p-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">活动列表</h3>
@@ -77,12 +77,12 @@
 
       <div class="toolbar">
         <ElButton :type="onlyUpcoming ? 'primary' : 'default'" size="small" @click="onlyUpcoming = !onlyUpcoming">
-          {{ onlyUpcoming ? '✓ 只看未开始' : '只看未开始' }}
+          <ArtSvgIcon v-if="onlyUpcoming" icon="ri:check-line" />只看未开始
         </ElButton>
         <span class="text-xs text-g-500">未开始 {{ notStartedCount }} 个</span>
       </div>
 
-      <ElInput v-model="query" placeholder="搜索活动标题、地点…" clearable class="mb-3" style="width: 100%" />
+      <ElInput v-model="query" placeholder="搜索活动标题、地点…" clearable class="mb-4" style="width: 100%" />
       <div class="toolbar">
         <ElButton
           v-for="opt in statusFilterOptions"
@@ -144,7 +144,7 @@
         </ElTableColumn>
         <ElTableColumn label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <span style="display: inline-flex; gap: 6px; flex-wrap: wrap">
+            <span style="display: inline-flex; gap: var(--deai-space-1); flex-wrap: wrap">
               <ElButton size="small" @click="() => void toggleOpen(row.id)">
                 {{ openId === row.id ? '收起名单' : '报名名单' }}
               </ElButton>
@@ -166,7 +166,7 @@
       </ElTable>
 
       <!-- 报名名单展开区 -->
-      <div v-if="openEvent" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--el-border-color-lighter)">
+      <div v-if="openEvent" style="margin-top: var(--deai-space-2); padding-top: var(--deai-space-2); border-top: 1px solid var(--el-border-color-lighter)">
         <div class="flex-cb">
           <strong style="font-size: 14px">{{ openEvent.title }} · 报名名单</strong>
           <ElButton size="small" @click="openId = null">收起</ElButton>
@@ -178,7 +178,7 @@
             {{ openData.stats.cancelled }} 人
           </p>
           <!-- 报名名单状态筛选 -->
-          <div class="toolbar mt-3" role="group" aria-label="按报名状态筛选">
+          <div class="toolbar mt-4" role="group" aria-label="按报名状态筛选">
             <ElButton
               v-for="[key, label] in signupFilterOptions"
               :key="key"
@@ -228,7 +228,7 @@
             <p v-for="(s, i) in signupBatchResult.skipped" :key="'skip-' + i" class="text-xs text-g-500" style="margin: 4px 0 0">
               跳过：{{ s.name }} —— {{ s.reason }}
             </p>
-            <div style="margin-top: 6px">
+            <div style="margin-top: var(--deai-space-1)">
               <ElButton size="small" @click="signupBatchResult = null">关闭</ElButton>
             </div>
           </div>
@@ -257,7 +257,7 @@
             </ElButton>
           </div>
           <!-- 报名名单表 -->
-          <div style="margin-top: 10px">
+          <div style="margin-top: var(--deai-space-1)">
             <ElTable
               ref="signupTableRef"
               :data="filteredSignups"
@@ -312,7 +312,7 @@
               {{ signupFilter === 'all' ? '还没有人报名' : '这个状态下没有报名人' }}
             </p>
           </div>
-          <div class="toolbar mt-3">
+          <div class="toolbar mt-4">
             <ElButton size="small" :loading="busyKey === 'csv-' + openEvent.id" @click="() => void exportCsv(openEvent)">
               {{ busyKey === 'csv-' + openEvent.id ? '导出中…' : '导出 CSV' }}
             </ElButton>
@@ -903,7 +903,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -937,7 +937,7 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
@@ -947,7 +947,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    margin-bottom: 10px;
+    margin-bottom: var(--deai-space-1);
     font-size: 13px;
   }
 
@@ -955,7 +955,7 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .cell-sub {
@@ -970,19 +970,19 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    padding: 10px 12px;
-    margin-top: 10px;
-    border: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1) var(--deai-space-2);
+    margin-top: var(--deai-space-1);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-lighter);
     font-size: 13px;
   }
 
   .result-block {
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 10px;
-    padding: 10px;
-    margin-top: 10px;
+    padding: var(--deai-space-1);
+    margin-top: var(--deai-space-1);
     background: var(--el-bg-color);
   }
 
@@ -991,6 +991,6 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div class="admin-musicshared-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">音乐共享账号</h3>
@@ -13,29 +13,29 @@
         <ElButton :loading="loading" @click="() => void refresh()">刷新状态</ElButton>
       </div>
       <div v-if="!loading && providers.length > 0" class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ boundCount }} / {{ providers.length }}</div>
           <div class="stat-label">已绑定平台</div>
           <div class="stat-hint">五平台共享账号，按平台分组管理</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ enabledCount }} 个</div>
           <div class="stat-label">启用中</div>
           <div class="stat-hint">停用的平台不参与搜歌试听</div>
         </div>
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && providers.length === 0" class="text-sm text-g-500">正在读取共享账号状态…</p>
-    <div v-else-if="loadErr" class="art-card p-5 mb-4">
-      <p class="text-sm" style="color: #be123c">{{ loadErr }}</p>
-      <ElButton type="primary" class="mt-3" @click="() => void load()">重新读取</ElButton>
+    <div v-else-if="loadErr" class="art-card deai-card p-4 mb-4">
+      <p class="text-sm" style="color: var(--deai-danger)">{{ loadErr }}</p>
+      <ElButton type="primary" class="mt-4" @click="() => void load()">重新读取</ElButton>
     </div>
-    <p v-else-if="providers.length === 0" class="art-card p-5 text-sm text-g-500">服务端还没有返回可绑定的平台，请稍后刷新再看。</p>
+    <p v-else-if="providers.length === 0" class="art-card deai-card p-4 text-sm text-g-500">服务端还没有返回可绑定的平台，请稍后刷新再看。</p>
 
     <div v-else class="provider-grid">
-      <section v-for="p in providers" :key="p.provider" class="art-card p-5 provider-card">
+      <section v-for="p in providers" :key="p.provider" class="art-card deai-card p-4 provider-card">
         <div class="provider-head">
           <h3 class="text-base font-bold provider-name">{{ labelOf(p) }}</h3>
           <ElTag :type="p.bound ? (p.enabled ? 'success' : 'warning') : 'danger'">
@@ -548,8 +548,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 700px) {
@@ -582,7 +582,7 @@
 
   .provider-grid {
     display: grid;
-    gap: 12px;
+    gap: var(--deai-space-2);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   }
 
@@ -594,7 +594,7 @@
   .provider-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
   }
 
@@ -607,9 +607,9 @@
   .bound-info {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--deai-space-1);
     min-width: 0;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .avatar-fallback {
@@ -637,7 +637,7 @@
   }
 
   .usage-line {
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
     line-height: 1.7;
   }
 
@@ -646,22 +646,22 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .perm-row {
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .detail-list {
-    margin: 14px 0 0;
+    margin: var(--deai-space-2) 0 0;
   }
 
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
     font-size: 13px;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
@@ -677,11 +677,11 @@
   }
 
   .qr-box {
-    margin-top: 14px;
-    padding: 14px;
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
     border-radius: 14px;
     text-align: center;
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-fill-color-light);
     box-sizing: border-box;
     max-width: 100%;
@@ -702,7 +702,7 @@
   }
 
   .qr-msg {
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
     font-size: 13.5px;
     line-height: 1.6;
     color: var(--el-text-color-regular);
@@ -713,7 +713,7 @@
   }
 
   .qr-msg-bad {
-    color: #be123c;
+    color: var(--deai-danger);
   }
 
   .qr-actions {
@@ -721,6 +721,6 @@
     gap: 8px;
     flex-wrap: wrap;
     justify-content: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 </style>

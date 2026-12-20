@@ -2,29 +2,29 @@
   <div class="admin-lovewall-page">
     <!-- 统计卡：点卡切换筛选（口径与旧站 AdminLoveWall.tsx 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="filter = 'pending'">
+      <div class="art-card deai-card stat-card" @click="filter = 'pending'">
         <div class="stat-value">{{ counts.pending }}</div>
         <div class="stat-label">待审核</div>
         <div class="stat-hint">点卡切换到待审核</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'published'">
+      <div class="art-card deai-card stat-card" @click="filter = 'published'">
         <div class="stat-value">{{ counts.published }}</div>
         <div class="stat-label">已发布</div>
         <div class="stat-hint">点卡切换到已发布</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'hidden'">
+      <div class="art-card deai-card stat-card" @click="filter = 'hidden'">
         <div class="stat-value">{{ counts.hidden }}</div>
         <div class="stat-label">已隐藏</div>
         <div class="stat-hint">点卡切换到已隐藏</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'rejected'">
+      <div class="art-card deai-card stat-card" @click="filter = 'rejected'">
         <div class="stat-value">{{ counts.rejected }}</div>
         <div class="stat-label">未通过</div>
         <div class="stat-hint">点卡切换到未通过</div>
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">表白墙管理</h3>
@@ -32,7 +32,7 @@
             匿名只对普通用户隐藏身份。管理员可按授权查看投稿账号，用于审核和处理举报；请勿向无关人员泄露身份信息。
           </p>
         </div>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <div style="display: flex; gap: var(--deai-space-1); flex-wrap: wrap">
           <!-- wo55-336：导出当前筛选/搜索后的可见记录 -->
           <ElButton size="small" :disabled="loading || shown.length === 0" @click="exportLoveCsv">
             导出 CSV（{{ shown.length }} 条）
@@ -44,7 +44,7 @@
         v-model="query"
         placeholder="搜索内容、收件人、用户名或账号 ID"
         clearable
-        class="mb-3"
+        class="mb-4"
         style="width: 100%"
       />
       <div class="toolbar">
@@ -61,13 +61,13 @@
         <ElCheckbox v-model="onlyAnonymous">只看匿名投稿</ElCheckbox>
       </div>
       <p class="text-xs text-g-500">当前显示 {{ shown.length }} 条 · 最多读取最近 500 条</p>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500">正在加载表白投稿…</p>
-    <p v-else-if="shown.length === 0" class="art-card p-5 text-sm text-g-500">没有符合条件的投稿。</p>
+    <p v-else-if="shown.length === 0" class="art-card deai-card p-4 text-sm text-g-500">没有符合条件的投稿。</p>
 
-    <div v-else class="art-card p-5">
+    <div v-else class="art-card deai-card p-4">
       <div v-if="pendingShown.length > 0" class="batch-bar">
         <span>已选 {{ selectedPending.length }} / {{ pendingShown.length }} 条待审核</span>
         <ElButton size="small" :disabled="selectedPending.length === 0 || batchBusy || !!busy" @click="() => void batchSetStatus('published')">
@@ -122,7 +122,7 @@
             </div>
           </el-collapse-item>
         </el-collapse>
-        <div class="row-actions mt-3">
+        <div class="row-actions mt-4">
           <label v-if="p.status === 'pending'" class="select-label">
             <input type="checkbox" :checked="selectedIds.has(p.id)" :disabled="!!busy || batchBusy" @change="toggleSelect(p.id)" />
             选择
@@ -387,7 +387,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -422,7 +422,7 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
@@ -433,9 +433,9 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    border: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1) var(--deai-space-2);
+    margin-bottom: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-lighter);
     font-size: 13px;
@@ -453,7 +453,7 @@
 
   .post-meta {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -473,7 +473,7 @@
 
   .media-grid {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     margin-top: 8px;
   }
@@ -493,14 +493,14 @@
   .detail-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--deai-space-1);
     font-size: 13px;
   }
 
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .detail-row span:first-child {
@@ -509,7 +509,7 @@
 
   .row-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -517,7 +517,7 @@
   .select-label {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--deai-space-1);
     font-size: 12px;
     color: var(--el-text-color-secondary);
     cursor: pointer;
