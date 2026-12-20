@@ -5,7 +5,7 @@
         <div>
           <h3 class="text-base font-bold">音乐共享账号</h3>
           <p class="text-xs text-g-500 mt-1">
-            共享账号只供大家搜歌试听，下载仍需登录本站且只下免费完整版。
+            共享账号默认供大家搜歌试听；每平台可单独开「允许他人下载」，开了别人不用绑自己账号也能下载完整版（仅非试听片段的歌），关了就只能试听。
             绑定时用你自己的平台账号扫码：点「生成二维码」，再用对应平台的 App 扫码确认。
             每个平台绑一个账号即可，停用或解绑后大家就用不了这个平台的共享搜歌试听。
           </p>
@@ -52,7 +52,7 @@
           </div>
         </div>
         <p v-if="p.bound" class="text-xs text-g-500 usage-line">
-          用量：搜歌 {{ p.usageSearch ?? 0 }} 次 · 试听 {{ p.usagePreview ?? 0 }} 次
+          用量：搜歌 {{ p.usageSearch ?? 0 }} 次 · 试听 {{ p.usagePreview ?? 0 }} 次 · 下载 {{ p.usageDownload ?? 0 }} 次
           <br />
           最近使用：{{ fmtTime(p.lastUsedAt) }}
         </p>
@@ -89,6 +89,23 @@
           </ElButton>
         </div>
 
+        <div class="row-actions perm-row">
+          <ElSwitch
+            :model-value="p.allowPreview ?? true"
+            :disabled="!p.bound || !p.enabled || busy[p.provider] === 'perm'"
+            :active-text="(p.allowPreview ?? true) ? '允许他人试听' : '不允许他人试听'"
+            :aria-label="`${labelOf(p)}允许他人试听开关`"
+            @change="() => void setPermission(p, 'allowPreview')"
+          />
+          <ElSwitch
+            :model-value="p.allowDownload ?? false"
+            :disabled="!p.bound || !p.enabled || busy[p.provider] === 'perm'"
+            :active-text="(p.allowDownload ?? false) ? '允许他人下载' : '不允许他人下载'"
+            :aria-label="`${labelOf(p)}允许他人下载开关`"
+            @change="() => void setPermission(p, 'allowDownload')"
+          />
+        </div>
+
         <!-- 凭证详情：掩码显示，密码/Token 永不展示。 -->
         <dl v-if="drawerProvider === p.provider" class="detail-list">
           <div class="detail-row"><span>平台</span><span>{{ labelOf(p) }}</span></div>
@@ -96,7 +113,7 @@
           <div class="detail-row"><span>账号昵称</span><span>{{ p.nickname || '（平台未返回昵称）' }}</span></div>
           <div class="detail-row"><span>绑定时间</span><span>{{ fmtTime(p.boundAt) }}</span></div>
           <div class="detail-row"><span>最近使用</span><span>{{ fmtTime(p.lastUsedAt) }}</span></div>
-          <div class="detail-row"><span>用量</span><span>搜歌 {{ p.usageSearch ?? 0 }} 次 · 试听 {{ p.usagePreview ?? 0 }} 次</span></div>
+          <div class="detail-row"><span>用量</span><span>搜歌 {{ p.usageSearch ?? 0 }} 次 · 试听 {{ p.usagePreview ?? 0 }} 次 · 下载 {{ p.usageDownload ?? 0 }} 次</span></div>
           <div class="detail-row"><span>双重验证（2FA）</span><span>平台未返回 2FA 状态，这里不作推断；以各平台 App 内设置为准。</span></div>
           <div class="detail-row"><span>安全说明</span><span>共享账号凭证由服务端加密存储、经 Worker 代理使用；密码与 Token 永不明文展示，也不写入前端日志。</span></div>
         </dl>
@@ -149,7 +166,7 @@
 
   /**
    * 音乐共享账号：管理员扫码绑定自己的五平台账号，
-   * 供未绑自己账号的用户搜歌、试听。下载不走共享账号。
+   * 供未绑自己账号的用户搜歌、试听；每平台可单独开「允许他人下载」。
    * 接口在 radio worker（/api/shared/*），带本站 Supabase 登录令牌调用，
    * 管理员身份由服务端校验，前端不保存任何平台登录凭据。
    * 口径与旧站 AdminMusicShared.tsx 一致：不走 Supabase 表/RPC。
@@ -170,8 +187,11 @@
     avatar?: string | null
     accountId?: string | number | null
     enabled: boolean
+    allowPreview?: boolean
+    allowDownload?: boolean
     usageSearch?: number | null
     usagePreview?: number | null
+    usageDownload?: number | null
     boundAt?: string | null
     lastUsedAt?: string | null
   }
@@ -270,7 +290,7 @@
   const loading = ref(true)
   const loadErr = ref('')
   const msg = ref('')
-  // 每个平台当前在跑的动作（toggle / unlink / qr），防重复点击。
+  // 每个平台当前在跑的动作（toggle / unlink / qr / perm），防重复点击。
   const busy = ref<Record<string, string>>({})
   // 同一时刻只保留一个扫码会话：切到别的平台生成二维码时，旧的轮询先停掉。
   const qr = ref<QrSession | null>(null)
@@ -321,7 +341,12 @@
       const list = Array.isArray(data.providers) ? data.providers : []
       providers.value = [...list].sort(
         (a, b) => (PROVIDER_ORDER[a.provider] ?? 99) - (PROVIDER_ORDER[b.provider] ?? 99)
-      )
+      ).map((p) => ({
+        ...p,
+        allowPreview: p.allowPreview ?? true,
+        allowDownload: p.allowDownload ?? false,
+        usageDownload: p.usageDownload ?? 0
+      }))
       loadErr.value = ''
     } catch (error) {
       loadErr.value = errMsg(error)
@@ -453,10 +478,41 @@
     }
   }
 
+  async function setPermission(p: ProviderStatus, key: 'allowPreview' | 'allowDownload'): Promise<void> {
+    const next = key === 'allowPreview' ? !(p.allowPreview ?? true) : !(p.allowDownload ?? false)
+    setBusyFor(p.provider, 'perm')
+    try {
+      const result = await api<{ ok: boolean; provider: string; allowPreview: boolean; allowDownload: boolean }>(
+        '/api/shared/permissions', { provider: p.provider, [key]: next }
+      )
+      providers.value = providers.value.map((item) => (item.provider === p.provider
+        ? { ...item, allowPreview: result.allowPreview, allowDownload: result.allowDownload }
+        : item))
+      if (key === 'allowPreview') {
+        msg.value = result.allowPreview
+          ? `${labelOf(p)}共享账号已允许他人试听，大家搜歌试听时会用到它。`
+          : `${labelOf(p)}共享账号已禁止他人试听，大家将不能再用它搜歌试听。`
+      } else {
+        msg.value = result.allowDownload
+          ? `${labelOf(p)}共享账号已允许他人下载，未绑自己账号的用户也能用它下载完整版（仅非试听片段的歌）。`
+          : `${labelOf(p)}共享账号已禁止他人下载，未绑自己账号的用户只能试听，不能下载完整版。`
+      }
+      ElMessage.success(msg.value)
+      await logAdminAction('music_shared_permissions', {
+        provider: p.provider, allowPreview: result.allowPreview, allowDownload: result.allowDownload
+      })
+    } catch (error) {
+      msg.value = errMsg(error)
+      ElMessage.error(msg.value)
+    } finally {
+      setBusyFor(p.provider, null)
+    }
+  }
+
   async function unlink(p: ProviderStatus): Promise<void> {
     try {
       await ElMessageBox.confirm(
-        `解绑${labelOf(p)}共享账号${p.nickname ? `（${p.nickname}）` : ''}？解绑后，未绑自己账号的用户将不能再用它搜歌试听。之后可以重新扫码绑定。`,
+        `解绑${labelOf(p)}共享账号${p.nickname ? `（${p.nickname}）` : ''}？解绑后，未绑自己账号的用户将不能再用它搜歌试听；试听与下载开关一并失效。之后可以重新扫码绑定。`,
         '确认解绑',
         { confirmButtonText: '确认解绑', cancelButtonText: '取消', type: 'warning' }
       )
@@ -591,6 +647,10 @@
     gap: 8px;
     flex-wrap: wrap;
     margin-top: 14px;
+  }
+
+  .perm-row {
+    margin-top: 10px;
   }
 
   .detail-list {
