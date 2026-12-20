@@ -280,6 +280,8 @@ export const adminMessagingRoutes: AppRouteRecord = {
  * 管理后台第 4 批页签：公告、活动。
  * 父级分组照旧站 ADMIN_NAV_GROUPS（live main 实查）：两者归「内容与活动」。
  * 两者均为非仅超管（旧站 TABS_ALL 第三列 false）。
+ * 第 9 批页签：问卷调查（归「内容与活动」，管理员与超管均可；后端只许
+ * admin / super_admin，含二级 PIN 门）。
  */
 export const adminContentRoutes: AppRouteRecord = {
   name: 'AdminContent',
@@ -364,6 +366,17 @@ export const adminContentRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.admin.musicDownloads',
         icon: 'ri:download-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'surveys',
+      name: 'Surveys',
+      component: '/admin/surveys',
+      meta: {
+        title: 'menus.admin.surveys',
+        icon: 'ri:question-answer-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
