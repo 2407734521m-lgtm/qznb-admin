@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
   const props = withDefaults(defineProps<{ values: number[]; color?: string; width?: number; height?: number }>(), {
-    color: '#5b8def',
+    color: '#b48df3',
     width: 120,
     height: 36
   })
@@ -30,6 +30,6 @@
 <style scoped>
   .sparkline {
     display: block;
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
   }
 </style>
