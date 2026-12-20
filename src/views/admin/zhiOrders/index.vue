@@ -1,6 +1,6 @@
 <template>
   <div class="admin-zhiorders-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">给栀的工单（{{ awaitingCount }} 条待确认）</h3>
@@ -59,7 +59,7 @@
     <p v-if="loading && list.length === 0" class="empty-text">正在读取工单…</p>
     <p v-else-if="shown.length === 0 && !loadError" class="empty-text">暂无工单</p>
 
-    <div v-for="order in shown" :key="order.id" class="art-card order-item">
+    <div v-for="order in shown" :key="order.id" class="art-card deai-card order-item">
       <div class="order-meta">
         <span class="text-xs text-g-500">
           {{ order.source === 'email' ? '邮件来单' : '后台提交' }} ·
@@ -204,7 +204,7 @@
     return 'info'
   }
 
-  // ticketfy 式状态流转：待确认 → 已确认 → 执行中 → 已完成（已取消走分支，不占步骤）。
+  // ticketfy 式状态流转：待确认、已确认、执行中、已完成依次流转（已取消走分支，不占步骤）。
   const flowSteps = ['awaiting_confirm', 'confirmed', 'in_progress', 'done'] as const
 
   function stepIndex(status: string): number {
@@ -442,7 +442,7 @@
     display: block;
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin: 12px 0 6px;
+    margin: var(--deai-space-2) 0 var(--deai-space-1);
   }
 
   .order-label:first-of-type {
@@ -453,25 +453,25 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .err-text {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
     font-size: 13px;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .order-item {
     padding: 16px;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .order-meta {
@@ -485,12 +485,12 @@
   .order-title {
     font-size: 14px;
     font-weight: 700;
-    margin: 6px 0 2px;
+    margin: var(--deai-space-1) 0 2px;
     overflow-wrap: anywhere;
   }
 
   .cancelled-note {
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .flow-steps {
@@ -498,7 +498,7 @@
     gap: 0;
     align-items: center;
     flex-wrap: wrap;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .flow-step {
@@ -545,13 +545,13 @@
     line-height: 1.7;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .actions-row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 </style>

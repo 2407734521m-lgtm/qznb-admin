@@ -1,7 +1,7 @@
 <template>
   <div class="admin-report-subscriptions-page">
     <!-- 报表订阅 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">报表订阅</h3>
@@ -16,22 +16,22 @@
 
     <!-- 统计卡 -->
     <div class="stat-grid">
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ counts.enabled }}</div>
         <div class="stat-label">启用中</div>
         <div class="stat-hint">按周期定时发送的订阅</div>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ counts.disabled }}</div>
         <div class="stat-label">已停用</div>
         <div class="stat-hint">停用后不再发送，可再启用</div>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ counts.sent7d }}</div>
         <div class="stat-label">近 7 天已发送</div>
         <div class="stat-hint">成功发送的报表邮件数</div>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ counts.failed }}</div>
         <div class="stat-label">失败待重试</div>
         <div class="stat-hint">发送失败的记录，下方列表可重试</div>
@@ -39,7 +39,7 @@
     </div>
 
     <!-- 新建 / 编辑订阅（451 订阅人选择 / 452 报表类型与发送时间 / 448 阈值加急） -->
-    <div v-if="editorOpen" class="art-card p-5 mb-4">
+    <div v-if="editorOpen" class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-2">
         <div>
           <h3 class="text-base font-bold">{{ editingId ? '编辑订阅' : '新建订阅' }}</h3>
@@ -95,7 +95,7 @@
           <span class="field-label">阈值加急</span>
           <ElSwitch v-model="editorThresholdEnabled" active-text="开启" inactive-text="关闭" />
         </div>
-        <div v-if="editorThresholdEnabled" class="field-row mt-3">
+        <div v-if="editorThresholdEnabled" class="field-row mt-4">
           <span class="field-label">加急倍数</span>
           <ElInputNumber v-model="editorThresholdMultiplier" :min="1.01" :max="10" :step="0.5" :precision="2" controls-position="right" class="field-control" />
           <span class="text-xs text-g-500">倍（必须大于 1，默认 2）</span>
@@ -109,7 +109,7 @@
     </div>
 
     <!-- 订阅列表（447 最近发送状态） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">订阅列表</h3>
@@ -171,7 +171,7 @@
     </div>
 
     <!-- 发送记录（450 失败重试） -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">发送记录</h3>
@@ -547,7 +547,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -575,13 +575,13 @@
   .editor-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .field-row {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: center;
     flex-wrap: wrap;
   }
@@ -600,12 +600,8 @@
 
   .threshold-block {
     margin-top: 16px;
-    padding-top: 12px;
+    padding-top: var(--deai-space-2);
     border-top: 1px dashed var(--el-border-color);
-  }
-
-  .mt-3 {
-    margin-top: 12px;
   }
 
   .editor-actions {
@@ -616,19 +612,19 @@
 
   .table-wrap {
     overflow-x: auto;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .logs-actions {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     align-items: center;
   }
 
@@ -639,7 +635,7 @@
     line-height: 1.7;
     background: var(--el-fill-color-light);
     border-radius: 8px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     max-height: 55vh;
     overflow: auto;
     margin: 0;

@@ -1,7 +1,7 @@
 <template>
   <div class="admin-bulk-email-page">
     <!-- 批量发送邮件 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">批量发送邮件</h3>
@@ -133,7 +133,7 @@
     </div>
 
     <!-- 最近发送记录 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">最近发送记录</h3>
@@ -154,7 +154,7 @@
         </div>
       </div>
 
-      <div class="chip-row mt-3" role="group" aria-label="按发送状态筛选记录">
+      <div class="chip-row mt-4" role="group" aria-label="按发送状态筛选记录">
         <ElButton
           v-for="opt in statusOptions"
           :key="opt.value"
@@ -172,14 +172,14 @@
       <p v-else-if="!historyLoading && !history.length" class="empty-text">暂无邮件发送记录。</p>
       <p v-else-if="!historyLoading && history.length > 0 && filteredHistory.length === 0" class="empty-text">当前状态下暂无发送记录。</p>
 
-      <div v-if="filteredHistory.length > 0" class="chip-row mt-3">
+      <div v-if="filteredHistory.length > 0" class="chip-row mt-4">
         <ElButton
           size="small"
           :aria-pressed="countSort !== 'off'"
           title="按收件人数排序发送记录；收件人数缺失的记录排最后"
           @click="countSort = countSort === 'off' ? 'desc' : countSort === 'desc' ? 'asc' : 'off'"
         >
-          {{ countSort === 'off' ? '收件人数排序' : countSort === 'desc' ? '收件人数多在前 ↓' : '收件人数少在前 ↑' }}
+          <ArtSvgIcon v-if="countSort !== 'off'" :icon="countSort === 'desc' ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="sort-icon" /> {{ countSort === 'off' ? '收件人数排序' : countSort === 'desc' ? '收件人数多在前' : '收件人数少在前' }}
         </ElButton>
         <ElButton
           size="small"
@@ -187,12 +187,12 @@
           title="按发送时间排序发送记录；无发送时间的记录排最后"
           @click="timeSort = timeSort === 'desc' ? 'asc' : 'desc'"
         >
-          {{ timeSort === 'desc' ? '发送时间最新在前 ↓' : '发送时间最早在前 ↑' }}
+          <ArtSvgIcon :icon="timeSort === 'desc' ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="sort-icon" /> {{ timeSort === 'desc' ? '发送时间最新在前' : '发送时间最早在前' }}
         </ElButton>
       </div>
 
       <div class="history-list">
-        <article v-for="item in sortedHistory" :key="item.id" class="art-card history-card">
+        <article v-for="item in sortedHistory" :key="item.id" class="art-card deai-card history-card">
           <div class="history-head">
             <strong class="history-subject">{{ item.subject }}</strong>
             <ElTag :type="CAMPAIGN_STATUS_TAG[item.status] ?? 'info'">{{ CAMPAIGN_STATUS_TEXT[item.status] ?? '处理中' }}</ElTag>
@@ -699,18 +699,18 @@
 <style scoped>
   .compose-form {
     display: grid;
-    gap: 12px;
-    margin-top: 14px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .field-label {
     font-size: 12.5px;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -718,9 +718,9 @@
   .recipient-list {
     max-height: 190px;
     overflow-y: auto;
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
-    padding: 6px 10px;
+    padding: var(--deai-space-1) var(--deai-space-1);
   }
 
   .recipient-row {
@@ -741,17 +741,17 @@
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .history-list {
     display: grid;
-    gap: 10px;
-    margin-top: 14px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-2);
   }
 
   .history-card {
-    padding: 14px;
+    padding: var(--deai-space-2);
     margin-bottom: 0;
   }
 
@@ -770,7 +770,7 @@
 
   .history-meta {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
     font-size: 11px;
     color: var(--el-text-color-secondary);
@@ -779,10 +779,10 @@
 
   .history-counts {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
     font-size: 12px;
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
   }
 
   .count-sent {
@@ -790,10 +790,14 @@
   }
 
   .count-failed {
-    color: #be123c;
+    color: var(--deai-danger);
   }
 
   /* wo55-431 去成员分群页新建：真链接，指向 /admin/members/segments。 */
+  .sort-icon {
+    vertical-align: -2px;
+  }
+
   .segment-create-link {
     font-size: 12px;
     color: var(--el-color-primary);

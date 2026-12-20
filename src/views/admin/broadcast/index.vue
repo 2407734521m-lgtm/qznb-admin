@@ -1,7 +1,7 @@
 <template>
   <div class="admin-broadcast-page">
     <!-- 常用模板（服务器模板） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div class="min-w-0">
           <h3 class="text-base font-bold">常用模板</h3>
@@ -15,7 +15,7 @@
         </div>
         <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">共 {{ templates.length }} 个模板</span>
       </div>
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElSelect v-model="templatePick" placeholder="选择模板" style="width: 260px" @change="applyTemplate">
           <ElOption label="不使用模板" value="" />
           <ElOption
@@ -31,7 +31,7 @@
     </div>
 
     <!-- 本地模板（只存本机浏览器） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div class="min-w-0">
           <h3 class="text-base font-bold">本地模板</h3>
@@ -41,7 +41,7 @@
         </div>
         <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">共 {{ localTemplates.length }} 个模板</span>
       </div>
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElSelect v-model="localTemplatePick" placeholder="选择本地模板" style="width: 260px" @change="applyLocalTemplate">
           <ElOption label="不使用模板" value="" />
           <ElOption
@@ -68,7 +68,7 @@
     </div>
 
     <!-- 公告草稿箱（只存本机浏览器） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">公告草稿箱{{ drafts.length > 0 ? `（${drafts.length}）` : '' }}</h3>
@@ -81,7 +81,7 @@
           <ElButton size="small" :disabled="drafts.length === 0" @click="clearAllDrafts">清空全部草稿</ElButton>
         </span>
       </div>
-      <div v-if="drafts.length > 0" class="chip-row mt-3">
+      <div v-if="drafts.length > 0" class="chip-row mt-4">
         <ElInput v-model="draftQuery" placeholder="按草稿名称搜索" clearable style="width: 220px" :maxlength="40" />
         <span v-if="draftQuery.trim()" class="text-xs text-g-500">找到 {{ filteredDrafts.length }} 份</span>
         <ElButton v-if="draftQuery.trim()" size="small" @click="draftQuery = ''">清除搜索</ElButton>
@@ -134,7 +134,7 @@
     </div>
 
     <!-- 发布弹窗 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">发布弹窗</h3>
@@ -143,7 +143,7 @@
           </p>
         </div>
       </div>
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElSelect v-model="kind" style="width: 180px" @change="handleKindChange">
           <ElOption v-for="o in KIND_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
         </ElSelect>
@@ -160,12 +160,12 @@
           <ElOption v-for="o in WHEN_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
         </ElSelect>
       </div>
-      <div v-if="whenMode === 'later'" class="chip-row mt-3">
+      <div v-if="whenMode === 'later'" class="chip-row mt-4">
         <span class="text-xs text-g-500">发布时间：</span>
         <ElDatePicker v-model="startAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" :min="nowLocalMin" placeholder="选择日期和时间" />
         <span class="text-xs text-g-500">到点自动发出，不用守着。</span>
       </div>
-      <div v-if="kind === 'app_update'" class="chip-row mt-3">
+      <div v-if="kind === 'app_update'" class="chip-row mt-4">
         <ElSelect v-model="releaseId" placeholder="选择已发布版本" style="width: 320px" @change="applyRelease">
           <ElOption
             v-for="r in releases"
@@ -183,7 +183,7 @@
       </p>
       <p v-if="kind === 'app_update' && !releasesLoaded" class="text-xs text-g-500 mt-2">正在加载已发布版本…</p>
 
-      <div v-if="audience === 'selected'" class="inline-panel mt-3">
+      <div v-if="audience === 'selected'" class="inline-panel mt-4">
         <p class="text-xs text-g-500">成员定向触达 · 预计接收 {{ selectedIds.length }} 人</p>
         <div class="chip-row mt-2">
           <ElSelect v-model="roleFilter" style="width: 130px">
@@ -230,10 +230,10 @@
         <p class="text-xs text-g-500 mt-2">可按角色、注册日期、近 30 天活跃状态与使用端筛选；也可保存或载入手动分组，再逐个调整收件人。</p>
       </div>
 
-      <p v-if="kind === 'refresh'" class="text-xs text-g-500 mt-3">
+      <p v-if="kind === 'refresh'" class="text-xs text-g-500 mt-4">
         远程刷新不用填标题和正文，发布后成员的页面会自动刷新一次；谁刷新了会记在下面的回执名单里。
       </p>
-      <div class="mt-3">
+      <div class="mt-4">
         <div class="field-label">弹窗标题</div>
         <ElInput
           v-model="title"
@@ -241,7 +241,7 @@
           :placeholder="kind === 'location' ? '标题（留空用「位置共享邀请」）' : kind === 'vote' ? '投票问题（标题，必填）' : kind === 'app_update' ? '标题（选版本后自动带入，可改）' : '弹窗标题'"
         />
       </div>
-      <div class="mt-3">
+      <div class="mt-4">
         <div class="field-label">弹窗正文</div>
         <ElInput
           v-model="body"
@@ -251,7 +251,7 @@
           :placeholder="kind === 'location' ? '说明为什么想收集大家的城市 / 地区（会显示在弹窗里）' : kind === 'vote' ? '补充说明（可留空）' : kind === 'form' ? '说明要收集什么（会显示在弹窗里）' : kind === 'signup' ? '活动说明：时间、地点、要带什么' : kind === 'app_update' ? '更新说明（选版本后自动带入，可改）' : '弹窗正文'"
         />
       </div>
-      <div v-if="kind === 'vote'" class="mt-3">
+      <div v-if="kind === 'vote'" class="mt-4">
         <div class="field-label">投票选项 · 一行一个，至少 2 个、最多 6 个</div>
         <ElInput
           v-model="optionsText"
@@ -286,7 +286,7 @@
         </div>
         <p class="text-xs text-g-500">展示次数从成员实际看到弹窗时计数；跳转仅支持站内路径。默认只展示一次。</p>
       </div>
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElButton type="primary" :loading="busy" @click="publish">
           {{ busy ? '发布中…' : whenMode === 'later' ? '预约发布' : '发布' }}
         </ElButton>
@@ -296,7 +296,7 @@
     </div>
 
     <!-- 待发送队列 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">待发送队列</h3>
@@ -337,7 +337,7 @@
     </div>
 
     <!-- 发布记录与回执 -->
-    <div id="broadcast-history" class="art-card p-5">
+    <div id="broadcast-history" class="art-card deai-card p-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">发布记录与回执</h3>
@@ -348,50 +348,50 @@
         </span>
       </div>
 
-      <div class="stat-grid mt-3">
-        <div class="art-card stat-card">
+      <div class="stat-grid mt-4">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ deliveryTotals.received }}</div>
           <div class="stat-label">总送达</div>
           <div class="stat-hint">全部历史公告的送达总数</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ deliveryTotals.viewed }}</div>
           <div class="stat-label">总已读</div>
           <div class="stat-hint">全部历史公告的已读总数</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ deliveryTotals.clicks }}</div>
           <div class="stat-label">总点击</div>
           <div class="stat-hint">全部历史公告的点击总数</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ readRateText }}</div>
           <div class="stat-label">平均阅读率</div>
           <div class="stat-hint">{{ deliveryTotals.received > 0 ? '已读 / 总送达' : '暂无送达数据' }}</div>
         </div>
-        <div class="art-card stat-card" @click="historyStatus = 'active'">
+        <div class="art-card deai-card stat-card" @click="historyStatus = 'active'">
           <div class="stat-value">{{ stateCounts.active }}</div>
           <div class="stat-label">进行中</div>
           <div class="stat-hint">成员下一轮同步时看到</div>
         </div>
-        <div class="art-card stat-card" @click="historyStatus = 'scheduled'">
+        <div class="art-card deai-card stat-card" @click="historyStatus = 'scheduled'">
           <div class="stat-value">{{ stateCounts.scheduled }}</div>
           <div class="stat-label">待发布</div>
           <div class="stat-hint">到预约时间自动生效</div>
         </div>
-        <div class="art-card stat-card" @click="historyStatus = 'all'">
+        <div class="art-card deai-card stat-card" @click="historyStatus = 'all'">
           <div class="stat-value">{{ stateCounts.expired }}</div>
           <div class="stat-label">已过期</div>
           <div class="stat-hint">过期后不再展示</div>
         </div>
-        <div class="art-card stat-card" @click="historyStatus = 'revoked'">
+        <div class="art-card deai-card stat-card" @click="historyStatus = 'revoked'">
           <div class="stat-value">{{ stateCounts.revoked }}</div>
           <div class="stat-label">已撤回</div>
           <div class="stat-hint">回执记录保留</div>
         </div>
       </div>
 
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElSelect v-model="historyKind" style="width: 150px">
           <ElOption label="全部类型" value="all" />
           <ElOption v-for="o in KIND_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
@@ -428,7 +428,7 @@
         <ElButton size="small" @click="cycleDeliveredSort">
           {{ deliveredSort === 'none' ? '送达数排序：默认' : deliveredSort === 'desc' ? '送达数高到低' : '送达数低到高' }}
         </ElButton>
-        <!-- wo55-341 广播历史按点击数排序切换：默认 → 最多在前 → 最少在前循环；点击数取 deliveryStats（点击次数），无送达记录的排最后；打开时阅读率排序（wo55-307）与送达数排序（wo55-326）归回默认。 -->
+        <!-- wo55-341 广播历史按点击数排序切换：默认、最多在前、最少在前循环；点击数取 deliveryStats（点击次数），无送达记录的排最后；打开时阅读率排序（wo55-307）与送达数排序（wo55-326）归回默认。 -->
         <ElButton size="small" @click="cycleClicksSort">
           {{ clicksSort === 'none' ? '点击数排序：默认' : clicksSort === 'desc' ? '点击数最多在前' : '点击数最少在前' }}
         </ElButton>
@@ -446,7 +446,7 @@
         <ElButton v-if="hasHistoryFilters" size="small" @click="clearHistoryFilters">清除筛选</ElButton>
       </div>
 
-      <div v-if="filteredHistoryList.length > 0" class="chip-row mt-3">
+      <div v-if="filteredHistoryList.length > 0" class="chip-row mt-4">
         <ElCheckbox :model-value="filteredHistoryList.every((r) => selectedBroadcastIds.includes(r.id))" @change="toggleBroadcastAll">
           全选本页
         </ElCheckbox>
@@ -583,7 +583,7 @@
           </template>
         </div>
       </div>
-      <div class="chip-row mt-3">
+      <div class="chip-row mt-4">
         <ElButton size="small" :loading="loading" @click="load">刷新</ElButton>
         <ElButton v-if="historyHasMore" size="small" :loading="loading" @click="loadMoreHistory">
           加载更多（已加载 {{ list.length }} 条）
@@ -1408,7 +1408,7 @@
     }
     deliveredSort.value = next
   }
-  // wo55-341 广播历史按点击数排序切换：默认 → 最多在前 → 最少在前循环；打开时阅读率排序（wo55-307）与送达数排序（wo55-326）归回默认。
+  // wo55-341 广播历史按点击数排序切换：默认、最多在前、最少在前循环；打开时阅读率排序（wo55-307）与送达数排序（wo55-326）归回默认。
   function cycleClicksSort(): void {
     const next = clicksSort.value === 'none' ? 'desc' : clicksSort.value === 'desc' ? 'asc' : 'none'
     if (next !== 'none') {
@@ -2389,7 +2389,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -2424,28 +2424,28 @@
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
 
   .field-label {
     font-size: 12.5px;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .row-line {
     display: flex;
     gap: 8px;
     align-items: center;
-    padding: 6px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px dashed rgba(43, 33, 19, 0.08);
     font-size: 13px;
     flex-wrap: wrap;
@@ -2456,9 +2456,9 @@
   }
 
   .inline-panel {
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 10px;
-    padding: 10px;
+    padding: var(--deai-space-1);
     margin: 4px 0 8px;
     background: var(--el-bg-color);
   }
@@ -2474,7 +2474,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 2px;
+    padding: var(--deai-space-1) 2px;
     font-size: 13.5px;
     cursor: pointer;
   }
@@ -2486,12 +2486,12 @@
   .media-fields {
     display: grid;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .history-item {
     border-top: 1px solid var(--el-border-color);
-    padding: 12px 0;
+    padding: var(--deai-space-2) 0;
   }
 
   .history-head {
@@ -2514,7 +2514,7 @@
 
   .statbar-list {
     display: grid;
-    gap: 6px;
+    gap: var(--deai-space-1);
     margin: 0 0 8px;
   }
 
@@ -2555,26 +2555,26 @@
 
   .poke-panel {
     margin: 0 0 8px;
-    padding: 8px 10px;
+    padding: 8px var(--deai-space-1);
     border: 1px solid rgba(176, 64, 79, 0.35);
     border-radius: 10px;
     background: var(--el-bg-color);
   }
 
   .delivery-panel {
-    margin: 0 0 10px;
-    padding: 8px 10px;
-    border: 1px solid var(--el-border-color);
+    margin: 0 0 var(--deai-space-1);
+    padding: 8px var(--deai-space-1);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 10px;
     background: var(--el-bg-color);
   }
 
   .delivery-row {
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    padding: 5px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px dashed rgba(0, 0, 0, 0.08);
     font-size: 12.5px;
   }
@@ -2582,7 +2582,7 @@
   .receipt-row {
     display: flex;
     gap: 8px;
-    padding: 6px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px dashed rgba(0, 0, 0, 0.08);
     font-size: 13px;
     flex-wrap: wrap;
@@ -2596,9 +2596,9 @@
 
   .preview-mode-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     justify-content: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .preview-banner {
@@ -2607,9 +2607,9 @@
     background: var(--el-bg-color);
     border: 1px solid var(--el-border-color);
     border-radius: 14px;
-    padding: 13px 15px;
+    padding: var(--deai-space-2) var(--deai-space-2);
     display: flex;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: center;
     flex-wrap: wrap;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
@@ -2624,7 +2624,7 @@
     background: var(--el-bg-color);
     border: 1px solid var(--el-border-color);
     border-radius: 16px;
-    padding: 18px;
+    padding: var(--deai-space-2);
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
   }
 
@@ -2637,7 +2637,7 @@
   }
 
   .preview-card--hero {
-    padding: 0 0 18px;
+    padding: 0 0 var(--deai-space-2);
     overflow: hidden;
   }
 
@@ -2647,8 +2647,8 @@
   .preview-card--hero .preview-note,
   .preview-card--hero .preview-actions,
   .preview-card--hero .preview-vote {
-    padding-left: 18px;
-    padding-right: 18px;
+    padding-left: var(--deai-space-2);
+    padding-right: var(--deai-space-2);
   }
 
   .preview-image {
@@ -2672,14 +2672,14 @@
   .preview-body {
     font-size: 13px;
     line-height: 1.6;
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
     white-space: pre-wrap;
   }
 
   .preview-note {
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
     line-height: 1.5;
     text-align: center;
     width: 100%;
@@ -2688,13 +2688,13 @@
   .preview-actions {
     display: flex;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
     flex-wrap: wrap;
   }
 
   .preview-vote {
     display: grid;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div class="admin-communication-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="panel-head">
         <div>
           <h2 class="panel-title">沟通中心</h2>
@@ -36,7 +36,7 @@
     <NotificationsView v-else-if="section === 'notifications'" />
 
     <!-- 定向成员消息 -->
-    <div v-else class="art-card p-5">
+    <div v-else class="art-card deai-card p-4">
       <div class="panel-head">
         <div>
           <h3 class="panel-title">定向成员消息</h3>
@@ -350,7 +350,7 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .panel-title {
@@ -377,37 +377,37 @@
     font-size: 12px;
     color: var(--el-text-color-secondary);
     line-height: 1.6;
-    margin: 12px 0 0;
+    margin: var(--deai-space-2) 0 0;
   }
 
   .chip-row {
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .field-block {
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .field-label {
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .member-list {
     max-height: 390px;
     overflow-y: auto;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
   .member-row {
     display: block;
-    padding: 7px 2px;
+    padding: var(--deai-space-1) 2px;
     border-bottom: 1px solid var(--el-border-color-lighter);
     cursor: pointer;
   }
@@ -416,14 +416,14 @@
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .recipients-box {
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 12px;
-    padding: 11px;
+    padding: var(--deai-space-1);
     background: var(--el-fill-color-lighter);
   }
 
@@ -435,10 +435,10 @@
   .form-grid {
     display: grid;
     gap: 8px;
-    margin-top: 13px;
+    margin-top: var(--deai-space-2);
   }
 
   .text-danger {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
   }
 </style>
