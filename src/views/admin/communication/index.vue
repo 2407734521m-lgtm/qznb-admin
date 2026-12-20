@@ -243,7 +243,7 @@
       .from('profiles')
       .select('id, display_name, username')
       .eq('joined', true)
-      .eq('role', 'member')
+      .in('role', ['member', 'admin', 'super_admin']) // P1-3: 定向消息收件人须含管理员与超管（原只取普通成员，admin/super_admin 选不到）
       .order('created_at', { ascending: false })
       .limit(1000)
     if (error) {

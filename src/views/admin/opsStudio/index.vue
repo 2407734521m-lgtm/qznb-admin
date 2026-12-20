@@ -479,7 +479,7 @@
 
   // 旧站页签 id → 新后台路由名；尚未搬入新后台的页签映射为 null，跳转按钮不渲染、只提示。
   const TAB_ROUTES: Record<string, string | null> = {
-    overview: null, opsStudio: null, analytics: 'Analytics', backups: 'Backups', release: 'Release',
+    overview: null, opsStudio: 'OpsStudio', analytics: 'Analytics', backups: 'Backups', release: 'Release',
     appCenter: 'AppCenter', nativeAppCenter: 'NativeAppCenter', appClickStats: 'AppClickStats',
     recruit: 'Recruit', accounts: 'Accounts', invite: 'Invite', moderate: 'Moderate',
     reviewCenter: 'ReviewCenter', contentManager: 'ContentManager', loveWall: 'LoveWall',

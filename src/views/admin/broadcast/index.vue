@@ -189,6 +189,7 @@
           <ElSelect v-model="roleFilter" style="width: 130px">
             <ElOption label="普通成员" value="member" />
             <ElOption label="管理员" value="admin" />
+            <ElOption label="超级管理员" value="super_admin" />
             <ElOption label="所有角色" value="all" />
           </ElSelect>
           <ElSelect v-model="registrationFilter" style="width: 150px">
@@ -1506,7 +1507,7 @@
       .from('profiles')
       .select('id, display_name, username, role, created_at')
       .eq('joined', true)
-      .in('role', ['member', 'admin'])
+      .in('role', ['member', 'admin', 'super_admin']) // P1-3: 定向受众须含超管（原查询漏掉两位超管，筛选器“所有角色”是假全集）
       .order('created_at', { ascending: false })
       .limit(1000)
     const profiles = (data ?? []) as { id: string; display_name: string | null; username: string | null; role: string; created_at: string }[]
