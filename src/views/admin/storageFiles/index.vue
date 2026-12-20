@@ -22,12 +22,12 @@
         <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ usage.total_files.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">总文件数</div>
-          <div class="stat-hint">8 个桶合计（生产库约 274 个对象可作对照）</div>
+          <div class="stat-hint">8 个桶合计（实时读取）</div>
         </div>
         <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ formatBytes(usage.total_bytes) }}</div>
           <div class="stat-label">总大小</div>
-          <div class="stat-hint">8 个桶合计（生产库约 281 MB 可作对照）</div>
+          <div class="stat-hint">8 个桶合计（实时读取）</div>
         </div>
         <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ orphanTotal.toLocaleString('zh-CN') }}</div>
