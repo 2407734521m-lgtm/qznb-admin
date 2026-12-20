@@ -1,6 +1,6 @@
 <template>
   <div class="admin-storage-files-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">附件管理</h3>
@@ -13,28 +13,28 @@
         </div>
         <ElButton :loading="usageLoading" @click="() => void reloadAll()">刷新数据</ElButton>
       </div>
-      <p v-if="!isSuper && roleChecked" class="text-sm mt-2" style="color: #be123c">附件管理仅超管可用，当前账号不是超管。</p>
-      <p v-if="pinBlocked" class="text-sm mt-2" style="color: #be123c">
+      <p v-if="!isSuper && roleChecked" class="text-sm mt-2" style="color: var(--deai-danger)">附件管理仅超管可用，当前账号不是超管。</p>
+      <p v-if="pinBlocked" class="text-sm mt-2" style="color: var(--deai-danger)">
         当前会话未完成二级验证（42501），请先完成二级验证再使用附件管理。全部接口只许超管。
       </p>
-      <p v-if="usageErr" class="text-xs mt-3" style="color: #be123c">{{ usageErr }}</p>
+      <p v-if="usageErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ usageErr }}</p>
       <div class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ usage.total_files.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">总文件数</div>
           <div class="stat-hint">8 个桶合计（生产库约 274 个对象可作对照）</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ formatBytes(usage.total_bytes) }}</div>
           <div class="stat-label">总大小</div>
           <div class="stat-hint">8 个桶合计（生产库约 281 MB 可作对照）</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ orphanTotal.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">孤儿文件（当前桶）</div>
           <div class="stat-hint">无任何引用的文件，可批量删除</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ duplicateGroups.length }}</div>
           <div class="stat-label">重复分组</div>
           <div class="stat-hint">同桶同内容 / 疑似重复的分组数</div>
@@ -49,12 +49,12 @@
           effect="plain"
           :type="b.file_count === 0 ? 'info' : undefined"
         >
-          {{ bucketLabel(b.bucket) }} · {{ b.file_count }} 个 · {{ formatBytes(b.total_bytes) }}
+          {{ bucketLabel(b.bucket) }} · {{ b.file_count.toLocaleString() }} 个 · {{ formatBytes(b.total_bytes) }}
         </ElTag>
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <ElTabs v-model="activeTab">
         <!-- 464 文件列表 + 465 引用标识 + 471 目录树浏览 + 预览 -->
         <ElTabPane label="文件浏览" name="browse">
@@ -92,7 +92,7 @@
             </ElSelect>
             <ElButton size="small" :loading="refChecking" @click="() => void batchCheckCurrentPage()">批量查引用（当前页）</ElButton>
           </div>
-          <div class="breadcrumb mt-3">
+          <div class="breadcrumb mt-4">
             <span class="text-xs text-g-500">当前目录：</span>
             <ElButton size="small" link type="primary" @click="goToPrefix('')">根目录</ElButton>
             <template v-for="(seg, i) in prefixSegments" :key="i">
@@ -107,8 +107,8 @@
               {{ f }} /
             </ElButton>
           </div>
-          <p v-if="browseErr" class="text-xs mt-3" style="color: #be123c">{{ browseErr }}</p>
-          <p v-if="browseLoading && browseRows.length === 0 && !browseErr" class="text-sm text-g-500 mt-3">正在读取文件…</p>
+          <p v-if="browseErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ browseErr }}</p>
+          <p v-if="browseLoading && browseRows.length === 0 && !browseErr" class="text-sm text-g-500 mt-4">正在读取文件…</p>
           <ElTable
             v-if="browseRows.length > 0 || !browseLoading"
             :data="browseVisibleRows"
@@ -191,13 +191,13 @@
             <ElButton size="small" :loading="orphanLoading" @click="() => void loadOrphans()">刷新</ElButton>
             <span class="text-xs text-g-500">共 {{ orphanTotal.toLocaleString('zh-CN') }} 个孤儿文件</span>
           </div>
-          <div v-if="lastDeleteResult" class="delete-result mt-3">
+          <div v-if="lastDeleteResult" class="delete-result mt-4">
             <div class="flex-cb">
               <strong class="text-sm">上次删除结果</strong>
               <ElButton size="small" link @click="lastDeleteResult = null">关闭</ElButton>
             </div>
             <p class="text-xs mt-1">已删 {{ lastDeleteResult.deleted.length }} 个；被拒绝 {{ lastDeleteResult.rejected.length }} 个；审计 #{{ lastDeleteResult.audit_id ?? '—' }}。</p>
-            <p v-if="lastDeleteResult.storageError" class="text-xs mt-1" style="color: #be123c">
+            <p v-if="lastDeleteResult.storageError" class="text-xs mt-1" style="color: var(--deai-danger)">
               注意：数据库记录已删，但 S3 实体清理失败：{{ lastDeleteResult.storageError }}。请稍后在存储桶里手动清理，不要当作已删干净。
             </p>
             <p v-else-if="lastDeleteResult.deleted.length > 0" class="text-xs mt-1">S3 实体已随记录一起清理。</p>
@@ -205,8 +205,8 @@
               {{ r.path }} —— {{ rejectReasonLabel(r) }}
             </div>
           </div>
-          <p v-if="orphanErr" class="text-xs mt-3" style="color: #be123c">{{ orphanErr }}</p>
-          <p v-if="orphanLoading && orphanRows.length === 0 && !orphanErr" class="text-sm text-g-500 mt-3">正在读取孤儿文件…</p>
+          <p v-if="orphanErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ orphanErr }}</p>
+          <p v-if="orphanLoading && orphanRows.length === 0 && !orphanErr" class="text-sm text-g-500 mt-4">正在读取孤儿文件…</p>
           <ElTable
             v-if="orphanRows.length > 0 || !orphanLoading"
             :data="orphanVisibleRows"
@@ -263,17 +263,17 @@
             <ElButton size="small" :loading="dupLoading" @click="() => void loadDuplicates()">刷新</ElButton>
             <span class="text-xs text-g-500">共 {{ duplicateGroups.length }} 组</span>
           </div>
-          <div v-if="lastDupResult" class="delete-result mt-3">
+          <div v-if="lastDupResult" class="delete-result mt-4">
             <div class="flex-cb">
               <strong class="text-sm">上次保留操作结果</strong>
               <ElButton size="small" link @click="lastDupResult = null">关闭</ElButton>
             </div>
             <div v-for="(line, i) in lastDupResult.lines" :key="i" class="text-xs mt-1">{{ line }}</div>
           </div>
-          <p v-if="dupErr" class="text-xs mt-3" style="color: #be123c">{{ dupErr }}</p>
-          <p v-if="dupLoading && duplicateGroups.length === 0 && !dupErr" class="text-sm text-g-500 mt-3">正在读取重复文件…</p>
-          <p v-if="!dupLoading && duplicateGroups.length === 0 && !dupErr" class="text-sm text-g-500 mt-3">没有发现重复文件。</p>
-          <div v-for="g in duplicateGroups" :key="`${g.bucket}:${g.etag ?? g.size}:${g.files[0]?.path ?? ''}`" class="art-card dup-group mt-3">
+          <p v-if="dupErr" class="text-xs mt-4" style="color: var(--deai-danger)">{{ dupErr }}</p>
+          <p v-if="dupLoading && duplicateGroups.length === 0 && !dupErr" class="text-sm text-g-500 mt-4">正在读取重复文件…</p>
+          <p v-if="!dupLoading && duplicateGroups.length === 0 && !dupErr" class="text-sm text-g-500 mt-4">没有发现重复文件。</p>
+          <div v-for="g in duplicateGroups" :key="`${g.bucket}:${g.etag ?? g.size}:${g.files[0]?.path ?? ''}`" class="art-card deai-card dup-group mt-4">
             <div class="flex-cb">
               <div>
                 <strong>{{ bucketLabel(g.bucket) }} · {{ g.kind === 'duplicate' ? '重复' : '疑似重复' }} · {{ g.file_count }} 份</strong>
@@ -315,14 +315,14 @@
       <template v-if="previewRow">
         <p class="text-xs text-g-500">{{ previewRow.bucket }} / {{ previewRow.path }}</p>
         <p class="text-xs text-g-500 mt-1">{{ kindLabel(previewKind) }} · {{ formatBytes(previewRow.size) }} · {{ previewRow.mimetype || '未知类型' }}</p>
-        <div v-if="previewLoading" class="text-sm text-g-500 mt-3">正在取预览地址…</div>
-        <p v-else-if="previewErr" class="text-sm mt-3" style="color: #be123c">{{ previewErr }}</p>
+        <div v-if="previewLoading" class="text-sm text-g-500 mt-4">正在取预览地址…</div>
+        <p v-else-if="previewErr" class="text-sm mt-4" style="color: var(--deai-danger)">{{ previewErr }}</p>
         <template v-else-if="previewKind === 'image' && previewSrc">
-          <img :src="previewSrc" :alt="previewRow.name" class="preview-media mt-3" />
+          <img :src="previewSrc" :alt="previewRow.name" class="preview-media mt-4" />
         </template>
-        <video v-else-if="previewKind === 'video' && previewSrc" :src="previewSrc" controls class="preview-media mt-3" />
-        <audio v-else-if="previewKind === 'audio' && previewSrc" :src="previewSrc" controls class="mt-3" style="width: 100%" />
-        <p v-else-if="previewKind === 'other'" class="text-sm text-g-500 mt-3">
+        <video v-else-if="previewKind === 'video' && previewSrc" :src="previewSrc" controls class="preview-media mt-4" />
+        <audio v-else-if="previewKind === 'audio' && previewSrc" :src="previewSrc" controls class="mt-4" style="width: 100%" />
+        <p v-else-if="previewKind === 'other'" class="text-sm text-g-500 mt-4">
           这个类型没有在线预览，只显示文件信息：上传人 {{ personName(previewRow.uploader || previewRow.owner) }}，上传时间
           {{ (previewRow.created_at || '').slice(0, 16).replace('T', ' ') || '—' }}。
         </p>
@@ -861,8 +861,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 900px) {
@@ -878,7 +878,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-value {
@@ -901,17 +901,17 @@
 
   .toolbar {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
 
   .chips-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .breadcrumb {
@@ -928,27 +928,27 @@
 
   .load-more {
     text-align: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .delete-result {
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     background: var(--el-fill-color-lighter);
   }
 
   .dup-group {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .dup-file {
     display: flex;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 0;
+    padding: var(--deai-space-1) 0;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
@@ -962,7 +962,7 @@
 
   .dup-file-tags {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }

@@ -6,7 +6,7 @@
       </template>
     </AdminPageHeader>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="filter-row">
         <ElSelect v-model="targetFilter" size="small" style="width: 180px" @change="() => void load(0)">
           <ElOption label="全部目标表" value="all" />
@@ -17,10 +17,10 @@
         </ElSelect>
         <span class="text-xs text-g-500">只记录成员资料、公告板、App 公告与活动四类表的改动；成员自改资料不在此列。</span>
       </div>
-      <p v-if="loadError" class="text-sm mt-3" style="color: #b0404f">读取失败：{{ loadError }}</p>
+      <p v-if="loadError" class="text-sm mt-4" style="color: var(--deai-danger)">读取失败：{{ loadError }}</p>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="table-scroll">
         <ElTable :data="versions" style="width: 100%" :empty-text="loadError ? '读取失败' : '暂无变更记录（有真实改动发生后才会产生记录）'">
           <ElTableColumn label="时间" width="170">
@@ -70,7 +70,7 @@
           layout="prev, pager, next"
           @current-change="(p: number) => void load((p - 1) * pageSize)"
         />
-        <span class="text-xs text-g-500">共 {{ total }} 条</span>
+        <span class="text-xs text-g-500">共 {{ total.toLocaleString() }} 条</span>
       </div>
     </div>
   </div>
@@ -186,7 +186,7 @@
   .filter-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
   }
 
@@ -195,9 +195,9 @@
   }
 
   .detail-box {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid #ebeef5;
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
   }
 
@@ -205,8 +205,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--deai-space-2);
     flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 </style>
