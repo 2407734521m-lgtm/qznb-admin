@@ -18,7 +18,7 @@
           <ElTableColumn label="数量" width="140">
             <template #default="{ row }">
               <span v-if="row.failed" style="color: var(--deai-danger)">读取失败</span>
-              <span v-else-if="row.isText">{{ row.value }}</span>
+              <span v-else-if="row.isText" :style="row.danger ? { color: 'var(--deai-danger)' } : undefined">{{ row.value }}</span>
               <span v-else class="todo-count">{{ row.value }}</span>
             </template>
           </ElTableColumn>
@@ -68,6 +68,8 @@
     value: number | string
     isText: boolean
     failed: boolean
+    /** 读数成功、但业务本身失败（如最近一次备份失败），文字走统一错误色；与 failed（读取失败）不是同一语义。 */
+    danger?: boolean
   }
 
   const router = useRouter()
@@ -250,7 +252,8 @@
           routeName: 'Backups',
           value: '失败，请检查',
           isText: true,
-          failed: false
+          failed: false,
+          danger: true
         })
       } else {
         next.push({
