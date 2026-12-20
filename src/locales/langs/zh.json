@@ -48,11 +48,20 @@
   "setting": {
     "menuType": {
       "title": "菜单布局",
-      "list": ["垂直", "水平", "混合", "双列"]
+      "list": [
+        "垂直",
+        "水平",
+        "混合",
+        "双列"
+      ]
     },
     "theme": {
       "title": "主题风格",
-      "list": ["浅色", "深色", "系统"]
+      "list": [
+        "浅色",
+        "深色",
+        "系统"
+      ]
     },
     "menu": {
       "title": "菜单风格"
@@ -62,11 +71,17 @@
     },
     "box": {
       "title": "盒子样式",
-      "list": ["边框", "阴影"]
+      "list": [
+        "边框",
+        "阴影"
+      ]
     },
     "container": {
       "title": "容器宽度",
-      "list": ["铺满", "定宽"]
+      "list": [
+        "铺满",
+        "定宽"
+      ]
     },
     "basics": {
       "title": "基础配置",
@@ -112,8 +127,14 @@
   "notice": {
     "title": "通知",
     "btnRead": "标为已读",
-    "bar": ["通知", "消息", "代办"],
-    "text": ["暂无"],
+    "bar": [
+      "通知",
+      "消息",
+      "代办"
+    ],
+    "text": [
+      "暂无"
+    ],
     "viewAll": "查看全部"
   },
   "worktab": {
@@ -203,10 +224,10 @@
     "evening": "晚上好！"
   },
   "exceptionPage": {
-    "gohome": "返回首页",
     "403": "抱歉，您无权访问该页面",
     "404": "抱歉，您访问的页面不存在",
-    "500": "抱歉，服务器出错了"
+    "500": "抱歉，服务器出错了",
+    "gohome": "返回首页"
   },
   "menus": {
     "login": {
@@ -223,57 +244,57 @@
     },
     "dashboard": {
       "title": "仪表盘",
-      "console": "工作台",
+      "console": "总览",
       "analysis": "分析页",
       "ecommerce": "电子商务"
     },
     "admin": {
-        "pending": "待处理",
-        "reviewCenter": "审核中心",
-        "loveWall": "表白墙",
-        "songWall": "歌声墙",
-        "game": "段位",
-        "moderate": "审核",
-        "feedback": "反馈",
-        "approvals": "审批中心",
-        "authorizedRequests": "开盒队列",
-        "members": "成员与权限",
-        "accounts": "成员管理",
-        "invite": "邀请码",
-        "mySecurity": "账户安全",
-        "memberSegments": "成员分群",
-        "messaging": "消息触达",
-        "communication": "沟通中心",
-        "broadcast": "广播",
-        "notifications": "通知中心",
-        "bulkEmail": "批量邮件",
-        "maintenanceSubscribers": "维护订阅",
-        "reportSubscriptions": "报表订阅",
-        "content": "内容与活动",
-        "board": "公告",
-        "events": "活动",
-        "contentManager": "内容管理",
-        "musicDownloads": "音乐下载记录",
-        "musicShared": "音乐共享账号",
-        "workbench": "工作台",
-        "analytics": "数据分析",
-        "system": "系统与发布",
-        "appCenter": "应用管理",
-        "nativeAppCenter": "原生版发布管理",
-        "appClickStats": "软件点击统计",
-        "release": "版本发布",
-        "backups": "备份与恢复",
-        "logs": "日志",
-        "security": "安全防护",
-        "systemMonitor": "安全与监控",
-        "guestAccess": "游客管理",
-        "settings": "设置",
-        "test": "测试",
-        "recruit": "招聘管理",
-        "cardsAdmin": "圣诞贺卡后台",
-        "zhiOrders": "给栀的工单",
-        "coupleQuiz": "情侣问答",
-        "opsStudio": "运营指挥台"
+      "pending": "待处理",
+      "reviewCenter": "审核中心",
+      "loveWall": "表白墙",
+      "songWall": "歌声墙",
+      "game": "段位",
+      "moderate": "审核",
+      "feedback": "反馈",
+      "approvals": "审批中心",
+      "authorizedRequests": "开盒队列",
+      "members": "成员与权限",
+      "accounts": "成员管理",
+      "invite": "邀请码",
+      "mySecurity": "账户安全",
+      "memberSegments": "成员分群",
+      "messaging": "消息触达",
+      "communication": "沟通中心",
+      "broadcast": "广播",
+      "notifications": "通知中心",
+      "bulkEmail": "批量邮件",
+      "maintenanceSubscribers": "维护订阅",
+      "reportSubscriptions": "报表订阅",
+      "content": "内容与活动",
+      "board": "公告",
+      "events": "活动",
+      "contentManager": "内容管理",
+      "musicDownloads": "音乐下载记录",
+      "musicShared": "音乐共享账号",
+      "workbench": "工作台",
+      "analytics": "数据分析",
+      "system": "系统与发布",
+      "appCenter": "应用管理",
+      "nativeAppCenter": "原生版发布管理",
+      "appClickStats": "软件点击统计",
+      "release": "版本发布",
+      "backups": "备份与恢复",
+      "logs": "日志",
+      "security": "安全防护",
+      "systemMonitor": "安全与监控",
+      "guestAccess": "游客管理",
+      "settings": "设置",
+      "test": "测试",
+      "recruit": "招聘管理",
+      "cardsAdmin": "圣诞贺卡后台",
+      "zhiOrders": "给栀的工单",
+      "coupleQuiz": "情侣问答",
+      "opsStudio": "运营指挥台"
     },
     "widgets": {
       "title": "组件中心",
