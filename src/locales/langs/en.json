@@ -249,6 +249,7 @@
         "chatRooms": "Group Chats",
         "broadcast": "Broadcast",
         "notifications": "Notification Center",
+        "notificationChannels": "Channels & Routes",
         "bulkEmail": "Bulk Email",
         "maintenanceSubscribers": "Maintenance Subscribers",
         "reportSubscriptions": "Report Subscriptions",

@@ -122,3 +122,13 @@
 - **抄的内容**：信任等级 0~4 模型（`TrustLevel.levels`：newuser / basic / member / regular / leader）、新人沙盒（新用户默认 0 级）、举报扣分（`SpamRule::AutoSilence` 的举报联动思想）、每日回分（连续无违规加分）、低于阈值自动限制（`UserSilencer` 的禁言思想）、申诉通道（纪律处理可申诉）、3 级宽恕期（近 6 个月无处罚才可到 3 级）。Discourse 是 Ruby on Rails + Ember 栈，无法原样跑在本站 TypeScript + Supabase 架构上，**没有照搬上游的 Ruby / Ember 代码**，模型已由后端按原样逐行移植成 SQL（主站 qznb 仓迁移 `supabase/migrations/20261220170000_wo55_big12_credit.sql`，后端 PR #1188）。Discourse 本身没有数字信用分，分数与阈值（初始 100、举报成立 -10、禁言 -15、每日回分 +2、限制 <60、恢复 ≥70）是本站适配层，数值只进 `credit_settings` 配置表、不进代码。
 - **实际做法**：新后台本仓只做前端（「安全与审批」分组「信用分与信任等级」页签：按分数升序的信用分列表、成员变动明细、仅超管的手动调分与锁定等级、配置读值展示，`src/utils/credit.ts`：RPC 封装与类型；`src/views/admin/credit/index.vue`）。改信用配置数值没有后端 RPC，不提供编辑入口。详见 `docs/credit-trust-levels.md`。
 - **明确声明本站自有代码**：8 个信用 RPC（`apply_credit_event`、`admin_adjust_credit`、`admin_set_credit_level`、`get_my_credit`、`get_member_credit`、`admin_list_credit`、`member_credit_allows`、`credit_daily_recovery`）与迁移、每日回分 Edge Function、新后台「信用分与信任等级」页签的前端代码、`src/utils/credit.ts` 与 `src/views/admin/credit/index.vue`，均为本站自有代码。
+
+---
+
+## Novu — 多渠道通知路由（工单 #55 新后台大功能第 13 批，wo55-520~528）
+
+- **来源**：novuhq/novu，https://github.com/novuhq/novu
+- **有没有许可证**：有，**MIT（核心）**（仓库根 `LICENSE-MIT` 原文即 MIT 全文，Copyright (c) 2019 Noti-fire Apps Ltd.；GitHub API 的 license 字段为 NOASSERTION；仓库另有 `LICENSE-ENTERPRISE` 与 `EE-PACKAGES-LICENSE`，企业包另有许可证，**本批不碰**；**清单记的 MIT（核心）与实查一致**）。
+- **抄的内容**：通知路由模型（通知 = 模板 + 收件人 + 渠道优先级，先推 A、失败 fallback 到 B；每个渠道一个 Provider；发送记录统一记）。Novu 是 TypeScript 栈，无法原样跑在本站 Supabase 架构上，**没有照搬上游的应用代码**，模型已由后端按原样逐行移植成 SQL + Edge Function（主站 qznb 仓迁移 `supabase/migrations/20261220180000_wo55_big13_notify.sql`，后端 PR #1190；Edge Function `dispatch-notification`）。默认路由 wechat(1) → qq(2) → email(3) → in_app(4)、渠道启用状态、成员默认偏好是本站适配层，数值只进种子行 / 配置，不进代码。
+- **实际做法**：新后台本仓只做前端（「消息与通知」分组「渠道与路由」页：渠道开关、wechat / qq 的 webhook 配置（只许超管）、路由优先级拖拽、发送记录按渠道 / 状态筛选与失败重试，`src/utils/notificationChannels.ts`：RPC 封装与类型；`src/views/admin/notificationChannels/index.vue`；通知中心页加入口链接）。权限：页面仅 admin / 超管（走 `my_role()`，含二级 PIN 门）；wechat / qq 的配置改动只许超管，后端再校验一次。详见 `docs/notify-channels-admin.md`。
+- **明确声明本站自有代码**：5 个通知路由 RPC（`admin_list_notification_channels`、`admin_upsert_notification_channel`、`admin_list_notification_routes`、`admin_set_notification_route`、`admin_list_notification_deliveries`）与迁移、分发 Edge Function、新后台「渠道与路由」页的前端代码、`src/utils/notificationChannels.ts` 与 `src/views/admin/notificationChannels/index.vue`，均为本站自有代码。

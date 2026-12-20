@@ -8,6 +8,9 @@
           <p class="text-xs text-g-500 mt-1">通知会出现在成员的通知中心，不代表系统推送或邮件送达。</p>
         </div>
         <ElButton size="small" @click="composeOpen = !composeOpen">{{ composeOpen ? '收起' : '新建通知' }}</ElButton>
+        <RouterLink to="/admin/messaging/notificationChannels">
+          <ElButton size="small">渠道与路由</ElButton>
+        </RouterLink>
       </div>
       <div v-if="composeOpen" class="compose-form">
         <div>
