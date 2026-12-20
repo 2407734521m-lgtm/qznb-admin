@@ -27,13 +27,13 @@
     <!-- 首页横幅 -->
     <div class="art-card p-5 mb-4">
       <div class="flex-cb mb-4">
-        <div>
+        <div class="min-w-0">
           <h3 class="text-base font-bold">首页 16:9 横幅</h3>
           <p class="text-xs text-g-500 mt-1">
             设置首页横幅文字和图片；可以直接上传一张图片（建议横向 16:9、不超过 5MB），也可以粘贴图片的 HTTPS 地址。
           </p>
         </div>
-        <span class="text-xs text-g-500">{{ isSuper ? '仅超级管理员可修改' : '仅超级管理员可修改，你可以查看当前设置' }}</span>
+        <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">{{ isSuper ? '仅超级管理员可修改' : '仅超级管理员可修改，你可以查看当前设置' }}</span>
       </div>
       <template v-if="isSuper">
         <div class="field">
@@ -63,8 +63,8 @@
       </template>
       <template v-else>
         <div class="detail-list">
-          <div class="detail-row"><span>横幅标题文字</span><span>{{ bannerText }}</span></div>
-          <div class="detail-row"><span>图片地址</span><span>{{ bannerUrl || '未设置' }}</span></div>
+          <div class="detail-row"><span>横幅标题文字</span><span class="detail-value">{{ bannerText }}</span></div>
+          <div class="detail-row"><span>图片地址</span><span class="detail-value">{{ bannerUrl || '未设置' }}</span></div>
         </div>
       </template>
     </div>
@@ -72,11 +72,11 @@
     <!-- 发布公告 -->
     <div class="art-card p-5 mb-4">
       <div class="flex-cb mb-4">
-        <div>
+        <div class="min-w-0">
           <h3 class="text-base font-bold">公告管理</h3>
           <p class="text-xs text-g-500 mt-1">发布后成员可见；草稿只有管理员能看到，定时到点自动发布。</p>
         </div>
-        <span class="text-xs text-g-500">共 {{ list.length }} 条</span>
+        <span class="text-xs text-g-500" style="white-space: nowrap; flex-shrink: 0">共 {{ list.length }} 条</span>
       </div>
       <div class="field">
         <label>公告标题（可选）</label>
@@ -113,14 +113,17 @@
     <!-- 公告列表 -->
     <div class="art-card p-5">
       <div class="flex-cb mb-4">
-        <div>
+        <div class="min-w-0">
           <h3 class="text-base font-bold">公告列表</h3>
           <p class="text-xs text-g-500 mt-1">最近 20 条管理员公告；撤下是软删除，进回收站。</p>
         </div>
-        <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
+        <div style="display: flex; gap: 6px; flex-shrink: 0">
+          <ElButton size="small" :disabled="!filteredRows.length" @click="exportBoardCsv">导出 CSV</ElButton>
+          <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
+        </div>
       </div>
       <ElInput v-model="query" placeholder="搜索公告标题或内容" clearable class="mb-3" style="width: 100%" />
-      <div class="toolbar">
+      <div class="toolbar filter-toolbar">
         <ElButton
           v-for="opt in statusFilterOptions"
           :key="opt.value"
@@ -137,7 +140,7 @@
       <p v-if="loading && list.length === 0" class="text-sm text-g-500 mt-3">正在加载公告…</p>
       <p v-else-if="filteredRows.length === 0" class="text-sm text-g-500 mt-3">暂无公告</p>
       <ElTable v-else :data="pagedRows" class="mt-3" style="width: 100%">
-        <ElTableColumn label="公告" min-width="280">
+        <ElTableColumn label="公告" min-width="200">
           <template #default="{ row }: { row: BoardRow }">
             <div class="cell-text">
               <b v-if="row.title">{{ row.title }} </b>{{ (row.content || '').slice(0, 80) }}
@@ -151,13 +154,13 @@
             </div>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="状态" width="150">
+        <ElTableColumn label="状态" width="110">
           <template #default="{ row }: { row: BoardRow }">
             <ElTag :type="statusTag(row.status)">{{ statusLabel[row.status] }}</ElTag>
             <div v-if="isScheduled(row) && row.publish_at" class="cell-sub">定时 · {{ formatShanghai(row.publish_at) }}</div>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" min-width="260">
+        <ElTableColumn label="操作" min-width="200" fixed="right">
           <template #default="{ row }: { row: BoardRow }">
             <div class="row-actions">
               <ElButton v-if="row.status === 'draft'" size="small" @click="() => void publishDraft(row)">发布</ElButton>
@@ -183,7 +186,7 @@
     </div>
 
     <!-- 修改发布时间 -->
-    <ElDialog v-model="editDialogOpen" title="修改发布时间" width="420px" @closed="editingId = null">
+    <ElDialog v-model="editDialogOpen" title="修改发布时间" width="min(420px, 92vw)" @closed="editingId = null">
       <div v-if="editingRow" class="mb-3 text-sm">
         <b v-if="editingRow.title">{{ editingRow.title }}<br /></b>{{ (editingRow.content || '').slice(0, 80) }}
       </div>
@@ -390,6 +393,31 @@
       return
     }
     list.value = (data ?? []) as BoardMessage[]
+  }
+
+  function exportBoardCsv(): void {
+    if (!filteredRows.value.length) return
+    const header = ['标题', '内容', '状态', '置顶', '受众', '创建时间', '发布时间', '过期时间']
+    const lines = filteredRows.value.map((r) => [
+      r.title || '',
+      r.content || '',
+      statusLabel[r.status],
+      r.is_pinned ? '是' : '否',
+      r.audience === 'app' ? '仅软件版' : '全部',
+      r.created_at || '',
+      r.publish_at || '',
+      r.expires_at || ''
+    ])
+    const csv =
+      '\uFEFF' +
+      [header, ...lines].map((row) => row.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '公告列表-' + new Date().toISOString().slice(0, 10) + '.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+    void logAdminAction('board_list_export', { count: filteredRows.value.length }).catch(() => undefined)
   }
 
   async function loadBanner() {
@@ -694,6 +722,17 @@
     margin-bottom: 8px;
   }
 
+  /* 状态筛选按钮等宽排布：窄屏下按列对齐换行，不再参差 */
+  .filter-toolbar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+
+  .filter-toolbar .el-button {
+    width: 100%;
+    margin-left: 0;
+  }
+
   .cell-text {
     font-size: 14px;
     overflow-wrap: anywhere;
@@ -727,5 +766,12 @@
 
   .detail-row span:first-child {
     color: var(--el-text-color-secondary);
+    flex-shrink: 0;
+  }
+
+  .detail-row .detail-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
   }
 </style>

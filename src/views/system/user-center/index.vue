@@ -6,13 +6,17 @@
     <div v-else class="relative flex-b mt-2.5 max-md:block max-md:mt-1">
       <div class="w-112 mr-5 max-md:w-full max-md:mr-0">
         <div class="art-card-sm relative p-9 pb-6 overflow-hidden text-center">
-          <img class="absolute top-0 left-0 w-full h-50 object-cover" src="@imgs/user/bg.webp" />
+          <div
+            class="absolute top-0 left-0 w-full h-50 bg-gradient-to-br from-[#f6c9d8] via-[#e8c8f0] to-[#c9d8f6]"
+            aria-hidden="true"
+          />
           <div class="relative z-10 w-20 h-20 mt-30 mx-auto">
             <img
               v-if="avatarUrl"
               class="w-20 h-20 object-cover border-2 border-white rounded-full"
               :src="avatarUrl"
               alt="avatar"
+              @error="avatarUrl = null"
             />
             <div
               v-else
@@ -195,7 +199,7 @@
       uid.value = user.id
       const { data, error } = await supabase
         .from('profiles')
-        .select('username, display_name, role, joined, created_at, avatar_path')
+        .select('username, display_name, role, created_at, avatar_path')
         .eq('id', user.id)
         .maybeSingle()
       if (error) {
@@ -206,13 +210,16 @@
       profile.displayName = (data?.display_name as string) ?? ''
       profile.email = user.email ?? ''
       profile.role = (data?.role as string) ?? ''
-      const joinedRaw = (data?.joined as string | null) ?? (data?.created_at as string | null) ?? ''
-      profile.joined = joinedRaw ? joinedRaw.slice(0, 10) : ''
+      // profiles.joined 是布尔值（是否已入班），不是日期；入班日期取 created_at。
+      const joinedRaw = (data?.created_at as string | null) ?? ''
+      profile.joined = joinedRaw ? String(joinedRaw).slice(0, 10) : ''
       profile.avatarPath = (data?.avatar_path as string | null) ?? null
       form.username = profile.username
       form.displayName = profile.displayName
       form.email = profile.email
       avatarUrl.value = await resolveAvatarUrl(profile.avatarPath)
+    } catch (e) {
+      loadError.value = `资料读取失败：${e instanceof Error ? e.message : '未知错误'}`
     } finally {
       loading.value = false
     }

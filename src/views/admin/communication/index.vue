@@ -6,7 +6,7 @@
           <h2 class="panel-title">沟通中心</h2>
           <p class="panel-sub">统一管理成员弹窗、站内通知和定向消息。预约广播到达设定时间后，在成员下一轮页面同步时显示。</p>
         </div>
-        <span class="panel-count">成员触达 · 查看统计 · 历史记录</span>
+        <ElButton size="small" type="primary" plain @click="goBroadcastHistory">查看统计 · 历史记录</ElButton>
       </div>
       <div class="chip-row" role="tablist" aria-label="沟通类型">
         <ElButton
@@ -41,7 +41,9 @@
         </div>
         <span class="panel-count">{{ selectedIds.length }}/100 已选</span>
       </div>
-      <p v-if="!isSuper" class="panel-note">批量定向成员消息仅限超级管理员使用。</p>
+      <p v-if="!isSuper" class="panel-note">
+        批量定向成员消息仅限超级管理员使用。若你是超级管理员却看到这句提示，可能是二级 PIN 未验证或已过期，请重新登录并验证 6 位二级 PIN 后再试。
+      </p>
       <template v-else>
         <div class="chip-row">
           <ElSelect v-model="templatePick" placeholder="套用广播模板" style="width: 260px" clearable>
@@ -148,6 +150,16 @@
 
   const section = ref<Section>('broadcast')
   const isSuper = ref(false)
+
+  /**
+   * 跳到弹窗广播的统计与历史区（同一页签内往下翻才看得到，页头给一个真入口）。
+   */
+  function goBroadcastHistory(): void {
+    section.value = 'broadcast'
+    nextTick(() => {
+      document.getElementById('broadcast-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
 
   // —— 定向成员消息（旧站 AdminCommunicationCenter 成员消息区） ——
   const members = ref<Member[]>([])

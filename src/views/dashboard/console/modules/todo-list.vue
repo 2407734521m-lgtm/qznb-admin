@@ -1,5 +1,5 @@
 <template>
-  <div class="art-card h-128 p-5 mb-5 max-sm:mb-4">
+  <div class="art-card h-128 max-sm:h-auto p-5 mb-5 max-sm:mb-4">
     <div class="art-card-header">
       <div class="title">
         <h4>待处理{{ total > 0 ? `（共 ${total} 件）` : '' }}</h4>

@@ -44,7 +44,7 @@ export const headerBarConfig: HeaderBarFeatureConfig = {
   },
   chat: {
     enabled: true,
-    description: '聊天功能，提供实时沟通'
+    description: '沟通中心入口，点开跳到广播 / 通知 / 定向消息页'
   },
   language: {
     enabled: true,
