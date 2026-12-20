@@ -223,9 +223,7 @@
     },
     "dashboard": {
       "title": "工作台",
-      "console": "总览",
-      "analysis": "分析页",
-      "ecommerce": "电子商务"
+      "console": "总览"
     },
     "admin": {
         "pending": "待处理",

@@ -223,9 +223,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "console": "Console",
-      "analysis": "Analysis",
-      "ecommerce": "Ecommerce"
+      "console": "Console"
     },
     "admin": {
         "pending": "Pending",
