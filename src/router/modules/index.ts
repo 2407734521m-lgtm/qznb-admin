@@ -26,4 +26,13 @@ export const userCenterRoute: AppRouteRecord = {
  * 导出所有模块化路由
  * 第一步只留工作台；其余菜单后续批次搬过去再放开。
  */
-export const routeModules: AppRouteRecord[] = [dashboardRoutes, adminPendingRoutes, adminMessagingRoutes, adminMembersRoutes, adminContentRoutes, adminWorkbenchRoutes, adminSystemRoutes, userCenterRoute]
+export const routeModules: AppRouteRecord[] = [
+  dashboardRoutes,
+  adminWorkbenchRoutes,
+  adminPendingRoutes,
+  adminContentRoutes,
+  adminMembersRoutes,
+  adminMessagingRoutes,
+  adminSystemRoutes,
+  userCenterRoute
+]
