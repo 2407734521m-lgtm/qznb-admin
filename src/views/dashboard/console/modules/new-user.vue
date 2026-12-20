@@ -1,5 +1,5 @@
 <template>
-  <div class="art-card p-5 h-128 max-sm:h-auto overflow-hidden mb-5 max-sm:mb-4">
+  <div class="art-card deai-card p-4 h-128 max-sm:h-auto overflow-hidden mb-4">
     <div class="art-card-header">
       <div class="title">
         <h4>最近加入</h4>
@@ -28,9 +28,9 @@
                   display: inline-flex;
                   align-items: center;
                   justify-content: center;
-                  width: 36px;
-                  height: 36px;
-                  border-radius: 8px;
+                  width: 32px;
+                  height: 32px;
+                  border-radius: var(--deai-radius-sm);
                   background: var(--art-primary);
                   color: #fff;
                   font-weight: 600;
@@ -43,7 +43,7 @@
           </template>
         </ElTableColumn>
         <ElTableColumn label="用户名" prop="username" min-width="80" />
-        <ElTableColumn label="注册时间" prop="joinedAt" min-width="110">
+        <ElTableColumn label="注册时间" prop="joinedAt" min-width="120">
           <template #default="scope">
             <span style="white-space: nowrap">{{ scope.row.joinedAt }}</span>
           </template>

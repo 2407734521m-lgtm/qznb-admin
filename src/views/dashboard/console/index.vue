@@ -3,7 +3,7 @@
   <div>
     <CardList></CardList>
 
-    <ElRow :gutter="20">
+    <ElRow :gutter="16">
       <ElCol :sm="24" :md="12" :lg="10">
         <ActiveUser />
       </ElCol>
@@ -12,7 +12,7 @@
       </ElCol>
     </ElRow>
 
-    <ElRow :gutter="20">
+    <ElRow :gutter="16">
       <ElCol :sm="24" :md="24" :lg="12">
         <NewUser />
       </ElCol>

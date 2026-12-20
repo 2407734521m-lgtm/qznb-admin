@@ -1,0 +1,106 @@
+/**
+ * 去 AI 味设计 token（第一批，2026-12-20）
+ *
+ * 全站唯一的去 AI 味 token 集中地：间距 / 颜色 / 圆角 / 字体 / 分隔线。
+ * 其他页面不要再各写一套 px 数值与十六进制色值，统一从这里取。
+ * 来源：docs/deai-audit.md（审计基底 origin/main dd2c0b7）。
+ */
+
+:root {
+  /* ============ 间距：8px 基准，只取 8 的倍数 ============ */
+  --deai-space-1: 8px;
+  --deai-space-2: 16px;
+  --deai-space-3: 24px;
+  --deai-space-4: 32px;
+  --deai-space-6: 48px;
+
+  /* 卡片之间 / 组之间 / 卡片内边距 */
+  --deai-gap-card: 16px;
+  --deai-gap-section: 24px;
+  --deai-pad-card: 16px;
+
+  /* ============ 颜色：单主色粉紫 + 中性灰阶 + 状态色各一 ============ */
+  /* 主色来源：src/config/index.ts systemMainColor 预设里的粉紫 #B48DF3，
+     第一批起固化为默认主色（systemMainColor[0] 同步改为该值）；
+     浅色马卡龙底色不变，不用深色底与视频紫。 */
+  --deai-primary: #b48df3;
+  --deai-primary-soft: #f3ecfd;
+
+  /* 中性灰阶：文字 / 次要文字 / 弱文字 / 边框 / 背景（沿用站内 --art-gray-* 的值） */
+  --deai-text: #323251;
+  --deai-text-secondary: #7987a1;
+  --deai-text-muted: #949eb7;
+  --deai-border: #e6eaeb;
+  --deai-bg: #fafbfc;
+  --deai-bg-card: #ffffff;
+
+  /* 状态色各一：成功 / 警告 / 错误 / 信息（取 Element Plus 覆盖的那一套） */
+  --deai-success: #13deb9;
+  --deai-warning: #ffae1f;
+  /* 错误色二选一：留 #be123c（审计建议），#b0404f 全仓不再用 */
+  --deai-danger: #be123c;
+  --deai-info: #5b8def;
+
+  /* ============ 边框与圆角 ============ */
+  /* 默认卡片去 1px 描边，只在确实需要分隔处留一条最淡的中性分隔线 */
+  --deai-border-subtle: #e6eaeb;
+  --deai-radius-card: 12px;
+  --deai-radius-sm: 8px;
+
+  /* ============ 字体 ============ */
+  /* 英文首选 Plus Jakarta Sans（@fontsource 本地打包，见 main.ts），中文走系统字体 */
+  --deai-font-sans: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* 桌面卡片内边距放宽到 24px，移动端保持 16px */
+@media (min-width: 768px) {
+  :root {
+    --deai-pad-card: 24px;
+  }
+}
+
+/* 全局字体栈：系统无衬线优先，英文首选 Plus Jakarta Sans */
+body {
+  font-family: var(--deai-font-sans);
+}
+
+/* 数字等宽：卡片、表格与统计数字全部 tabular-nums，避免数字跳动 */
+.art-card,
+.el-table,
+.deai-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/**
+ * 去 AI 味卡片：去掉 .art-card 的 1px 描边（app.scss 里 border-mode 下是 !important，
+ * 这里同样用 !important 覆盖），圆角统一取 token，靠间距与背景区分层级。
+ * 用法：class="art-card deai-card"，只在第一批总览样板页使用。
+ * 选择器写成 .art-card.deai-card，与 app.scss 里 [data-box-mode] .art-card 的
+ * !important 声明同级（均为两级类/属性），靠 deai-tokens 最后引入赢得层叠。
+ */
+.art-card.deai-card {
+  border: none !important;
+  border-radius: var(--deai-radius-card) !important;
+  box-shadow: none !important;
+}
+
+/* 最淡的中性分隔线：只用在确实需要分组分隔的行之间 */
+.deai-divider-b {
+  border-bottom: 1px solid var(--deai-border-subtle);
+}
+
+.deai-divider-b:last-child {
+  border-bottom: none;
+}
+
+/* 危险计数徽标：错误色 token + 胶囊圆角（总览待处理页用） */
+.deai-badge-danger {
+  background: var(--deai-danger);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}

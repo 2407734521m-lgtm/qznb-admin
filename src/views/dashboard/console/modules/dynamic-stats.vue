@@ -1,5 +1,5 @@
 <template>
-  <div class="art-card h-128 max-sm:h-auto p-5 mb-5 max-sm:mb-4">
+  <div class="art-card deai-card h-128 max-sm:h-auto p-4 mb-4">
     <div class="art-card-header">
       <div class="title">
         <h4>最近操作</h4>
@@ -14,7 +14,7 @@
     <div class="h-9/10 mt-2 overflow-hidden">
       <ElScrollbar>
         <div
-          class="h-17.5 leading-17.5 border-b border-g-300 text-sm overflow-hidden last:border-b-0"
+          class="h-18 leading-18 deai-divider-b text-sm overflow-hidden"
           v-for="item in list"
           :key="item.id"
         >

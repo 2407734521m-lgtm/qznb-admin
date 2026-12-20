@@ -53,28 +53,29 @@ import { echarts, type EChartsOption } from '@/plugins/echarts'
 import { storeToRefs } from 'pinia'
 import { useSettingStore } from '@/store/modules/setting'
 import { getCssVar } from '@/utils/ui'
+import {
+  DEAI_CHART_AXIS_LABEL,
+  DEAI_CHART_SPLIT_LINE,
+  DEAI_CHART_TOOLTIP_BORDER,
+  DEAI_CHART_TOOLTIP_TEXT,
+  deaiChartColors,
+  deaiTooltipValueFormatter,
+  formatChartNumber
+} from '@/utils/chart-theme'
 import type { BaseChartProps, ChartThemeConfig, UseChartOptions } from '@/types/component/chart'
 
-// 图表主题配置
+// 图表主题配置（去 AI 味第一批：配色走 chart-theme.ts，主色粉紫单色 + 中性灰，禁用多彩）
 export const useChartOps = (): ChartThemeConfig => ({
   /** */
   chartHeight: '16rem',
   /** 字体大小 */
   fontSize: 13,
   /** 字体颜色 */
-  fontColor: '#999',
+  fontColor: DEAI_CHART_AXIS_LABEL,
   /** 主题颜色 */
   themeColor: getCssVar('--el-color-primary-light-1'),
-  /** 颜色组 */
-  colors: [
-    getCssVar('--el-color-primary-light-1'),
-    '#4ABEFF',
-    '#EDF2FF',
-    '#14DEBA',
-    '#FFAF20',
-    '#FA8A6C',
-    '#FFAF20'
-  ]
+  /** 颜色组（旧 7 色含重复的 #FFAF20，已收敛为粉紫单色 + 中性灰） */
+  colors: deaiChartColors(getCssVar('--el-color-primary-light-1'))
 })
 
 // 常量定义
@@ -220,7 +221,7 @@ export function useChart(options: UseChartOptions = {}) {
     if (!styleCache.axisLine) {
       styleCache.axisLine = {
         show,
-        lineStyle: createLineStyle(isDark.value ? '#444' : '#EDEDED')
+        lineStyle: createLineStyle(isDark.value ? '#444' : DEAI_CHART_SPLIT_LINE)
       }
     }
     return styleCache.axisLine
@@ -234,7 +235,7 @@ export function useChart(options: UseChartOptions = {}) {
     if (!styleCache.splitLine) {
       styleCache.splitLine = {
         show,
-        lineStyle: createLineStyle(isDark.value ? '#444' : '#EDEDED', 1, 'dashed')
+        lineStyle: createLineStyle(isDark.value ? '#444' : DEAI_CHART_SPLIT_LINE, 1, 'dashed')
       }
     }
     return styleCache.splitLine
@@ -250,7 +251,9 @@ export function useChart(options: UseChartOptions = {}) {
       styleCache.axisLabel = {
         show,
         color: fontColor,
-        fontSize
+        fontSize,
+        // 数字千分位（分类轴的日期文案原样返回，见 chart-theme.ts）
+        formatter: (value: number | string) => formatChartNumber(value)
       }
     }
     return styleCache.axisLabel
@@ -268,15 +271,16 @@ export function useChart(options: UseChartOptions = {}) {
     animationEasing: 'quarticOut' as const
   })
 
-  // 获取统一的 tooltip 配置
+  // 获取统一的 tooltip 配置（数字千分位，见 chart-theme.ts）
   const getTooltipStyle = (trigger: 'item' | 'axis' = 'axis', customOptions: any = {}) => ({
     trigger,
     backgroundColor: isDark.value ? 'rgba(0, 0, 0, 0.8)' : 'rgba(255, 255, 255, 0.9)',
-    borderColor: isDark.value ? '#333' : '#ddd',
+    borderColor: isDark.value ? '#333' : DEAI_CHART_TOOLTIP_BORDER,
     borderWidth: 1,
     textStyle: {
-      color: isDark.value ? '#fff' : '#333'
+      color: isDark.value ? '#fff' : DEAI_CHART_TOOLTIP_TEXT
     },
+    valueFormatter: deaiTooltipValueFormatter(),
     ...customOptions
   })
 
@@ -291,7 +295,7 @@ export function useChart(options: UseChartOptions = {}) {
       },
       itemWidth: 12,
       itemHeight: 12,
-      itemGap: 20,
+      itemGap: 16,
       ...customOptions
     }
 

@@ -6,6 +6,7 @@
 <script setup lang="ts">
   import { useChartOps, useChartComponent } from '@/hooks/core/useChart'
   import { getCssVar } from '@/utils/ui'
+  import { deaiTooltipValueFormatter } from '@/utils/chart-theme'
   import { graphic, type EChartsOption } from '@/plugins/echarts'
   import type { BarChartProps, BarDataItem } from '@/types/component/chart'
 
@@ -17,6 +18,7 @@
     loading: false,
     isEmpty: false,
     colors: () => useChartOps().colors,
+    unit: '',
     borderRadius: 4,
 
     // 数据配置
@@ -149,7 +151,11 @@
           right: 0,
           left: 0
         }),
-        tooltip: props.showTooltip ? getTooltipStyle() : undefined,
+        tooltip: props.showTooltip
+          ? getTooltipStyle('axis', {
+              valueFormatter: deaiTooltipValueFormatter(props.unit ?? '')
+            })
+          : undefined,
         xAxis: {
           type: 'category',
           data: props.xAxisData,
