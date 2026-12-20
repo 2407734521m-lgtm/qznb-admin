@@ -646,7 +646,7 @@
               :type="pvVote === opt ? 'primary' : 'default'"
               @click="pvVote = opt"
             >
-              {{ pvVote === opt ? '●' : '○' }} {{ opt }}
+              <ArtSvgIcon :icon="pvVote === opt ? 'ri:radio-button-fill' : 'ri:radio-button-line'" class="vote-icon" /> {{ opt }}
             </ElButton>
           </div>
           <p v-if="pvOptions.length === 0" class="preview-note">还没有填投票选项（在发布表单里一行一个填写）。</p>
@@ -2699,6 +2699,10 @@
   }
 
   .sort-icon {
+    vertical-align: -2px;
+  }
+
+  .vote-icon {
     vertical-align: -2px;
   }
 </style>

@@ -384,7 +384,7 @@
       ledgerHasMore.value = ledgerRows.value.length < (res.data?.total ?? 0)
       ledgerOffset.value = ledgerRows.value.length
     }
-    // 等级与总分读 member_level 视图（契约 §5.2）。
+    // 等级与总分读 member_level 视图（契约 第5.2节）。
     const lv = await getMemberLevel(memberId)
     if (!lv.error && lv.data) memberLevel.value = lv.data
     const mb = await getMemberBadges(memberId)

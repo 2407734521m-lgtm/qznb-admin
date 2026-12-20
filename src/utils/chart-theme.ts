@@ -2,7 +2,7 @@
  * 去 AI 味图表主题（第一批，2026-12-20）
  *
  * ECharts 的配色 / 网格线 / 数字格式集中在这里，useChart.ts 复用它，不要另起一套。
- * 来源：docs/deai-audit.md §8（g）。
+ * 来源：docs/deai-audit.md 第8节（g）。
  */
 
 /** 主色粉紫（与 --deai-primary 同值，来源：config/index.ts systemMainColor 预设 #B48DF3） */

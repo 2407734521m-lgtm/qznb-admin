@@ -13,15 +13,15 @@ import { supabase } from '@/utils/supabase'
  * TypeScript + Supabase 架构上，记账与徽章判定已由后端按原样逐行移植成 SQL，
  * 本仓只调 RPC / 读表，不抄上游代码。见 THIRD_PARTY_NOTICES.md。
  *
- * 读他人账本的口径（契约 §1.1，实查后定）：没有“管理员读他人账本”的 RPC，
+ * 读他人账本的口径（契约 第1.1节，实查后定）：没有“管理员读他人账本”的 RPC，
  * 不要编一个去调；管理员读他人账本走 point_ledger 表直读，RLS pl_sel 明确放行
  * “my_role() 为 admin / super_admin（PIN 已验证）可读全部”，本人读自己亦同。
  * 未完成二级 PIN 的管理员 my_role() 返回 member，表直读只能看到自己的行，
  * 此时本页只展示自己的账本并提示先完成 PIN 验证。等级与总分读 member_level
- * 视图（契约 §5.2，前端直接查视图）。
+ * 视图（契约 第5.2节，前端直接查视图）。
  * 徽章改规则没有后端 RPC：本批只做展示与说明，不画改规则的按钮（不做假按钮）。
  *
- * 错误分流（契约 §2 通则）：P0001 业务错误（not authenticated / forbidden /
+ * 错误分流（契约 第2节 通则）：P0001 业务错误（not authenticated / forbidden /
  * invalid points / invalid ref_type / invalid limit / member not found）；
  * 42501 RLS 拒绝（未登录 / 非管理员 / 未完成二级 PIN）。
  */
@@ -342,7 +342,7 @@ export async function listMemberOptions(): Promise<MemberOption[]> {
   return ((data ?? []) as MemberOption[]) ?? []
 }
 
-/** 记账原因中文（契约 §4 分值表：发动态 +20、被点赞 +10、活动签到 +10、手动超管指定）。 */
+/** 记账原因中文（契约 第4节 分值表：发动态 +20、被点赞 +10、活动签到 +10、手动超管指定）。 */
 export function reasonLabel(reason: string): string {
   switch (reason) {
     case 'post_published':
@@ -358,7 +358,7 @@ export function reasonLabel(reason: string): string {
   }
 }
 
-/** 徽章规则 JSON 转中文说明（契约 §5.1：kind + op + min）。 */
+/** 徽章规则 JSON 转中文说明（契约 第5.1节：kind + op + min）。 */
 export function ruleText(rule: Record<string, unknown>): string {
   const kind = String(rule.kind ?? '')
   const op = String(rule.op ?? '>=')
@@ -378,14 +378,14 @@ export function ruleText(rule: Record<string, unknown>): string {
   }
 }
 
-/** 徽章中文显示名（仅前端展示建议，契约 §5.1；不存库）。 */
+/** 徽章中文显示名（仅前端展示建议，契约 第5.1节；不存库）。 */
 export function badgeZhName(name: string): string | null {
   if (name === 'First Contribution') return '初露锋芒'
   if (name === 'First Thousand Points') return '千分达成'
   return null
 }
 
-/** 等级名中文（契约 §5.2：badge_levels 分段，成员等级 = 已解锁徽章最高 level）。 */
+/** 等级名中文（契约 第5.2节：badge_levels 分段，成员等级 = 已解锁徽章最高 level）。 */
 export function levelNameZh(levelName: string): string {
   switch (levelName) {
     case 'beginner':
@@ -399,7 +399,7 @@ export function levelNameZh(levelName: string): string {
   }
 }
 
-/** 总分格式化（契约 §5.2 short_number：1000+ 显示 1K+、1000000+ 显示 1M+）。 */
+/** 总分格式化（契约 第5.2节 short_number：1000+ 显示 1K+、1000000+ 显示 1M+）。 */
 export function shortNumber(n: number): string {
   if (n >= 1000000000) return `${Math.floor(n / 1000000000)}B+`
   if (n >= 1000000) return `${Math.floor(n / 1000000)}M+`

@@ -17,7 +17,7 @@ export function fetchLogin(params: Api.Auth.LoginParams) {
 /**
  * 获取用户信息（真实数据，不再走演示接口）。
  * 从 Supabase 会话取当前用户，my_role 决定管理角色：
- * super_admin → R_SUPER，admin → R_ADMIN；其余角色拿不到菜单。
+ * super_admin 对应 R_SUPER，admin 对应 R_ADMIN；其余角色拿不到菜单。
  */
 export async function fetchGetUserInfo(): Promise<Api.Auth.UserInfo> {
   const {

@@ -193,7 +193,7 @@
         <!-- wo55-112/113 最近搜索（wo55-374 置顶搜索：最多 3 条，清空最近搜索不影响置顶） -->
         <div v-show="!searchVal && (recentSearches.length > 0 || pinnedSearches.length > 0)">
           <div v-if="pinnedSearches.length > 0" class="mb-2">
-            <p class="text-xs text-g-500">置顶搜索（最多 3 条，点 × 取消置顶）</p>
+            <p class="text-xs text-g-500">置顶搜索（最多 3 条，点 <ArtSvgIcon icon="ri:close-line" class="pin-close-icon" /> 取消置顶）</p>
             <div class="mt-1.5 flex flex-wrap gap-2">
               <ElTag
                 v-for="word in pinnedSearches"
@@ -1051,5 +1051,9 @@
     text-g-500
     shadow-[0_2px_0_var(--default-border-dashed)] 
     last-of-type:mr-1.5;
+  }
+
+  .pin-close-icon {
+    vertical-align: -2px;
   }
 </style>
