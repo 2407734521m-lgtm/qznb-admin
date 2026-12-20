@@ -1,6 +1,6 @@
 import { AppRouteRecord } from '@/types/router'
 import { dashboardRoutes } from './dashboard'
-import { adminPendingRoutes, adminMessagingRoutes, adminMembersRoutes, adminContentRoutes, adminWorkbenchRoutes, adminSystemRoutes } from './admin'
+import { adminMembersRoutes, adminMessagingRoutes, adminContentRoutes, adminDataRoutes, adminSecurityRoutes, adminOpsRoutes, adminAppsRoutes, adminSettingsRoutes, adminPendingLegacyRoutes, adminWorkbenchLegacyRoutes, adminSystemLegacyRoutes } from './admin'
 
 /**
  * 个人中心（只注册这一条，不整包引入 systemRoutes）：
@@ -25,15 +25,22 @@ export const userCenterRoute: AppRouteRecord = {
 /**
  * 导出所有模块化路由。
  * 数组顺序即后台一级菜单顺序；仅调整这里的顺序不会改变子路由 URL、组件或权限。
- * 新增分组时按「仪表盘 → 工作台 → 待处理 → 内容与活动 → 成员与权限 → 消息触达 → 系统与发布」排列。
+ * V2 一级菜单顺序：工作台 → 成员管理 → 内容管理 → 消息与通知 → 数据中心 →
+ * 安全与审批 → 系统运维 → 应用与版本 → 系统设置；末尾三组为旧路径保留
+ * （整组隐藏，不显示在菜单里）。
  */
 export const routeModules: AppRouteRecord[] = [
   dashboardRoutes,
-  adminWorkbenchRoutes,
-  adminPendingRoutes,
-  adminContentRoutes,
   adminMembersRoutes,
+  adminContentRoutes,
   adminMessagingRoutes,
-  adminSystemRoutes,
+  adminDataRoutes,
+  adminSecurityRoutes,
+  adminOpsRoutes,
+  adminAppsRoutes,
+  adminSettingsRoutes,
+  adminPendingLegacyRoutes,
+  adminWorkbenchLegacyRoutes,
+  adminSystemLegacyRoutes,
   userCenterRoute
 ]
