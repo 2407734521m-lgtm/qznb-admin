@@ -134,6 +134,10 @@ export const adminSecurityRoutes: AppRouteRecord = group('AdminSecurity', '/admi
   page('approvals', 'Approvals', '/admin/approvals', 'menus.admin.approvals', 'ri:stamp-line', SUPER),
   page('authorizedRequests', 'AuthorizedRequests', '/admin/authorizedRequests', 'menus.admin.authorizedRequests', 'ri:key-2-line', ALL),
   page('security', 'Security', '/admin/security', 'menus.admin.security', 'ri:shield-check-line', SUPER),
+  // 工单 #55 第 12 批：成员信用分 / 信任等级（511~519）。列表 admin / 超管均可见；
+  // 手动调分与锁定等级只许超管，前端按 my_role() 置灰（后端 admin_adjust_credit /
+  // admin_set_credit_level 再校验一次）。
+  page('credit', 'Credit', '/admin/credit', 'menus.admin.credit', 'ri:shield-star-line', ALL),
   page('logs', 'Logs', '/admin/logs', 'menus.admin.logs', 'ri:file-list-line', ALL),
   page('mySecurity', 'MySecurity', '/admin/mySecurity', 'menus.admin.mySecurity', 'ri:shield-keyhole-line', ALL)
 ])

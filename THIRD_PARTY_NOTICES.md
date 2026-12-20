@@ -112,3 +112,13 @@
 - **抄的内容**：积分账本模型（`reputations` → `point_ledger`）、分值规则（发动态 +20、被点赞 +10、活动签到 +10）、徽章判定（`BadgeType::qualifier()` → 规则 JSON）、徽章同步（通过即解锁、不通过即收回）、等级分段（`config/gamify.php` 的 `badge_levels`：beginner=1 / intermediate=2 / advanced=3）。PHP/Laravel 包无法原样跑在本站 TypeScript + Supabase 架构上，**没有照搬上游的 PHP 代码**，记账与徽章判定已由后端按原样逐行移植成 SQL（主站 qznb 仓迁移 `supabase/migrations/20261220160000_wo55_big11_points.sql`，后端 PR #1186）。
 - **实际做法**：新后台本仓只做前端（「成员管理」分组「积分与徽章」页签：账本流水、排行榜、徽章规则展示、仅超管的手动加 / 扣分，`src/utils/points.ts`：RPC 封装与类型；`src/views/admin/points/index.vue`）。读他人账本没有现成 RPC，走 `point_ledger` 表直读（RLS `pl_sel`，按契约 §1.1 放行 PIN 已验证的管理员读全部）；改徽章规则没有后端 RPC，不提供编辑入口。详见 `docs/points-badges.md`。
 - **明确声明本站自有代码**：6 个积分 RPC（`award_points`、`recheck_my_badges`、`get_my_ledger`、`list_badges`、`get_member_badges`、`get_points_leaderboard`）与迁移、`member_level` 视图、新后台「积分与徽章」页签的前端代码、`src/utils/points.ts` 与 `src/views/admin/points/index.vue`，均为本站自有代码。
+
+---
+
+## Discourse — 成员信用分 / 信任等级（工单 #55 新后台大功能第 12 批，wo55-511~519）
+
+- **来源**：discourse/discourse，https://github.com/discourse/discourse
+- **有没有许可证**：有，**GPL-2.0**（仓库根 `LICENSE.txt` 实查与 GitHub API 的 license 字段均为 GPL-2.0；**清单记的 GPL-2.0 与实查一致**）。
+- **抄的内容**：信任等级 0~4 模型（`TrustLevel.levels`：newuser / basic / member / regular / leader）、新人沙盒（新用户默认 0 级）、举报扣分（`SpamRule::AutoSilence` 的举报联动思想）、每日回分（连续无违规加分）、低于阈值自动限制（`UserSilencer` 的禁言思想）、申诉通道（纪律处理可申诉）、3 级宽恕期（近 6 个月无处罚才可到 3 级）。Discourse 是 Ruby on Rails + Ember 栈，无法原样跑在本站 TypeScript + Supabase 架构上，**没有照搬上游的 Ruby / Ember 代码**，模型已由后端按原样逐行移植成 SQL（主站 qznb 仓迁移 `supabase/migrations/20261220170000_wo55_big12_credit.sql`，后端 PR #1188）。Discourse 本身没有数字信用分，分数与阈值（初始 100、举报成立 -10、禁言 -15、每日回分 +2、限制 <60、恢复 ≥70）是本站适配层，数值只进 `credit_settings` 配置表、不进代码。
+- **实际做法**：新后台本仓只做前端（「安全与审批」分组「信用分与信任等级」页签：按分数升序的信用分列表、成员变动明细、仅超管的手动调分与锁定等级、配置读值展示，`src/utils/credit.ts`：RPC 封装与类型；`src/views/admin/credit/index.vue`）。改信用配置数值没有后端 RPC，不提供编辑入口。详见 `docs/credit-trust-levels.md`。
+- **明确声明本站自有代码**：8 个信用 RPC（`apply_credit_event`、`admin_adjust_credit`、`admin_set_credit_level`、`get_my_credit`、`get_member_credit`、`admin_list_credit`、`member_credit_allows`、`credit_daily_recovery`）与迁移、每日回分 Edge Function、新后台「信用分与信任等级」页签的前端代码、`src/utils/credit.ts` 与 `src/views/admin/credit/index.vue`，均为本站自有代码。
