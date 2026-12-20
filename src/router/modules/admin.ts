@@ -34,6 +34,39 @@ export const adminPendingRoutes: AppRouteRecord = {
       }
     },
     {
+      path: 'moderate',
+      name: 'Moderate',
+      component: '/admin/moderate',
+      meta: {
+        title: 'menus.admin.moderate',
+        icon: 'ri:shield-check-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'authorizedRequests',
+      name: 'AuthorizedRequests',
+      component: '/admin/authorizedRequests',
+      meta: {
+        title: 'menus.admin.authorizedRequests',
+        icon: 'ri:key-2-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'approvals',
+      name: 'Approvals',
+      component: '/admin/approvals',
+      meta: {
+        title: 'menus.admin.approvals',
+        icon: 'ri:stamp-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
       path: 'loveWall',
       name: 'LoveWall',
       component: '/admin/loveWall',
@@ -67,45 +100,12 @@ export const adminPendingRoutes: AppRouteRecord = {
       }
     },
     {
-      path: 'moderate',
-      name: 'Moderate',
-      component: '/admin/moderate',
-      meta: {
-        title: 'menus.admin.moderate',
-        icon: 'ri:shield-check-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
       path: 'feedback',
       name: 'Feedback',
       component: '/admin/feedback',
       meta: {
         title: 'menus.admin.feedback',
         icon: 'ri:message-2-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
-      path: 'approvals',
-      name: 'Approvals',
-      component: '/admin/approvals',
-      meta: {
-        title: 'menus.admin.approvals',
-        icon: 'ri:stamp-line',
-        keepAlive: false,
-        roles: ['R_SUPER']
-      }
-    },
-    {
-      path: 'authorizedRequests',
-      name: 'AuthorizedRequests',
-      component: '/admin/authorizedRequests',
-      meta: {
-        title: 'menus.admin.authorizedRequests',
-        icon: 'ri:key-2-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
@@ -140,6 +140,17 @@ export const adminMembersRoutes: AppRouteRecord = {
       }
     },
     {
+      path: 'segments',
+      name: 'MemberSegments',
+      component: '/admin/segments',
+      meta: {
+        title: 'menus.admin.memberSegments',
+        icon: 'ri:group-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
       path: 'invite',
       name: 'Invite',
       component: '/admin/invite',
@@ -157,17 +168,6 @@ export const adminMembersRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.admin.mySecurity',
         icon: 'ri:shield-keyhole-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
-      path: 'segments',
-      name: 'MemberSegments',
-      component: '/admin/segments',
-      meta: {
-        title: 'menus.admin.memberSegments',
-        icon: 'ri:group-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
@@ -197,23 +197,23 @@ export const adminMessagingRoutes: AppRouteRecord = {
       }
     },
     {
-      path: 'broadcast',
-      name: 'Broadcast',
-      component: '/admin/broadcast',
-      meta: {
-        title: 'menus.admin.broadcast',
-        icon: 'ri:megaphone-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
       path: 'notifications',
       name: 'Notifications',
       component: '/admin/notifications',
       meta: {
         title: 'menus.admin.notifications',
         icon: 'ri:notification-2-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'broadcast',
+      name: 'Broadcast',
+      component: '/admin/broadcast',
+      meta: {
+        title: 'menus.admin.broadcast',
+        icon: 'ri:megaphone-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
       }
@@ -325,28 +325,6 @@ export const adminContentRoutes: AppRouteRecord = {
       }
     },
     {
-      path: 'musicDownloads',
-      name: 'MusicDownloads',
-      component: '/admin/musicDownloads',
-      meta: {
-        title: 'menus.admin.musicDownloads',
-        icon: 'ri:download-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
-      path: 'musicShared',
-      name: 'MusicShared',
-      component: '/admin/musicShared',
-      meta: {
-        title: 'menus.admin.musicShared',
-        icon: 'ri:disc-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
       path: 'recruit',
       name: 'Recruit',
       component: '/admin/recruit',
@@ -366,6 +344,28 @@ export const adminContentRoutes: AppRouteRecord = {
         icon: 'ri:gift-line',
         keepAlive: false,
         roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'musicShared',
+      name: 'MusicShared',
+      component: '/admin/musicShared',
+      meta: {
+        title: 'menus.admin.musicShared',
+        icon: 'ri:disc-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'musicDownloads',
+      name: 'MusicDownloads',
+      component: '/admin/musicDownloads',
+      meta: {
+        title: 'menus.admin.musicDownloads',
+        icon: 'ri:download-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
       }
     }
   ]
@@ -387,17 +387,6 @@ export const adminWorkbenchRoutes: AppRouteRecord = {
   },
   children: [
     {
-      path: 'analytics',
-      name: 'Analytics',
-      component: '/admin/analytics',
-      meta: {
-        title: 'menus.admin.analytics',
-        icon: 'ri:line-chart-line',
-        keepAlive: false,
-        roles: ['R_SUPER']
-      }
-    },
-    {
       path: 'opsStudio',
       name: 'OpsStudio',
       component: '/admin/opsStudio',
@@ -406,6 +395,17 @@ export const adminWorkbenchRoutes: AppRouteRecord = {
         icon: 'ri:dashboard-line',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'analytics',
+      name: 'Analytics',
+      component: '/admin/analytics',
+      meta: {
+        title: 'menus.admin.analytics',
+        icon: 'ri:line-chart-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
       }
     }
   ]
@@ -471,28 +471,6 @@ export const adminSystemRoutes: AppRouteRecord = {
       }
     },
     {
-      path: 'backups',
-      name: 'Backups',
-      component: '/admin/backups',
-      meta: {
-        title: 'menus.admin.backups',
-        icon: 'ri:database-2-line',
-        keepAlive: false,
-        roles: ['R_SUPER']
-      }
-    },
-    {
-      path: 'logs',
-      name: 'Logs',
-      component: '/admin/logs',
-      meta: {
-        title: 'menus.admin.logs',
-        icon: 'ri:file-list-line',
-        keepAlive: false,
-        roles: ['R_SUPER', 'R_ADMIN']
-      }
-    },
-    {
       path: 'security',
       name: 'Security',
       component: '/admin/security',
@@ -510,6 +488,28 @@ export const adminSystemRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.admin.systemMonitor',
         icon: 'ri:monitor-line',
+        keepAlive: false,
+        roles: ['R_SUPER']
+      }
+    },
+    {
+      path: 'logs',
+      name: 'Logs',
+      component: '/admin/logs',
+      meta: {
+        title: 'menus.admin.logs',
+        icon: 'ri:file-list-line',
+        keepAlive: false,
+        roles: ['R_SUPER', 'R_ADMIN']
+      }
+    },
+    {
+      path: 'backups',
+      name: 'Backups',
+      component: '/admin/backups',
+      meta: {
+        title: 'menus.admin.backups',
+        icon: 'ri:database-2-line',
         keepAlive: false,
         roles: ['R_SUPER']
       }
