@@ -294,7 +294,7 @@
                   :aria-pressed="favorites.includes(tool.id)"
                   @click="toggleFavorite(tool.id)"
                 >
-                  {{ favorites.includes(tool.id) ? '★' : '☆' }}
+                  <ArtSvgIcon :icon="favorites.includes(tool.id) ? 'ri:star-fill' : 'ri:star-line'" />
                 </ElButton>
               </div>
               <h3 class="text-sm font-bold">{{ tool.title }}</h3>
@@ -319,7 +319,7 @@
               :aria-pressed="favorites.includes(tool.id)"
               @click="toggleFavorite(tool.id)"
             >
-              {{ favorites.includes(tool.id) ? '★' : '☆' }}
+              <ArtSvgIcon :icon="favorites.includes(tool.id) ? 'ri:star-fill' : 'ri:star-line'" />
             </ElButton>
           </div>
           <h3 class="text-sm font-bold">{{ tool.title }}</h3>
@@ -332,7 +332,7 @@
       <p v-if="!filteredTools.length" class="text-sm text-g-500 mt-3">没有匹配的工具。换一个关键词，或清除分类筛选。</p>
     </div>
 
-    <!-- 命令面板：自研轻量版（不引库），↑↓ 选、Enter 运行、Esc 关闭；仅支持中文子串与关键词匹配 -->
+    <!-- 命令面板：自研轻量版（不引库），上下键选择、Enter 运行、Esc 关闭；仅支持中文子串与关键词匹配 -->
     <ElDialog
       v-model="paletteOpen"
       title="命令面板：搜索 150 个工具"
@@ -362,7 +362,7 @@
         </button>
         <p v-if="paletteTools.length === 0" class="text-xs text-g-500 palette-empty">没有匹配的工具，换一个关键词试试。</p>
       </div>
-      <p class="text-xs text-g-500 mt-2">↑ ↓ 选择 · Enter 运行 · Esc 关闭</p>
+      <p class="text-xs text-g-500 mt-2">上下键选择 · Enter 运行 · Esc 关闭</p>
     </ElDialog>
   </div>
 </template>
@@ -1392,7 +1392,7 @@ return
 if (action === 'shortcuts') {
 showResult({
 title: tool.title,
-body: 'Ctrl / ⌘ + K 或 /：打开命令面板，可搜功能、关键词和具体记录\n↑ ↓：在命令面板里选择 · Enter：运行 · Esc：关闭命令面板\n在指挥台搜索框输入关键词：筛选 150 个工具\n\n注意：旧站的 g 后接字母快速跳页、Alt + 1–8 打开常用功能是旧后台外壳的全局快捷键，新后台外壳暂无这套快捷键，本页不提供。'
+body: 'Ctrl / Command + K 或 /：打开命令面板，可搜功能、关键词和具体记录\n上下键：在命令面板里选择 · Enter：运行 · Esc：关闭命令面板\n在指挥台搜索框输入关键词：筛选 150 个工具\n\n注意：旧站的 g 后接字母快速跳页、Alt + 1–8 打开常用功能是旧后台外壳的全局快捷键，新后台外壳暂无这套快捷键，本页不提供。'
 })
 return
 }

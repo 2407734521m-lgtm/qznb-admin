@@ -58,7 +58,7 @@ $admin-page: ":is([class^='admin-'][class$='-page'], [class*=' admin-'][class$='
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--deai-space-1);
   line-height: 1;
 }
 
@@ -125,17 +125,17 @@ $admin-page: ":is([class^='admin-'][class$='-page'], [class*=' admin-'][class$='
 /* 统计卡片按可用宽度自动分列，避免各页固定列数造成卡片过窄。 */
 #{$admin-page} .stat-grid {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
-  gap: 12px !important;
+  gap: var(--deai-space-2) !important;
 }
 
 #{$admin-page} .stat-cards {
   align-items: stretch;
-  gap: 10px !important;
+  gap: var(--deai-space-1) !important;
 }
 
 #{$admin-page} .filter-grid {
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important;
-  gap: 12px !important;
+  gap: var(--deai-space-2) !important;
 }
 
 #{$admin-page} .filter-grid > div {
@@ -146,8 +146,8 @@ $admin-page: ":is([class^='admin-'][class$='-page'], [class*=' admin-'][class$='
 #{$admin-page} .el-table .cell .el-button:not(.is-link):not(.el-button--text) {
   min-height: 30px !important;
   height: 30px !important;
-  padding-left: 10px !important;
-  padding-right: 10px !important;
+  padding-left: var(--deai-space-1) !important;
+  padding-right: var(--deai-space-1) !important;
 }
 
 #{$admin-page} .el-table .cell > .el-button,
@@ -158,7 +158,7 @@ $admin-page: ":is([class^='admin-'][class$='-page'], [class*=' admin-'][class$='
 }
 
 #{$admin-page} .el-table .cell .row-actions {
-  gap: 6px !important;
+  gap: var(--deai-space-1) !important;
 }
 
 #{$admin-page} .el-table .el-table__cell {
@@ -175,13 +175,13 @@ $admin-page: ":is([class^='admin-'][class$='-page'], [class*=' admin-'][class$='
 /* 页面区块标题与右侧操作区垂直居中；窄屏自然换行。 */
 #{$admin-page} .flex-cb {
   align-items: center;
-  gap: 10px;
+  gap: var(--deai-space-1);
 }
 
 @media (max-width: 760px) {
   #{$admin-page} .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    gap: var(--deai-space-1) !important;
   }
 
   #{$admin-page} .filter-grid {
@@ -202,6 +202,6 @@ $admin-page: ":is([class^='admin-'][class$='-page'], [class*=' admin-'][class$='
   #{$admin-page} .filter-row,
   #{$admin-page} .chip-row,
   #{$admin-page} .row-actions {
-    gap: 7px !important;
+    gap: var(--deai-space-1) !important;
   }
 }
