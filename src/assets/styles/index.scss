@@ -24,3 +24,7 @@
 
 // 管理后台按钮、工具栏、筛选区与表格的统一排列规范
 @use './admin-consistency.scss';
+
+// 去 AI 味设计 token（间距 / 颜色 / 圆角 / 字体，集中一处，见 deai-tokens.scss）
+// 放在最后引入：.art-card.deai-card 的去描边覆盖需要赢过 app.scss 的层叠
+@use './deai-tokens.scss';

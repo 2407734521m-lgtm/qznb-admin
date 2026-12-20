@@ -12,6 +12,7 @@
 <script setup lang="ts">
   import { graphic, type EChartsOption } from '@/plugins/echarts'
   import { getCssVar, hexToRgba } from '@/utils/ui'
+  import { deaiTooltipValueFormatter } from '@/utils/chart-theme'
   import { useChartOps, useChartComponent } from '@/hooks/core/useChart'
   import type { LineChartProps, LineDataItem } from '@/types/component/chart'
 
@@ -23,6 +24,7 @@
     loading: false,
     isEmpty: false,
     colors: () => useChartOps().colors,
+    unit: '',
 
     // 数据配置
     data: () => [0, 0, 0, 0, 0, 0, 0],
@@ -198,7 +200,11 @@
         right: 15,
         left: 0
       }),
-      tooltip: props.showTooltip ? getTooltipStyle() : undefined,
+      tooltip: props.showTooltip
+        ? getTooltipStyle('axis', {
+            valueFormatter: deaiTooltipValueFormatter(props.unit ?? '')
+          })
+        : undefined,
       xAxis: {
         type: 'category',
         boundaryGap: false,

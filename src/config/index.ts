@@ -116,10 +116,12 @@ const appConfig: SystemConfig = {
       textColor: 'rgba(#FFFFFF, 0.7)'
     }
   ],
-  // 系统主色
+  // 系统主色：第一批去 AI 味起默认主色固化为粉紫 #B48DF3
+  // （原预设第 2 位；来源见 src/assets/styles/deai-tokens.scss --deai-primary）。
+  // setting.ts 的 systemThemeColor 默认取 systemMainColor[0]，随之改为粉紫。
   systemMainColor: [
-    '#5D87FF',
     '#B48DF3',
+    '#5D87FF',
     '#1D84FF',
     '#60C041',
     '#38C0FC',

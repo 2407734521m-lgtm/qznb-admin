@@ -77,6 +77,8 @@ export interface BaseChartProps {
   isEmpty?: boolean
   /** 颜色配置 */
   colors?: string[]
+  /** tooltip 数值单位，如 '人'（去 AI 味图表主题，总览两图传 '人'，默认空） */
+  unit?: string
 }
 
 // 轴线显示控制接口 - 统一轴线相关配置

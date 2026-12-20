@@ -8,7 +8,9 @@
   --theme-color: var(--main-color);
 
   /* Theme Colors - OKLCH Format */
-  --art-primary: oklch(0.7 0.23 260);
+  /* 去 AI 味第一批：主色由蓝紫改为粉紫 #B48DF3，与 --deai-primary 同值
+     （来源：config/index.ts systemMainColor 预设；浅色马卡龙底色不变） */
+  --art-primary: #b48df3;
   --art-secondary: oklch(0.72 0.19 231.6);
   --art-error: oklch(0.73 0.15 25.3);
   --art-info: oklch(0.58 0.03 254.1);

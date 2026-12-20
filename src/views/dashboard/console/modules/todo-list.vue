@@ -1,10 +1,10 @@
 <template>
-  <div class="art-card h-128 max-sm:h-auto p-5 mb-5 max-sm:mb-4">
+  <div class="art-card deai-card h-128 max-sm:h-auto p-4 mb-4">
     <div class="art-card-header">
       <div class="title">
         <h4>待处理{{ total > 0 ? `（共 ${total} 件）` : '' }}</h4>
         <p>
-          五个待处理队列
+          待审核与待处理的队列
           <span v-if="loadError" class="text-danger">（读取失败）</span>
         </p>
       </div>
@@ -14,11 +14,15 @@
     <div class="h-[calc(100%-40px)] overflow-auto">
       <ElScrollbar>
         <p v-if="loading" class="text-sm text-g-500 mt-4">正在统计…</p>
-        <p v-else-if="!loadError && total === 0" class="text-sm mt-4" style="color: #2e7d4f">
+        <p
+          v-else-if="!loadError && total === 0"
+          class="text-sm mt-4"
+          style="color: var(--deai-success)"
+        >
           全部处理完了，没有积压。
         </p>
         <div
-          class="flex-cb h-17.5 border-b border-g-300 text-sm last:border-b-0"
+          class="flex-cb h-18 deai-divider-b text-sm"
           :class="item.to ? 'todo-row-link' : ''"
           v-for="item in list"
           :key="item.key"
@@ -26,17 +30,7 @@
           @click="item.to && go(item.to)"
         >
           <span class="text-sm">{{ item.label }}</span>
-          <span
-            v-if="item.count > 0"
-            style="
-              background: #b0404f;
-              color: #fff;
-              font-weight: 800;
-              font-size: 12px;
-              border-radius: 999px;
-              padding: 2px 9px;
-            "
-          >
+          <span v-if="item.count > 0" class="deai-badge-danger">
             {{ item.count }}
           </span>
           <span v-else class="text-xs text-g-500">无</span>
