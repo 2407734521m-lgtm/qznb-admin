@@ -17,17 +17,17 @@ import { supabase } from '@/utils/supabase'
  * 逐行移植成 SQL + Edge Function，本仓只调 RPC / 调 Edge Function，不抄上游代码。
  * 见 THIRD_PARTY_NOTICES.md。
  *
- * 默认值是本站适配层（契约 §5，改数值只改种子行 / 配置，不改代码）：
- * 默认路由 wechat(1) → qq(2) → email(3) → in_app(4)，站内信永远最后保底；
+ * 默认值是本站适配层（契约第 5 节，改数值只改种子行 / 配置，不改代码）：
+ * 默认路由按 wechat(1)、qq(2)、email(3)、in_app(4) 的顺序依次尝试，站内信永远最后保底；
  * 渠道启用：in_app / email 启用，wechat / qq 停用（未配 webhook_url）；
  * 成员默认偏好 {email:false, wechat:false, qq:false}，in_app 恒 true。
  *
- * 权限（契约 §3）：5 个管理 RPC 只许 admin / super_admin（走 my_role()，含二级
+ * 权限（契约第 3 节）：5 个管理 RPC 只许 admin / super_admin（走 my_role()，含二级
  * PIN 门，未完成二级 PIN 的管理员会话按成员处理）；wechat / qq 的配置改动只许
  * super_admin（webhook_url 一旦被改就能把通知引到外部地址，与改邮件发件域同级
  * 风险）。失败重试调 Edge Function dispatch-notification 的 retry 动作，须管理员 JWT。
  *
- * 错误分流（契约 §4 通则）：42501 未登录 / 权限不足 / 未完成二级 PIN；
+ * 错误分流（契约第 4 节通则）：42501 未登录 / 权限不足 / 未完成二级 PIN；
  * 22023 参数非法。config 只许 webhook_url 键、须 https://、≤500 字。
  */
 
@@ -221,7 +221,7 @@ export async function adminListNotificationDeliveries(
 
 /**
  * 527：失败重试——调 Edge Function dispatch-notification 的 retry 动作
- *（契约 §2 / §6：只对 status='failed' 的行重发，用该行存的标题 / 正文 / 链接
+ *（契约第 2 节 / 第 6 节：只对 status='failed' 的行重发，用该行存的标题 / 正文 / 链接
  * 快照重发同一渠道；其它状态返回 {retried:false}）。须管理员 JWT。
  */
 export async function retryDelivery(deliveryId: number): Promise<RpcResult<RetryResult>> {
@@ -244,7 +244,7 @@ export async function retryDelivery(deliveryId: number): Promise<RpcResult<Retry
   }
 }
 
-/** 渠道中文名（契约 §1.1：站内信 / 邮件 / 微信 / QQ）。 */
+/** 渠道中文名（契约第 1.1 节：站内信 / 邮件 / 微信 / QQ）。 */
 export function channelNameZh(channel: string): string {
   switch (channel) {
     case 'in_app':
@@ -260,7 +260,7 @@ export function channelNameZh(channel: string): string {
   }
 }
 
-/** 发送状态中文（契约 §1.3：pending / sent / failed / skipped 四态）。 */
+/** 发送状态中文（契约第 1.3 节：pending / sent / failed / skipped 四态）。 */
 export function deliveryStatusLabel(status: string): string {
   switch (status) {
     case 'pending':
@@ -276,7 +276,7 @@ export function deliveryStatusLabel(status: string): string {
   }
 }
 
-/** 失败 / 跳过原因中文（契约 §1.3 error_code）。 */
+/** 失败 / 跳过原因中文（契约第 1.3 节 error_code）。 */
 export function errorCodeLabel(code: string | null): string {
   if (!code) return '—'
   switch (code) {

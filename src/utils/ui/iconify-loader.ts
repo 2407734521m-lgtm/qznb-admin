@@ -26,7 +26,7 @@ import { addIcon } from '@iconify/vue'
 
 import { DEAI_OFFLINE_ICONS } from './deai-icons'
 
-// 去 AI 味各批换上的图标：点 1–3（星标 / 对勾 / 箭头 / 关闭）+ 点 5（单选框 / 关闭）
+// 去 AI 味各批换上的图标：点 1–3（星标 / 对勾 / 箭头 / 关闭）+ 点 5（单选框 / 关闭）+ 点 6（拖动）
 for (const [name, data] of Object.entries(DEAI_OFFLINE_ICONS)) {
   addIcon(name, data)
 }
