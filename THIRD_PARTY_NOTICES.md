@@ -102,3 +102,13 @@
 - **抄的内容**：只借 Formbricks 的问卷模型思路——问题列表（单选 / 多选 / 填空 / 评分 / 排序五种题型）+ 跳转规则 + 匿名限答一次 + 聚合统计。**没有照搬 Formbricks 的任何代码**（一行 AGPL 代码都没抄）。
 - **实际做法**：后端是本站自己的 Supabase RPC（主站 qznb 仓迁移 `supabase/migrations/20261220130000_wo55_big9_surveys.sql`，已应用生产库并验证通过；管理员列表补丁迁移 `supabase/migrations/20261220140000_wo55_big9_admin_list_surveys.sql`，后端 PR #1177）：`create_survey`（建问卷 / 投票）、`update_survey`（改问卷，状态只许 draft→open、draft→closed、open→closed）、`admin_list_surveys`（管理员列表，含草稿）、`list_surveys` / `get_survey`（成员读列表与详情）、`submit_survey_response`（提交答案）、`survey_results`（聚合统计，绝不返成员 id）、`close_expired_surveys`（到期自动截止，仅 service_role）；新后台本仓只做前端（「问卷调查」页签：全部状态列表 + 新建问卷 / 投票 + 问题编辑器 + 发布 / 截止 + 统计页，`src/utils/surveys.ts`：RPC 封装与类型、问题校验；`src/views/admin/surveys/index.vue`）。权限：建 / 改 / 列表仅 admin / 超管（走 `my_role()`，含二级 PIN 门，未完成二级 PIN 的管理员会话按成员处理，入口置灰、后端再校验一次）；统计进行中只许管理员与创建人看，其他成员报 42501 results not published，前端文案“结果将于截止后公示”。详见 `docs/surveys.md`。
 - **明确声明本站自有代码**：7 个问卷 RPC 与迁移、新后台「问卷调查」页签的前端代码、`src/utils/surveys.ts` 与 `src/views/admin/surveys/index.vue`，均为本站自有代码。
+
+---
+
+## laravel-gamify — 积分 / 徽章 / 等级成长体系（工单 #55 第 11 批，wo55-501~510）
+
+- **来源**：qcod/laravel-gamify，https://github.com/qcod/laravel-gamify
+- **有没有许可证**：有，**MIT**（仓库根 `LICENSE.md` 实查与 GitHub API 的 license 字段均为 MIT；**清单里记的 GPL-3.0 是错的，以实查为准**）。
+- **抄的内容**：积分账本模型（`reputations` → `point_ledger`）、分值规则（发动态 +20、被点赞 +10、活动签到 +10）、徽章判定（`BadgeType::qualifier()` → 规则 JSON）、徽章同步（通过即解锁、不通过即收回）、等级分段（`config/gamify.php` 的 `badge_levels`：beginner=1 / intermediate=2 / advanced=3）。PHP/Laravel 包无法原样跑在本站 TypeScript + Supabase 架构上，**没有照搬上游的 PHP 代码**，记账与徽章判定已由后端按原样逐行移植成 SQL（主站 qznb 仓迁移 `supabase/migrations/20261220160000_wo55_big11_points.sql`，后端 PR #1186）。
+- **实际做法**：新后台本仓只做前端（「成员管理」分组「积分与徽章」页签：账本流水、排行榜、徽章规则展示、仅超管的手动加 / 扣分，`src/utils/points.ts`：RPC 封装与类型；`src/views/admin/points/index.vue`）。读他人账本没有现成 RPC，走 `point_ledger` 表直读（RLS `pl_sel`，按契约 §1.1 放行 PIN 已验证的管理员读全部）；改徽章规则没有后端 RPC，不提供编辑入口。详见 `docs/points-badges.md`。
+- **明确声明本站自有代码**：6 个积分 RPC（`award_points`、`recheck_my_badges`、`get_my_ledger`、`list_badges`、`get_member_badges`、`get_points_leaderboard`）与迁移、`member_level` 视图、新后台「积分与徽章」页签的前端代码、`src/utils/points.ts` 与 `src/views/admin/points/index.vue`，均为本站自有代码。
