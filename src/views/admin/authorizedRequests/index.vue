@@ -2,24 +2,24 @@
   <div class="admin-authorized-requests-page">
     <!-- 统计卡：点卡切换筛选（口径与旧站 AdminAuthorizedRequests.tsx 一致：待办 = selected + pending；已办 = 其余） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="filter = 'todo'">
+      <div class="art-card deai-card stat-card" @click="filter = 'todo'">
         <div class="stat-value">{{ counts.todo }}</div>
         <div class="stat-label">待办</div>
         <div class="stat-hint">今日处理中 + 候选中</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'done'">
+      <div class="art-card deai-card stat-card" @click="filter = 'done'">
         <div class="stat-value">{{ counts.done }}</div>
         <div class="stat-label">已办</div>
         <div class="stat-hint">已完成 / 未找到 / 名额已用完</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'all'">
+      <div class="art-card deai-card stat-card" @click="filter = 'all'">
         <div class="stat-value">{{ counts.all }}</div>
         <div class="stat-label">全部</div>
         <div class="stat-hint">按申请时间排序，最多 100 项</div>
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">开盒申请队列</h3>
@@ -27,7 +27,7 @@
         </div>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
       </div>
-      <ElInput v-model="query" placeholder="搜索申请类型、内容、申请人…" clearable class="mb-3" style="width: 100%" />
+      <ElInput v-model="query" placeholder="搜索申请类型、内容、申请人…" clearable class="mb-4" style="width: 100%" />
       <div class="toolbar">
         <ElButton
           v-for="opt in filterOptions"
@@ -40,11 +40,11 @@
         </ElButton>
       </div>
       <p class="text-xs text-g-500">当前显示 {{ shown.length }} 条 · 已加载 {{ rows.length }} 条</p>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && rows.length === 0" class="text-sm text-g-500">正在加载开盒申请队列…</p>
-    <div v-else class="art-card p-5">
+    <div v-else class="art-card deai-card p-4">
       <ElTable :data="shown" style="width: 100%" :empty-text="rows.length === 0 ? '暂无申请。' : '这个筛选下没有申请。'">
         <ElTableColumn prop="request_type" label="类型" width="110">
           <template #default="{ row }">
@@ -81,7 +81,7 @@
         </ElTableColumn>
         <ElTableColumn label="操作" width="210" fixed="right">
           <template #default="{ row }">
-            <span v-if="row.status === 'selected'" style="display: inline-flex; gap: 6px; flex-wrap: wrap">
+            <span v-if="row.status === 'selected'" style="display: inline-flex; gap: var(--deai-space-1); flex-wrap: wrap">
               <ElButton size="small" type="danger" plain :disabled="busy === row.id" @click="() => void resolveRequest(row, false)">
                 未找到 / 递补
               </ElButton>
@@ -272,7 +272,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -313,7 +313,7 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 8px;
