@@ -2,7 +2,7 @@
   <div class="admin-notify-channels-page">
     <AdminPageHeader
       title="渠道与路由"
-      description="多渠道通知路由：通知按路由优先级依次尝试各渠道，先成功的渠道送达、其余跳过，失败自动换下一个。默认路由 微信 → QQ → 邮件 → 站内信，站内信永远最后保底。微信 / QQ 须先配 webhook 地址并由超管打开开关，未配之前只会跳过，不会报错。"
+      description="多渠道通知路由：通知按路由优先级依次尝试各渠道，先成功的渠道送达、其余跳过，失败自动换下一个。默认路由按微信、QQ、邮件、站内信的顺序依次尝试，站内信永远最后保底。微信 / QQ 须先配 webhook 地址并由超管打开开关，未配之前只会跳过，不会报错。"
     >
       <template #actions>
         <ElButton :loading="refreshing" @click="() => void refreshAll()">刷新数据</ElButton>
@@ -13,9 +13,9 @@
       当前会话未完成二级 PIN 验证（my_role() 返回 member）：渠道与路由只对管理员与超管开放。
       请先完成二级 PIN 验证再使用本页。
     </p>
-    <p v-if="loadErr" class="text-sm mb-4" style="color: #be123c">{{ loadErr }}</p>
+    <p v-if="loadErr" class="text-sm mb-4" style="color: var(--deai-danger)">{{ loadErr }}</p>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <ElTabs v-model="activeTab" @tab-change="() => void onTabChange()">
         <!-- 渠道开关 -->
         <ElTabPane label="渠道开关" name="channels">
@@ -74,7 +74,7 @@
               </template>
             </ElTableColumn>
           </ElTable>
-          <p class="text-xs text-g-500 mt-3">
+          <p class="text-xs text-g-500 mt-4">
             渠道开关调 admin_upsert_notification_channel（p_config=null 时保留旧配置）；
             微信 / QQ 的 webhook 配置改动只许超管（后端再校验一次），配置只许 webhook_url 一个键、
             须 https://、≤500 字。微信 / QQ 未配 webhook 时该渠道分发即跳过，不记失败。
@@ -96,7 +96,7 @@
               class="drag-list"
             >
               <div v-for="(ch, idx) in group.channels" :key="ch" class="drag-row">
-                <span class="drag-handle" title="拖动排序">⠿</span>
+                <span class="drag-handle" title="拖动排序"><ArtSvgIcon icon="ri:drag-move-line" class="drag-handle-icon" /></span>
                 <span class="font-bold text-sm">{{ idx + 1 }}. {{ channelNameZh(ch) }}</span>
                 <span class="text-xs text-g-500">{{ ch }}</span>
                 <span class="flex-1" />
@@ -132,7 +132,7 @@
             还没有任何路由配置（应至少有 default 类型一行）。
           </p>
 
-          <div class="mt-5 pt-4" style="border-top: 1px solid var(--el-border-color-lighter)">
+          <div class="mt-6 pt-4" style="border-top: 1px solid var(--deai-border-subtle)">
             <div class="field-label">新增通知类型路由</div>
             <div class="flex items-center gap-2 flex-wrap">
               <ElInput
@@ -154,7 +154,7 @@
               站内信默认勾选且不可取消（保底渠道，路由必须含 in_app）；类型名不合规或未含站内信时后端报 22023。
             </p>
           </div>
-          <p class="text-xs text-g-500 mt-3">
+          <p class="text-xs text-g-500 mt-4">
             路由列表调 admin_list_notification_routes；拖完整个列表一次提交调
             admin_set_notification_route（整型替换该类型的路由行）。没有该类型路由的通知走 default 路由。
           </p>
@@ -162,7 +162,7 @@
 
         <!-- 发送记录 -->
         <ElTabPane label="发送记录" name="deliveries">
-          <div class="flex items-center gap-2 flex-wrap mb-3">
+          <div class="flex items-center gap-2 flex-wrap mb-4">
             <ElSelect v-model="filterChannel" placeholder="按渠道筛选" clearable style="width: 160px" @change="() => void loadDeliveries(true)">
               <ElOption label="全部渠道" value="" />
               <ElOption v-for="ch in allChannels" :key="ch" :label="channelNameZh(ch)" :value="ch" />
@@ -225,7 +225,7 @@
               </template>
             </ElTableColumn>
           </ElTable>
-          <div v-if="deliveryTotal > pageSize" class="mt-4 flex justify-center items-center gap-3">
+          <div v-if="deliveryTotal > pageSize" class="mt-4 flex justify-center items-center gap-4">
             <ElButton size="small" :disabled="deliveryOffset === 0 || deliveriesLoading" @click="() => void changeDeliveryPage(-1)">
               上一页
             </ElButton>
@@ -238,7 +238,7 @@
               下一页
             </ElButton>
           </div>
-          <p class="text-xs text-g-500 mt-3">
+          <p class="text-xs text-g-500 mt-4">
             发送记录调 admin_list_notification_deliveries（行含收件人昵称）；失败行点“重试”调 Edge Function
             dispatch-notification 的 retry 动作，用该行存的标题 / 正文 / 链接快照重发同一渠道，非失败行不重发。
           </p>
@@ -442,7 +442,7 @@
       await loadRoutes()
       return
     }
-    ElMessage.success(`「${group.type}」的路由已保存：${group.channels.map(channelNameZh).join(' → ')}。`)
+    ElMessage.success(`「${group.type}」的路由已保存：${group.channels.map(channelNameZh).join('、')}。`)
     await loadRoutes()
   }
 
@@ -559,7 +559,7 @@
 <style scoped>
   .pin-tip {
     margin-bottom: 16px;
-    padding: 12px 16px;
+    padding: var(--deai-space-2);
     border-radius: 8px;
     background: #fff7ed;
     color: #9a3412;
@@ -574,9 +574,9 @@
   }
 
   .route-group {
-    margin-bottom: 20px;
-    padding: 14px;
-    border: 1px solid var(--el-border-color-lighter);
+    margin-bottom: var(--deai-space-3);
+    padding: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
   }
 
@@ -589,9 +589,9 @@
   .drag-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-1);
+    padding: var(--deai-space-1) var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-bg-color);
   }
@@ -599,7 +599,10 @@
   .drag-handle {
     cursor: grab;
     color: var(--el-text-color-secondary);
+  }
+
+  .drag-handle-icon {
     font-size: 16px;
-    line-height: 1;
+    vertical-align: -2px;
   }
 </style>
