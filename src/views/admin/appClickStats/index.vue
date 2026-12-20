@@ -1,7 +1,7 @@
 <template>
   <div class="admin-appclickstats-page">
     <!-- 页头：区间切换 + 刷新（口径与旧站 AdminAppClickStats.tsx 一致） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">软件点击统计</h3>
@@ -23,7 +23,7 @@
           {{ label }}
         </ElButton>
       </div>
-      <p v-if="error" class="text-xs mt-2" style="color: #b0404f">读取失败：{{ error }}</p>
+      <p v-if="error" class="text-xs mt-2" style="color: var(--deai-danger)">读取失败：{{ error }}</p>
     </div>
 
     <p v-if="loading && !stats" class="text-sm text-g-500 mb-4">正在读取…</p>
@@ -31,25 +31,25 @@
     <template v-if="stats">
       <!-- 核心指标卡 -->
       <div class="stat-grid mb-4">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ total.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">总点击（{{ range }} 天）</div>
           <div class="stat-hint">{{ totalDeltaHint }}</div>
-          <Sparkline :values="dailyValues" color="#5b8def" />
+          <Sparkline :values="dailyValues" color="#b48df3" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ dailyAvg.toFixed(1) }}</div>
           <div class="stat-label">日均点击</div>
           <div class="stat-hint">{{ totalDelta === null ? '与上期日均对比读取中' : `与上期日均相比 ${fmtDelta(totalDelta)}` }}</div>
           <Sparkline :values="dailyValues" color="#e8a33d" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ (peakDay?.total ?? 0).toLocaleString('zh-CN') }}</div>
           <div class="stat-label">最高单日</div>
           <div class="stat-hint">{{ peakDay ? `出现在 ${peakDay.day}` : '这段时间还没有点击记录' }}</div>
           <Sparkline :values="dailyValues" color="#67c23a" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activeApps }}</div>
           <div class="stat-label">有点击的软件</div>
           <div class="stat-hint">{{ total === 0 ? '这段时间还没有点击记录' : `共 ${APPS.length} 个 · 点下方榜单可下钻看明细` }}</div>
@@ -58,12 +58,12 @@
       </div>
 
       <!-- 每日点击趋势（纯 SVG 折线面积图，复用 analytics 的 LineChart，不引入新图表库） -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">每日点击趋势</h3>
         <p class="text-xs text-g-500 mt-1">点击量时间序列（{{ range }} 天）。</p>
         <LineChart
           :labels="dailySorted.map((d) => d.day.slice(5))"
-          :series="[{ key: 'clicks', label: '点击', color: '#5b8def', values: dailyValues }]"
+          :series="[{ key: 'clicks', label: '点击', color: '#b48df3', values: dailyValues }]"
           aria-label="每日点击量趋势"
         />
         <p v-if="total === 0 && !loading" class="text-xs text-g-500 mt-2">
@@ -73,8 +73,8 @@
 
       <div class="two-col mb-4">
         <!-- 按软件汇总 -->
-        <div class="art-card p-5">
-          <h3 class="text-base font-bold">按软件汇总（{{ range }} 天，共 {{ total }} 次）</h3>
+        <div class="art-card deai-card p-4">
+          <h3 class="text-base font-bold">按软件汇总（{{ range }} 天，共 {{ total.toLocaleString('zh-CN') }} 次）</h3>
           <p class="text-xs text-g-500 mt-1">点一行下钻看该软件的最近明细。</p>
           <div class="hbar-list" role="list" aria-label="按软件点击榜单">
             <button
@@ -86,7 +86,7 @@
               @click="drillToApp(item.key)"
             >
               <span class="hbar-label">{{ item.label }}</span>
-              <span class="hbar-track"><span class="hbar-fill" :style="{ width: `${barPct(item.value, appMax)}%`, background: '#5b8def' }" /></span>
+              <span class="hbar-track"><span class="hbar-fill" :style="{ width: `${barPct(item.value, appMax)}%`, background: '#b48df3' }" /></span>
               <span class="hbar-value">{{ item.value.toLocaleString('zh-CN') }}</span>
             </button>
             <p v-if="appBars.length === 0" class="text-xs text-g-500">暂无软件点击记录。</p>
@@ -94,7 +94,7 @@
         </div>
 
         <!-- 按动作汇总 -->
-        <div class="art-card p-5">
+        <div class="art-card deai-card p-4">
           <h3 class="text-base font-bold">按动作汇总</h3>
           <div class="toolbar mt-2">
             <ElButton
@@ -126,7 +126,7 @@
       </div>
 
       <!-- 按入口 / 设备 / 来源（最近 100 条明细中的分布，样本，不是全量统计） -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">按入口 / 设备 / 来源</h3>
         <p class="text-xs text-g-500 mt-1">最近 100 条明细中的分布（样本），不是全量统计。</p>
         <div class="sample-grid">
@@ -136,7 +136,7 @@
               <div v-for="item in sampleTop(rows, 'source')" :key="item.key" class="hbar-row-static" role="listitem">
                 <span class="hbar-label">{{ item.label }}</span>
                 <span class="hbar-track"><span class="hbar-fill" :style="{ width: `${barPct(item.value, sampleMax('source'))}%`, background: '#67c23a' }" /></span>
-                <span class="hbar-value">{{ item.value }}</span>
+                <span class="hbar-value">{{ item.value.toLocaleString('zh-CN') }}</span>
               </div>
               <p v-if="sampleTop(rows, 'source').length === 0" class="text-xs text-g-500">暂无明细。</p>
             </div>
@@ -147,7 +147,7 @@
               <div v-for="item in sampleTop(rows, 'device_label')" :key="item.key" class="hbar-row-static" role="listitem">
                 <span class="hbar-label">{{ item.label }}</span>
                 <span class="hbar-track"><span class="hbar-fill" :style="{ width: `${barPct(item.value, sampleMax('device_label'))}%`, background: '#67c23a' }" /></span>
-                <span class="hbar-value">{{ item.value }}</span>
+                <span class="hbar-value">{{ item.value.toLocaleString('zh-CN') }}</span>
               </div>
               <p v-if="sampleTop(rows, 'device_label').length === 0" class="text-xs text-g-500">暂无明细。</p>
             </div>
@@ -158,7 +158,7 @@
               <div v-for="item in sampleTop(rows, 'client_platform')" :key="item.key" class="hbar-row-static" role="listitem">
                 <span class="hbar-label">{{ item.label }}</span>
                 <span class="hbar-track"><span class="hbar-fill" :style="{ width: `${barPct(item.value, sampleMax('client_platform'))}%`, background: '#67c23a' }" /></span>
-                <span class="hbar-value">{{ item.value }}</span>
+                <span class="hbar-value">{{ item.value.toLocaleString('zh-CN') }}</span>
               </div>
               <p v-if="sampleTop(rows, 'client_platform').length === 0" class="text-xs text-g-500">暂无明细。</p>
             </div>
@@ -167,7 +167,7 @@
       </div>
 
       <!-- 明细 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="flex-cb mb-2">
           <div>
             <h3 class="text-base font-bold">{{ drillTitle ?? '最近 100 条明细' }}</h3>
@@ -182,7 +182,7 @@
             </ElButton>
           </div>
         </div>
-        <ElInput v-model="search" placeholder="搜成员、软件、动作或入口" clearable class="mb-3" style="max-width: 320px" />
+        <ElInput v-model="search" placeholder="搜成员、软件、动作或入口" clearable class="mb-4" style="max-width: 320px" />
         <ElTable :data="pageRows" style="width: 100%" empty-text="暂无明细记录。">
           <ElTableColumn label="时间" width="170">
             <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
@@ -201,12 +201,12 @@
           :page-size="10"
           layout="prev, pager, next"
           :total="filteredDetailRows.length"
-          class="mt-3"
+          class="mt-4"
         />
       </div>
     </template>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-sm font-bold">统计口径</h3>
       <p class="text-xs text-g-500 mt-1" style="line-height: 1.7">
         总点击与按软件/按动作汇总取自 admin_app_click_stats（p_days）；明细取自 admin_list_app_click_events（p_days、p_app、p_limit=100）。
@@ -526,7 +526,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   @media (max-width: 1100px) {
@@ -542,7 +542,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-value {
@@ -566,7 +566,7 @@
   .two-col {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   @media (max-width: 900px) {
@@ -577,34 +577,34 @@
 
   .toolbar {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
 
   .head-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
   }
 
   .hbar-list {
     display: grid;
-    gap: 8px;
-    margin-top: 12px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-2);
   }
 
   .hbar-row,
   .hbar-row-static {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--deai-space-1);
     min-width: 0;
   }
 
   button.hbar-row {
     width: 100%;
-    padding: 6px 8px;
+    padding: var(--deai-space-1);
     border: 1px solid transparent;
     border-radius: 8px;
     background: transparent;
@@ -658,8 +658,8 @@
 
   .sample-grid {
     display: grid;
-    gap: 16px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   .sample-title {

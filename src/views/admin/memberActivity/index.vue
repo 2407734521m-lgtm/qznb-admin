@@ -9,49 +9,49 @@
       </template>
     </AdminPageHeader>
 
-    <p v-if="statsError" class="text-sm mb-4" style="color: #b0404f">增长统计读取失败：{{ statsError }}</p>
+    <p v-if="statsError" class="text-sm mb-4" style="color: var(--deai-danger)">增长统计读取失败：{{ statsError }}</p>
     <p v-if="loading && !stats" class="text-sm text-g-500 mb-4">正在汇总数据…</p>
 
     <div v-if="stats" class="stat-grid">
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <p class="stat-label">总成员</p>
-        <p class="stat-value">{{ stats.members }}</p>
+        <p class="stat-value">{{ stats.members.toLocaleString() }}</p>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <p class="stat-label">近 7 日新增</p>
-        <p class="stat-value">{{ stats.new7 }}</p>
+        <p class="stat-value">{{ stats.new7.toLocaleString() }}</p>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <p class="stat-label">近 30 日新增</p>
-        <p class="stat-value">{{ stats.new30 }}</p>
+        <p class="stat-value">{{ stats.new30.toLocaleString() }}</p>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <p class="stat-label">超 30 天未登录</p>
-        <p class="stat-value">{{ dormantCount }}</p>
+        <p class="stat-value">{{ dormantCount.toLocaleString() }}</p>
         <p class="text-xs text-g-500">不含从未登录</p>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <p class="stat-label">从未登录</p>
-        <p class="stat-value">{{ neverCount }}</p>
+        <p class="stat-value">{{ neverCount.toLocaleString() }}</p>
       </div>
     </div>
 
-    <div v-if="stats" class="art-card p-5 mb-4">
-      <h3 class="text-base font-bold mb-3">30 天增长趋势</h3>
+    <div v-if="stats" class="art-card deai-card p-4 mb-4">
+      <h3 class="text-base font-bold mb-4">30 天增长趋势</h3>
       <LineChart
         :labels="trendLabels"
         :series="[
-          { key: 'daily', label: '每日新增', color: '#409eff', values: stats.dailyNew },
+          { key: 'daily', label: '每日新增', color: '#b48df3', values: stats.dailyNew },
           { key: 'total', label: '累计成员', color: '#67c23a', values: stats.cumulative }
         ]"
         aria-label="近 30 天每日新增成员与累计成员趋势"
       />
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold mb-1">沉寂成员（超 30 天未登录，前 20 名）</h3>
-      <p class="text-xs text-g-500 mb-3">按最后上线时间从早到晚排列；只显示用户名与显示名，不展示邮箱等隐私字段。</p>
-      <p v-if="accountsError" class="text-sm mb-3" style="color: #b0404f">沉寂名单读取失败：{{ accountsError }}</p>
+      <p class="text-xs text-g-500 mb-4">按最后上线时间从早到晚排列；只显示用户名与显示名，不展示邮箱等隐私字段。</p>
+      <p v-if="accountsError" class="text-sm mb-4" style="color: var(--deai-danger)">沉寂名单读取失败：{{ accountsError }}</p>
       <div class="table-scroll">
         <ElTable :data="dormantTop" style="width: 100%" :empty-text="accountsError ? '读取失败' : '暂无沉寂成员'">
           <ElTableColumn label="用户名" prop="username" min-width="120" />
@@ -65,9 +65,9 @@
       </div>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-base font-bold mb-1">从未登录（前 20 名）</h3>
-      <p class="text-xs text-g-500 mb-3">注册后从未登录过的账号，按注册时间从早到晚排列。</p>
+      <p class="text-xs text-g-500 mb-4">注册后从未登录过的账号，按注册时间从早到晚排列。</p>
       <div class="table-scroll">
         <ElTable :data="neverTop" style="width: 100%" :empty-text="accountsError ? '读取失败' : '暂无从未登录的成员'">
           <ElTableColumn label="用户名" prop="username" min-width="120" />
@@ -183,17 +183,17 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: var(--deai-space-2);
+    margin-bottom: var(--deai-space-2);
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-label {
     font-size: 12px;
-    color: #909399;
+    color: var(--deai-text-muted);
   }
 
   .stat-value {

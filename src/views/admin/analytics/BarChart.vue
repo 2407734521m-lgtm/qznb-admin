@@ -1,12 +1,12 @@
 <template>
   <div class="bar-chart">
     <svg viewBox="0 0 720 240" role="img" :aria-label="ariaLabel" class="bar-svg">
-      <line v-for="t in ticks" :key="t.v" :x1="PAD_L" :x2="712" :y1="t.y" :y2="t.y" stroke="#eee" stroke-width="1" />
-      <text v-for="t in ticks" :key="'t' + t.v" :x="PAD_L - 6" :y="t.y + 4" text-anchor="end" class="axis-text">{{ t.v }}</text>
+      <line v-for="t in ticks" :key="t.v" :x1="PAD_L" :x2="712" :y1="t.y" :y2="t.y" class="grid-line" />
+      <text v-for="t in ticks" :key="'t' + t.v" :x="PAD_L - 6" :y="t.y + 4" text-anchor="end" class="axis-text">{{ t.v.toLocaleString() }}</text>
       <rect v-for="b in bars" :key="b.label + b.x" :x="b.x" :y="b.y" :width="b.w" :height="b.h" :fill="color" rx="2">
-        <title>{{ b.label }}：{{ b.value }}</title>
+        <title>{{ b.label }}：{{ b.value.toLocaleString() }}</title>
       </rect>
-      <line :x1="PAD_L" :x2="712" :y1="BASE_Y" :y2="BASE_Y" stroke="#ddd" stroke-width="1" />
+      <line :x1="PAD_L" :x2="712" :y1="BASE_Y" :y2="BASE_Y" class="axis-line" />
       <text v-for="l in xLabels" :key="l.text + l.x" :x="l.x" :y="232" text-anchor="middle" class="axis-text">{{ l.text }}</text>
     </svg>
   </div>
@@ -20,7 +20,7 @@
 
   const props = withDefaults(
     defineProps<{ labels: string[]; values: number[]; color?: string; ariaLabel?: string }>(),
-    { color: '#5b8def', ariaLabel: '柱状图' }
+    { color: '#b48df3', ariaLabel: '柱状图' }
   )
 
   const maxVal = computed(() => Math.max(1, ...props.values))
@@ -38,9 +38,16 @@
       value: v
     }))
   })
-  const ticks = computed(() =>
-    [0, 0.5, 1].map((f) => ({ v: Math.round(maxVal.value * f), y: yOf(maxVal.value * f) }))
-  )
+  // Y 轴只出整数刻度：步进取整，刻度值与刻度位置一一对应（旧写法 f=0.5 时
+  // 标签 Math.round 后与位置错位，且百分比类小数最大值会出半值刻度）。
+  const ticks = computed(() => {
+    const top = Math.ceil(maxVal.value)
+    const step = Math.max(1, Math.ceil(top / 4))
+    const out: { v: number; y: number }[] = []
+    for (let v = 0; v <= top; v += step) out.push({ v, y: yOf(v) })
+    if (out[out.length - 1].v !== top) out.push({ v: top, y: yOf(top) })
+    return out
+  })
   const xLabels = computed(() => {
     const n = props.labels.length
     const step = Math.max(1, Math.ceil(n / 10))
@@ -52,7 +59,17 @@
 
 <style scoped>
   .bar-chart {
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
+  }
+
+  .grid-line {
+    stroke: var(--deai-border-subtle);
+    stroke-width: 0.5;
+  }
+
+  .axis-line {
+    stroke: var(--deai-border-subtle);
+    stroke-width: 1;
   }
 
   .bar-svg {
@@ -63,6 +80,6 @@
 
   .axis-text {
     font-size: 10px;
-    fill: #999;
+    fill: var(--deai-text-muted);
   }
 </style>

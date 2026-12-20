@@ -1,7 +1,7 @@
 <template>
   <div class="admin-analytics-page">
     <!-- 看板头：区间切换 + 刷新 + 导出（口径与旧站 AdminAnalyticsCenter 一致） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">数据分析中心</h3>
@@ -27,11 +27,11 @@
         <span class="text-xs text-g-500">上次刷新：{{ lastRefreshedAt ? new Date(lastRefreshedAt).toLocaleTimeString() : '尚未刷新' }}</span>
       </div>
       <p v-if="data" class="text-xs text-g-500 mt-2">统计区间：近 {{ data.days }} 天 · 更新于 {{ new Date(data.generated_at).toLocaleString() }}</p>
-      <p v-if="error" class="text-xs mt-2" style="color: #b0404f">读取失败：{{ error }}</p>
+      <p v-if="error" class="text-xs mt-2" style="color: var(--deai-danger)">读取失败：{{ error }}</p>
     </div>
 
     <!-- wo55-144 审核量异常波动提醒 -->
-    <div v-if="reviewSpike" class="art-card p-5 mb-4" role="alert" style="border: 1px solid #e8c87a; background: #fffaf0">
+    <div v-if="reviewSpike" class="art-card p-4 mb-4" role="alert" style="border: 1px solid #e8c87a; background: #fffaf0">
       <p class="text-sm font-bold" style="color: #7a5a12">今日举报与反馈量明显高于平时，请留意审核队列</p>
       <p class="text-xs text-g-500 mt-1">今日 {{ reviewSpike.today }} 条 · 前 7 天日均 {{ reviewSpike.avg.toFixed(1) }} 条</p>
     </div>
@@ -41,43 +41,43 @@
     <template v-if="totals">
       <!-- 核心指标卡 -->
       <div class="stat-grid mb-4">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ totals.members.toLocaleString() }}</div>
           <div class="stat-label">注册成员</div>
-          <div class="stat-hint">{{ signupDelta === null ? `其中 ${totals.joined_members} 人已加入` : `较上 7 天 ${fmtDelta(signupDelta)} · 其中 ${totals.joined_members} 人已加入` }}</div>
-          <Sparkline :values="series.map((i) => i.signups)" color="#5b8def" />
+          <div class="stat-hint">{{ signupDelta === null ? `其中 ${totals.joined_members.toLocaleString()} 人已加入` : `较上 7 天 ${fmtDelta(signupDelta)} · 其中 ${totals.joined_members.toLocaleString()} 人已加入` }}</div>
+          <Sparkline :values="series.map((i) => i.signups)" color="#b48df3" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ totals.new_members_7d.toLocaleString() }}</div>
           <div class="stat-label">近 7 天新增</div>
-          <div class="stat-hint">{{ signupDelta === null ? `近 30 天新增 ${totals.new_members_30d} 人` : `较上 7 天 ${fmtDelta(signupDelta)} · 近 30 天新增 ${totals.new_members_30d} 人` }}</div>
-          <Sparkline :values="series.map((i) => i.signups)" color="#5b8def" />
+          <div class="stat-hint">{{ signupDelta === null ? `近 30 天新增 ${totals.new_members_30d.toLocaleString()} 人` : `较上 7 天 ${fmtDelta(signupDelta)} · 近 30 天新增 ${totals.new_members_30d.toLocaleString()} 人` }}</div>
+          <Sparkline :values="series.map((i) => i.signups)" color="#b48df3" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ totals.content_active_7d.toLocaleString() }}</div>
           <div class="stat-label">近 7 天内容活跃成员</div>
           <div class="stat-hint">{{ activeDelta === null ? '按发布、评论、上传或发送消息去重' : `较上 7 天 ${fmtDelta(activeDelta)} · 按发布、评论、上传或发送消息去重` }}</div>
           <Sparkline :values="series.map((i) => i.content_active_members)" color="#e8a33d" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ totals.content_active_30d.toLocaleString() }}</div>
           <div class="stat-label">近 30 天内容活跃成员</div>
           <div class="stat-hint">{{ contentDelta === null ? '不是登录 DAU，不代表登录人数' : `内容活动较上 7 天 ${fmtDelta(contentDelta)} · 不是登录 DAU` }}</div>
           <Sparkline :values="contentTotals" color="#67c23a" />
         </div>
-        <div class="art-card stat-card clickable" @click="goToReviewCenter">
+        <div class="art-card deai-card stat-card clickable" @click="goToReviewCenter">
           <div class="stat-value">{{ todayPending === null ? '未统计' : todayPending.toLocaleString() }}</div>
           <div class="stat-label">今日待办数</div>
           <div class="stat-hint">今日举报与反馈提交数，点卡片去审核中心处理</div>
           <Sparkline :values="todayPendingSpark" color="#e6a23c" />
         </div>
-        <div class="art-card stat-card clickable" @click="goToMembers">
+        <div class="art-card deai-card stat-card clickable" @click="goToMembers">
           <div class="stat-value">{{ todaySignups === null ? '未统计' : todaySignups.toLocaleString() }}</div>
           <div class="stat-label">今日新增成员</div>
           <div class="stat-hint">今日新增注册成员，点卡片去成员管理</div>
-          <Sparkline :values="series.map((i) => i.signups)" color="#5b8def" />
+          <Sparkline :values="series.map((i) => i.signups)" color="#b48df3" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ avgDailySignups30d === null ? '未统计' : avgDailySignups30d.toFixed(1) }}</div>
           <div class="stat-label">近 30 天日均新增成员</div>
           <div class="stat-hint">近 30 天新增总数 / 实际天数</div>
@@ -86,23 +86,23 @@
       </div>
 
       <!-- wo55-160 周环比 -->
-      <div v-if="weekOverWeek" class="art-card p-5 mb-4">
+      <div v-if="weekOverWeek" class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">周环比</h3>
         <p class="text-xs text-g-500 mt-1">本周 = 近 7 天求和；上周 = 再往前 7 天求和。审核提交量 = 举报 + 反馈提交数；已处理审核数接口未提供，不在这里编造。</p>
-        <div class="stat-grid mt-3">
-          <div v-for="m in weekOverWeek" :key="m.label" class="art-card stat-card">
+        <div class="stat-grid mt-4">
+          <div v-for="m in weekOverWeek" :key="m.label" class="art-card deai-card stat-card">
             <div class="stat-value">{{ m.current.toLocaleString() }}</div>
             <div class="stat-label">本周{{ m.label }}</div>
-            <div class="stat-hint" :style="m.pct !== null && ((m.invert && m.pct > 0) || (!m.invert && m.pct < 0)) ? 'color: #b0404f' : ''">
-              {{ m.prev === null ? '上周对比未统计（区间不足 14 天）' : `上周 ${m.prev} · 变化 ${m.diff !== null && m.diff >= 0 ? '+' : ''}${m.diff}` }}
+            <div class="stat-hint" :style="m.pct !== null && ((m.invert && m.pct > 0) || (!m.invert && m.pct < 0)) ? 'color: var(--deai-danger)' : ''">
+              {{ m.prev === null ? '上周对比未统计（区间不足 14 天）' : `上周 ${(m.prev ?? 0).toLocaleString()} · 变化 ${m.diff !== null && m.diff >= 0 ? '+' : ''}${(m.diff ?? 0).toLocaleString()}` }}
             </div>
-            <Sparkline :values="m.spark" color="#5b8def" />
+            <Sparkline :values="m.spark" color="#b48df3" />
           </div>
         </div>
       </div>
 
       <!-- wo55-109/110/111 本周周报 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="flex-cb mb-2">
           <div>
             <h3 class="text-base font-bold">本周周报</h3>
@@ -119,7 +119,7 @@
       </div>
 
       <!-- wo55-232 今日日报 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="flex-cb mb-2">
           <div>
             <h3 class="text-base font-bold">今日日报</h3>
@@ -136,7 +136,7 @@
       </div>
 
       <!-- wo55-449 报表订阅 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="flex-cb mb-2">
           <div>
             <h3 class="text-base font-bold">报表订阅</h3>
@@ -148,18 +148,18 @@
           </div>
         </div>
 
-        <div v-if="reportSubs.length" class="stat-grid mt-3">
-          <div class="art-card stat-card">
+        <div v-if="reportSubs.length" class="stat-grid mt-4">
+          <div class="art-card deai-card stat-card">
             <div class="stat-value">{{ reportSubs.filter((s) => s.is_enabled).length }}</div>
             <div class="stat-label">启用中订阅</div>
             <div class="stat-hint">共 {{ reportSubs.length }} 个订阅</div>
           </div>
-          <div class="art-card stat-card">
+          <div class="art-card deai-card stat-card">
             <div class="stat-value">{{ reportSent7d }}</div>
             <div class="stat-label">近 7 天已发送</div>
             <div class="stat-hint">成功发送的报表邮件数</div>
           </div>
-          <div class="art-card stat-card">
+          <div class="art-card deai-card stat-card">
             <div class="stat-value">{{ reportFailedCount }}</div>
             <div class="stat-label">失败待重试</div>
             <div class="stat-hint">去「报表订阅」页签重试</div>
@@ -207,55 +207,55 @@
 
       <!-- wo55-088 成员活跃度 -->
       <div v-if="activityStats" class="stat-grid mb-4">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityStats.active7d.toLocaleString() }}</div>
           <div class="stat-label">近 7 天活跃成员</div>
           <div class="stat-hint">按最后活跃时间统计</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityStats.active30d.toLocaleString() }}</div>
           <div class="stat-label">近 30 天活跃成员</div>
           <div class="stat-hint">按最后活跃时间统计</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityStats.total.toLocaleString() }}</div>
           <div class="stat-label">总成员数</div>
           <div class="stat-hint">按最后活跃时间统计 · 含从未活跃成员</div>
         </div>
       </div>
-      <div v-else class="art-card p-5 mb-4">
-        <p v-if="activityError" class="text-xs" style="color: #b0404f">活跃数据读取失败：{{ activityError }}</p>
+      <div v-else class="art-card deai-card p-4 mb-4">
+        <p v-if="activityError" class="text-xs" style="color: var(--deai-danger)">活跃数据读取失败：{{ activityError }}</p>
         <p v-else class="text-xs text-g-500">正在汇总成员活跃数据…</p>
       </div>
 
       <!-- wo55-327 成员活跃度分档 -->
       <div class="stat-grid mb-4">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityBuckets === null ? '未统计' : activityBuckets.within7.toLocaleString() }}</div>
           <div class="stat-label">近 7 天活跃</div>
           <div class="stat-hint">最后活跃在 7 天内</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityBuckets === null ? '未统计' : activityBuckets.days8to30.toLocaleString() }}</div>
           <div class="stat-label">8–30 天活跃</div>
           <div class="stat-hint">最后活跃在 8–30 天前</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityBuckets === null ? '未统计' : activityBuckets.over30.toLocaleString() }}</div>
           <div class="stat-label">超 30 天未活跃</div>
           <div class="stat-hint">最后活跃在 30 天前</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ activityBuckets === null ? '未统计' : activityBuckets.never.toLocaleString() }}</div>
           <div class="stat-label">从未上线</div>
           <div class="stat-hint">无登录与在线心跳记录</div>
         </div>
       </div>
-      <p v-if="activityBuckets" class="text-xs text-g-500 mb-4">四档人数之和 = 总成员数 {{ activityBuckets.total }} 人；口径：最后活跃时间 = 登录时间与在线心跳两者较晚者（与成员管理 wo55-244 一致）。</p>
+      <p v-if="activityBuckets" class="text-xs text-g-500 mb-4">四档人数之和 = 总成员数 {{ activityBuckets.total.toLocaleString() }} 人；口径：最后活跃时间 = 登录时间与在线心跳两者较晚者（与成员管理 wo55-244 一致）。</p>
 
       <!-- wo55-089/090 活跃 Top 榜与沉寂提醒 -->
       <div v-if="activityStats" class="two-col mb-4">
-        <div class="art-card p-5">
+        <div class="art-card deai-card p-4">
           <h3 class="text-base font-bold">活跃成员 Top 榜</h3>
           <p class="text-xs text-g-500 mt-1">统计窗口：近 {{ topWindow }} 天内有活跃记录的成员，按最后活跃时间倒序取前 10 名；数据来源：admin_member_accounts 的最后活跃时间（登录或在线心跳两者较晚者）。</p>
           <div class="toolbar mt-2">
@@ -274,9 +274,9 @@
           </div>
         </div>
 
-        <div class="art-card p-5">
+        <div class="art-card deai-card p-4">
           <h3 class="text-base font-bold">沉寂成员提醒</h3>
-          <p class="text-xs text-g-500 mt-1">超过 30 天未活跃的成员共 {{ activityStats.dormantCount }} 人（含从未活跃），下面列出最久未活跃的前 10 名。</p>
+          <p class="text-xs text-g-500 mt-1">超过 30 天未活跃的成员共 {{ activityStats.dormantCount.toLocaleString() }} 人（含从未活跃），下面列出最久未活跃的前 10 名。</p>
           <ElTable :data="activityStats.dormantTop" style="width: 100%" empty-text="暂无沉寂成员">
             <ElTableColumn label="成员"><template #default="{ row }">{{ row.display_name || row.username }}</template></ElTableColumn>
             <ElTableColumn label="用户名" prop="username" />
@@ -284,23 +284,23 @@
             <ElTableColumn label="操作" width="110"><template #default><ElButton size="small" @click="goToMembers">去成员管理</ElButton></template></ElTableColumn>
           </ElTable>
           <div class="toolbar mt-2">
-            <ElButton size="small" :disabled="activityStats.dormantCount === 0" @click="notifyDormantMembers">通知沉寂成员（{{ activityStats.dormantCount }}）</ElButton>
+            <ElButton size="small" :disabled="activityStats.dormantCount === 0" @click="notifyDormantMembers">通知沉寂成员（{{ activityStats.dormantCount.toLocaleString() }}）</ElButton>
             <span class="text-xs text-g-500">{{ activityStats.dormantCount === 0 ? '暂无沉寂成员，无需通知' : '点后跳到通知中心，收件人已填好；只带入仍在班的成员（最多 100 位）' }}</span>
           </div>
         </div>
       </div>
 
       <!-- wo55-161/182/231 成员留存简表 -->
-      <div v-if="activity" class="art-card p-5 mb-4">
+      <div v-if="activity" class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">成员留存简表</h3>
         <p class="text-xs text-g-500 mt-1">按注册周分组：该周注册的成员中，近 7 天 / 近 30 天内仍有活跃记录（登录或在线心跳）的占比。注册不久的周留存天然偏高，仅作参考。</p>
         <template v-if="retentionCohorts && retentionCohorts.cohorts.length > 0">
           <ElTable :data="retentionCohorts.cohorts" style="width: 100%" empty-text="暂无留存数据">
             <ElTableColumn label="注册周"><template #default="{ row }">{{ row.weekStart.slice(5) }} 当周</template></ElTableColumn>
-            <ElTableColumn label="该周注册" prop="total" />
-            <ElTableColumn label="近 7 天仍活跃" prop="active7" />
+            <ElTableColumn label="该周注册"><template #default="{ row }">{{ row.total.toLocaleString() }}</template></ElTableColumn>
+            <ElTableColumn label="近 7 天仍活跃"><template #default="{ row }">{{ row.active7.toLocaleString() }}</template></ElTableColumn>
             <ElTableColumn label="7 天留存率"><template #default="{ row }">{{ row.rate7.toFixed(1) }}%</template></ElTableColumn>
-            <ElTableColumn label="近 30 天仍活跃" prop="active30" />
+            <ElTableColumn label="近 30 天仍活跃"><template #default="{ row }">{{ row.active30.toLocaleString() }}</template></ElTableColumn>
             <ElTableColumn label="30 天留存率"><template #default="{ row }">{{ row.rate30.toFixed(1) }}%</template></ElTableColumn>
           </ElTable>
           <div class="toolbar mt-2">
@@ -309,7 +309,7 @@
           <div class="mt-4">
             <h4 class="text-sm font-bold">留存趋势（近 30 天活跃占比）</h4>
             <p class="text-xs text-g-500 mt-1">各注册周的成员中，近 30 天内仍有活跃记录的占比（纵轴为百分比）。</p>
-            <BarChart :labels="retentionBarLabels" :values="retentionBarValues" aria-label="各注册周近 30 天活跃占比柱状图" color="#5b8def" />
+            <BarChart :labels="retentionBarLabels" :values="retentionBarValues" aria-label="各注册周近 30 天活跃占比柱状图" color="#b48df3" />
           </div>
           <p v-if="retentionCohorts.missingCreated > 0" class="text-xs text-g-500 mt-2">另有 {{ retentionCohorts.missingCreated }} 人无注册日期，未计入分组。</p>
         </template>
@@ -318,13 +318,13 @@
           <p class="text-xs text-g-500 mt-2">暂无留存数据</p>
         </template>
       </div>
-      <div v-else class="art-card p-5 mb-4">
-        <p v-if="activityError" class="text-xs" style="color: #b0404f">留存数据读取失败：{{ activityError }}</p>
+      <div v-else class="art-card deai-card p-4 mb-4">
+        <p v-if="activityError" class="text-xs" style="color: var(--deai-danger)">留存数据读取失败：{{ activityError }}</p>
         <p v-else class="text-xs text-g-500">正在汇总成员留存数据…</p>
       </div>
 
       <!-- wo55-181/253 趋势图区间切换 + 每日内容活动趋势 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">每日内容活动趋势</h3>
         <p class="text-xs text-g-500 mt-1">按每日创建时间统计。已删除的动态和评论不计入；聊天仅统计消息数量，不读取消息正文。</p>
         <div class="toolbar mt-2">
@@ -343,33 +343,33 @@
         <ElButton :type="trendVisible.members ? 'primary' : 'default'" size="small" @click="trendVisible.members = !trendVisible.members">累计注册曲线</ElButton>
       </div>
 
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">每日审核趋势</h3>
         <p class="text-xs text-g-500 mt-1">按每日创建时间统计举报与反馈的提交数。只计数量，不展示举报/反馈内容与提交人。</p>
         <LineChart v-if="trendVisible.reports || trendVisible.feedbacks" :labels="trendLabels" :series="reviewTrendSeries" aria-label="每日举报与反馈提交数趋势" />
         <p v-else class="text-xs text-g-500 mt-2">举报与反馈曲线已隐藏，点上方开关恢复显示。</p>
       </div>
 
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">注册成员累计趋势</h3>
         <p class="text-xs text-g-500 mt-1">按当日累计注册成员。区间末日等于当前注册总数，往前按每日新增倒推；区间开始前的注册数只进基数，不拆日。</p>
         <LineChart v-if="trendVisible.members" :labels="trendLabels" :series="memberTrendSeries" aria-label="累计注册成员趋势" />
         <p v-else class="text-xs text-g-500 mt-2">累计注册曲线已隐藏，点上方开关恢复显示。</p>
       </div>
 
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">内容增长</h3>
         <p class="text-xs text-g-500 mt-1">每日内容活动总量（动态 + 评论 + 照片 + 聊天消息）。</p>
         <BarChart :labels="trendLabels" :values="trendContentTotals" aria-label="每日内容活动总量柱状图" color="#67c23a" />
       </div>
 
       <div class="two-col mb-4">
-        <div class="art-card p-5">
+        <div class="art-card deai-card p-4">
           <h3 class="text-base font-bold">内容占比</h3>
           <p class="text-xs text-g-500 mt-1">累计内容按类型分布。</p>
           <DonutChart :segments="shareSegments" center-label="累计内容" />
         </div>
-        <div class="art-card p-5">
+        <div class="art-card deai-card p-4">
           <h3 class="text-base font-bold">内容排行</h3>
           <p class="text-xs text-g-500 mt-1">按累计数量排序。</p>
           <ElTable :data="rankRows" style="width: 100%" empty-text="暂无内容统计">
@@ -381,18 +381,18 @@
         </div>
       </div>
 
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">最近 7 天每日明细</h3>
         <ElTable :data="recentDays" style="width: 100%" empty-text="暂无每日明细">
           <ElTableColumn label="日期"><template #default="{ row }">{{ new Date(row.day).toLocaleDateString() }}</template></ElTableColumn>
-          <ElTableColumn label="注册" prop="signups" />
-          <ElTableColumn label="内容活动"><template #default="{ row }">{{ row.posts + row.comments + row.photos + row.chat_messages }}</template></ElTableColumn>
-          <ElTableColumn label="活跃成员" prop="content_active_members" />
+          <ElTableColumn label="注册"><template #default="{ row }">{{ row.signups.toLocaleString() }}</template></ElTableColumn>
+          <ElTableColumn label="内容活动"><template #default="{ row }">{{ (row.posts + row.comments + row.photos + row.chat_messages).toLocaleString() }}</template></ElTableColumn>
+          <ElTableColumn label="活跃成员"><template #default="{ row }">{{ row.content_active_members.toLocaleString() }}</template></ElTableColumn>
         </ElTable>
       </div>
     </template>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-sm font-bold">统计口径</h3>
       <p class="text-xs text-g-500 mt-1" style="line-height: 1.7">
         “内容活跃成员”按当日有发布动态、评论、上传照片、普通留言、发送聊天、表白墙或歌声墙内容的不同账号去重。它不等于登录活跃人数。举报与反馈趋势只计每日提交数量，不展示内容与提交人；累计注册曲线按区间末日注册总数往前按每日新增倒推。所有统计只返回聚合数值，不包含账号 ID、邮箱、聊天内容或帖子正文。成员活跃度另取自超管专用的 admin_member_accounts，按最后活跃时间（登录时间与在线心跳两者较晚者）统计，仅超管可见，不展示邮箱与内容。周环比口径：本周为近 7 天求和，上周为再往前 7 天求和，区间不足 14 天时上周对比写「未统计」；审核提交量为举报与反馈提交数之和，已处理审核数接口未提供。成员留存简表口径：按注册周（UTC 周一分组）统计该周注册成员中近 7 天 / 近 30 天内仍有活跃记录的占比，注册日期缺失的成员不计入分组。
@@ -795,7 +795,7 @@
     if (!totals.value) return []
     const t = totals.value
     return [
-      { label: '社区动态', value: t.posts, color: '#5b8def' },
+      { label: '社区动态', value: t.posts, color: '#b48df3' },
       { label: '评论', value: t.comments, color: '#e6a23c' },
       { label: '相册照片', value: t.photos, color: '#e8a33d' },
       { label: '聊天消息', value: t.chat_messages, color: '#67c23a' },
@@ -826,7 +826,7 @@
   })
 
   const contentTrendSeries = computed((): LineSeries[] => [
-    { key: 'posts', label: '动态', color: '#5b8def', values: trendSeries.value.map((i) => i.posts) },
+    { key: 'posts', label: '动态', color: '#b48df3', values: trendSeries.value.map((i) => i.posts) },
     { key: 'comments', label: '评论', color: '#e6a23c', values: trendSeries.value.map((i) => i.comments) },
     { key: 'photos', label: '照片', color: '#e8a33d', values: trendSeries.value.map((i) => i.photos) },
     { key: 'chat_messages', label: '聊天消息', color: '#67c23a', values: trendSeries.value.map((i) => i.chat_messages) }
@@ -1230,7 +1230,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   /* wo55-449 报表订阅区表格横向滚动（手机上不挤坏布局）。 */
@@ -1245,7 +1245,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-card.clickable {
@@ -1272,15 +1272,15 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .head-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     justify-content: flex-end;
   }
@@ -1288,7 +1288,7 @@
   .two-col {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   @media (max-width: 900px) {
@@ -1298,7 +1298,7 @@
   }
 
   .report-pre {
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
     max-height: 320px;
     overflow: auto;
     white-space: pre-wrap;

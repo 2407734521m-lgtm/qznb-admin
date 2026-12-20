@@ -1,7 +1,7 @@
 <template>
   <div class="donut-wrap">
     <svg viewBox="0 0 200 200" role="img" :aria-label="centerLabel" class="donut-svg">
-      <circle cx="100" cy="100" r="70" fill="none" stroke="#f0f0f0" stroke-width="28" />
+      <circle cx="100" cy="100" r="70" fill="none" class="donut-track" stroke-width="28" />
       <circle
         v-for="s in arcs"
         :key="s.label"
@@ -15,7 +15,7 @@
         :stroke-dashoffset="s.offset"
         transform="rotate(-90 100 100)"
       >
-        <title>{{ s.label }}：{{ s.value }}（{{ s.share }}%）</title>
+        <title>{{ s.label }}：{{ s.value.toLocaleString() }}（{{ s.share }}%）</title>
       </circle>
       <text x="100" y="96" text-anchor="middle" class="donut-center">{{ centerLabel }}</text>
       <text x="100" y="116" text-anchor="middle" class="donut-total">{{ total.toLocaleString() }}</text>
@@ -57,10 +57,14 @@
 <style scoped>
   .donut-wrap {
     display: flex;
-    gap: 16px;
+    gap: var(--deai-space-2);
     align-items: center;
     flex-wrap: wrap;
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
+  }
+
+  .donut-track {
+    stroke: var(--deai-border-subtle);
   }
 
   .donut-svg {
@@ -71,7 +75,7 @@
 
   .donut-center {
     font-size: 13px;
-    fill: #999;
+    fill: var(--deai-text-muted);
   }
 
   .donut-total {
@@ -94,6 +98,6 @@
     height: 10px;
     border-radius: 50%;
     display: inline-block;
-    margin-right: 6px;
+    margin-right: var(--deai-space-1);
   }
 </style>
