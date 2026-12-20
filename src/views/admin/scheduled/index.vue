@@ -6,19 +6,19 @@
       </template>
     </AdminPageHeader>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <p class="text-sm">
         本页只汇总已有定时能力，不新建定时任务。报表订阅的增删改与重发在「报表订阅」页，维护计划的设置与取消在「设置」页。
       </p>
-      <p v-if="loadError" class="text-sm mt-2" style="color: #b0404f">{{ loadError }}</p>
+      <p v-if="loadError" class="text-sm mt-2" style="color: var(--deai-danger)">{{ loadError }}</p>
     </div>
 
-    <div class="art-card p-5 mb-4">
-      <div class="flex-cb mb-3">
+    <div class="art-card deai-card p-4 mb-4">
+      <div class="flex-cb mb-4">
         <h3 class="text-base font-bold">定时报表订阅</h3>
         <ElButton type="primary" link size="small" @click="() => go('ReportSubscriptions')">去报表订阅页管理</ElButton>
       </div>
-      <p v-if="subsError" class="text-sm mb-3" style="color: #b0404f">订阅列表读取失败：{{ subsError }}</p>
+      <p v-if="subsError" class="text-sm mb-4" style="color: var(--deai-danger)">订阅列表读取失败：{{ subsError }}</p>
       <div class="table-scroll">
         <ElTable :data="subs" style="width: 100%" :empty-text="subsError ? '读取失败' : '暂无报表订阅'">
           <ElTableColumn label="报表" width="90">
@@ -40,12 +40,12 @@
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
-      <div class="flex-cb mb-3">
+    <div class="art-card deai-card p-4 mb-4">
+      <div class="flex-cb mb-4">
         <h3 class="text-base font-bold">维护计划</h3>
         <ElButton type="primary" link size="small" @click="() => go('Settings')">去设置页管理</ElButton>
       </div>
-      <p v-if="settingsError" class="text-sm mb-3" style="color: #b0404f">维护计划读取失败：{{ settingsError }}</p>
+      <p v-if="settingsError" class="text-sm mb-4" style="color: var(--deai-danger)">维护计划读取失败：{{ settingsError }}</p>
       <p v-else class="text-sm">
         维护模式：{{ maintenanceOn ? '维护中' : '正常开放' }} ·
         定时计划：{{ scheduleText }}
@@ -53,9 +53,9 @@
       <p class="text-xs text-g-500 mt-2">到达设定时间后自动开启维护，并在结束时间自动关闭；计划的设置与取消只在设置页做。</p>
     </div>
 
-    <div class="art-card p-5">
-      <h3 class="text-base font-bold mb-3">最近发送记录（最多 10 条）</h3>
-      <p v-if="logsError" class="text-sm mb-3" style="color: #b0404f">发送记录读取失败：{{ logsError }}</p>
+    <div class="art-card deai-card p-4">
+      <h3 class="text-base font-bold mb-4">最近发送记录（最多 10 条）</h3>
+      <p v-if="logsError" class="text-sm mb-4" style="color: var(--deai-danger)">发送记录读取失败：{{ logsError }}</p>
       <div class="table-scroll">
         <ElTable :data="recentLogs" style="width: 100%" :empty-text="logsError ? '读取失败' : '暂无发送记录'">
           <ElTableColumn label="报表" width="90">

@@ -1,7 +1,7 @@
 <template>
   <div class="admin-backups-page">
     <!-- 页头：标题 + 刷新 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">备份与灾备中心</h3>
@@ -16,7 +16,7 @@
           自动备份只含数据库与 Storage 对象计数清单，照片、音频等文件本体仍需单独备份。升级套餐后应重新核对备份能力。
         </div>
       </div>
-      <p v-if="error" class="text-xs mt-2" style="color: #be123c">读取失败：{{ error }}</p>
+      <p v-if="error" class="text-xs mt-2" style="color: var(--deai-danger)">读取失败：{{ error }}</p>
       <p v-if="data" class="text-xs text-g-500 mt-2">数据采样时间：{{ fmtTime(data.generated_at) }}</p>
     </div>
 
@@ -24,8 +24,8 @@
 
     <template v-if="data">
       <!-- 备份任务 -->
-      <section class="art-card p-5 mb-4">
-        <h3 class="text-base font-bold mb-3">备份任务</h3>
+      <section class="art-card deai-card p-4 mb-4">
+        <h3 class="text-base font-bold mb-4">备份任务</h3>
         <div class="task-row">
           <div class="task-main">
             <div class="task-title">每晚自动备份 · 03:30</div>
@@ -37,17 +37,17 @@
           <div class="task-main">
             <div class="task-title">人工备份登记</div>
             <div class="text-xs text-g-500">
-              已登记 {{ data.manual_backup_count }} 条 · 最近
+              已登记 {{ data.manual_backup_count.toLocaleString() }} 条 · 最近
               {{ data.latest_manual_backup_at ? fmtDate(data.latest_manual_backup_at) : '无记录' }}
             </div>
           </div>
           <ElTag type="info">人工核验</ElTag>
         </div>
-        <div v-if="auto?.latest?.status === 'running'" class="mt-3">
+        <div v-if="auto?.latest?.status === 'running'" class="mt-4">
           <div class="text-xs text-g-500 mb-2">正在执行备份…（执行进度由服务端推进，这里只显示运行状态）</div>
           <ElProgress :percentage="100" :indeterminate="true" :show-text="false" />
         </div>
-        <p class="text-xs text-g-500 mt-3">
+        <p class="text-xs text-g-500 mt-4">
           保留策略：自动备份文件保留 14 天，过期由服务端清理；人工登记不设过期，只记核验凭证。
           每次自动备份记录 sha256 校验值与恢复对账结果，见下方恢复点。
         </p>
@@ -55,32 +55,32 @@
 
       <!-- 规模统计 -->
       <div class="stat-grid mb-4">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ formatBytes(data.database_size_bytes) }}</div>
           <div class="stat-label">数据库大小</div>
           <div class="stat-hint">Supabase 数据库导出规模</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ data.public_table_count.toLocaleString() }}</div>
           <div class="stat-label">公开 Schema 表数</div>
           <div class="stat-hint">public 下的表数量</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ objectCount.toLocaleString() }}</div>
           <div class="stat-label">Storage 对象数</div>
           <div class="stat-hint">各分桶对象合计</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ formatBytes(totalBytes) }}</div>
           <div class="stat-label">Storage 对象元数据总大小</div>
           <div class="stat-hint">只计元数据，不含文件本体备份</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ data.manual_backup_count.toLocaleString() }}</div>
           <div class="stat-label">人工备份登记数</div>
           <div class="stat-hint">人工核验登记条数</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ data.latest_manual_backup_at ? fmtDate(data.latest_manual_backup_at) : '无记录' }}</div>
           <div class="stat-label">最近人工备份</div>
           <div class="stat-hint">最近一次人工登记日期</div>
@@ -88,9 +88,9 @@
       </div>
 
       <!-- 自动备份 -->
-      <section class="art-card p-5 mb-4">
-        <h3 class="text-base font-bold mb-3">自动备份（每晚 03:30）</h3>
-        <p v-if="autoError" class="text-xs" style="color: #be123c">自动备份状态读取失败：{{ autoError }}</p>
+      <section class="art-card deai-card p-4 mb-4">
+        <h3 class="text-base font-bold mb-4">自动备份（每晚 03:30）</h3>
+        <p v-if="autoError" class="text-xs" style="color: var(--deai-danger)">自动备份状态读取失败：{{ autoError }}</p>
         <p v-else-if="!auto" class="text-sm text-g-500">正在读取自动备份状态…</p>
         <p v-else-if="!auto.latest" class="text-sm text-g-500">
           暂无自动备份记录。首次运行在今晚 03:30，或在 GitHub Actions 里手动触发 Nightly DB backup。
@@ -101,7 +101,7 @@
             type="error"
             :closable="false"
             title="已超过 48 小时没有成功的自动备份，请检查 GitHub Actions 的 Nightly DB backup 运行记录。"
-            class="mb-3"
+            class="mb-4"
           />
           <div class="task-row">
             <div class="task-main">
@@ -114,7 +114,7 @@
               </div>
               <div v-if="auto.latest.detail" class="text-xs mt-1 break-anywhere">{{ auto.latest.detail }}</div>
             </div>
-            <span class="text-xs font-bold shrink-0" :style="{ color: auto.latest.status === 'success' ? '#178a68' : '#be123c' }">
+            <span class="text-xs font-bold shrink-0" :style="{ color: auto.latest.status === 'success' ? '#178a68' : 'var(--deai-danger)' }">
               {{ auto.latest.status === 'success' ? '已验证可恢复' : '需关注' }}
             </span>
           </div>
@@ -125,7 +125,7 @@
           <div v-if="auto.recent.length > 1" class="mt-2">
             <div v-for="run in auto.recent.slice(1)" :key="run.id" class="task-row task-row-slim">
               <span class="text-xs">{{ fmtTime(run.started_at) }}</span>
-              <span class="text-xs" :style="{ color: run.status === 'success' ? '#178a68' : '#be123c' }">
+              <span class="text-xs" :style="{ color: run.status === 'success' ? '#178a68' : 'var(--deai-danger)' }">
                 {{ statusName(run.status) }}
                 <span v-if="run.reconcile_ok != null"> · 对账{{ run.reconcile_ok ? '通过' : '未通过' }}</span>
               </span>
@@ -135,9 +135,9 @@
       </section>
 
       <!-- 恢复点浏览 -->
-      <section class="art-card p-5 mb-4">
+      <section class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">恢复点浏览</h3>
-        <p class="text-xs text-g-500 mt-1 mb-3">
+        <p class="text-xs text-g-500 mt-1 mb-4">
           每条成功的自动备份就是一个恢复点。恢复演练先在临时库验证，不直接覆盖生产；演练前会两次确认。
         </p>
 
@@ -253,8 +253,8 @@
       </section>
 
       <!-- Storage 分桶清单 -->
-      <section class="art-card p-5 mb-4">
-        <h3 class="text-base font-bold mb-3">Storage 分桶清单</h3>
+      <section class="art-card deai-card p-4 mb-4">
+        <h3 class="text-base font-bold mb-4">Storage 分桶清单</h3>
         <ElEmpty v-if="buckets.length === 0" description="暂无分桶数据。" :image-size="60" />
         <div v-else>
           <div v-for="bucket in buckets" :key="bucket.bucket_id" class="task-row">
@@ -263,7 +263,7 @@
               <div class="text-xs text-g-500">{{ bucket.is_public ? '公开桶' : '私有桶' }}</div>
             </div>
             <div class="text-right shrink-0">
-              <div class="text-xs">{{ bucket.object_count }} 个对象</div>
+              <div class="text-xs">{{ bucket.object_count.toLocaleString() }} 个对象</div>
               <div class="text-xs text-g-500">{{ formatBytes(bucket.total_bytes) }}</div>
             </div>
           </div>
@@ -272,9 +272,9 @@
       </section>
 
       <!-- 人工备份登记 -->
-      <section class="art-card p-5 mb-4">
+      <section class="art-card deai-card p-4 mb-4">
         <h3 class="text-base font-bold">人工备份登记</h3>
-        <p class="text-xs text-g-500 mt-1 mb-3">
+        <p class="text-xs text-g-500 mt-1 mb-4">
           登记前请先在 Supabase 或其他安全环境完成导出，并确认文件存在、大小合理且可读取。登记功能只记录人工确认，不会创建备份。
         </p>
         <div class="chip-row">
@@ -291,8 +291,8 @@
       </section>
 
       <!-- 最近备份记录 -->
-      <section class="art-card p-5 mb-4">
-        <h3 class="text-base font-bold mb-3">最近备份记录</h3>
+      <section class="art-card deai-card p-4 mb-4">
+        <h3 class="text-base font-bold mb-4">最近备份记录</h3>
         <p v-if="data.manual_backup_logs.length === 0" class="text-sm text-g-500">
           目前没有人工备份登记记录。不能据此推断没有外部备份，但本系统没有可验证的备份凭证。
         </p>
@@ -310,16 +310,16 @@
     </template>
 
     <!-- 备份入口与恢复边界 -->
-    <section class="art-card p-5">
+    <section class="art-card deai-card p-4">
       <h3 class="text-sm font-bold">备份入口与恢复边界</h3>
       <div class="text-xs text-g-500 mt-2">
         自动备份文件在私有桶 db-backups（.dump 格式，恢复用 pg_restore，先恢复到临时库核对再决定是否动生产）。
-        Supabase 官方备份入口：Dashboard → Database → Backups。Storage 文件需要另外导出，不能只备份数据库元数据。
+        Supabase 官方备份入口：Dashboard / Database / Backups。Storage 文件需要另外导出，不能只备份数据库元数据。
         生产恢复可能覆盖新数据并造成停机；当前中心不会提供未经确认的一键恢复。
       </div>
-      <div class="mt-3 flex gap-4 flex-wrap">
-        <a href="https://supabase.com/dashboard/project/ldypnxxxgscibopgiaso/database/backups/scheduled" target="_blank" rel="noreferrer" class="text-xs link">打开数据库备份页 ↗</a>
-        <a href="https://supabase.com/dashboard/project/ldypnxxxgscibopgiaso/storage/buckets" target="_blank" rel="noreferrer" class="text-xs link">打开 Storage 分桶页 ↗</a>
+      <div class="mt-4 flex gap-4 flex-wrap">
+        <a href="https://supabase.com/dashboard/project/ldypnxxxgscibopgiaso/database/backups/scheduled" target="_blank" rel="noreferrer" class="text-xs link">打开数据库备份页 <ArtSvgIcon icon="ri:arrow-right-up-line" class="ext-link-icon" /></a>
+        <a href="https://supabase.com/dashboard/project/ldypnxxxgscibopgiaso/storage/buckets" target="_blank" rel="noreferrer" class="text-xs link">打开 Storage 分桶页 <ArtSvgIcon icon="ri:arrow-right-up-line" class="ext-link-icon" /></a>
       </div>
     </section>
   </div>
@@ -726,9 +726,9 @@
 
 <style scoped>
   .callout {
-    padding: 12px 14px;
+    padding: var(--deai-space-2);
     border-radius: 12px;
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-fill-color-light);
   }
 
@@ -740,7 +740,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   @media (max-width: 900px) {
@@ -756,7 +756,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-value {
@@ -781,9 +781,9 @@
   .task-row {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: flex-start;
-    padding: 9px 0;
+    padding: var(--deai-space-1) 0;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
@@ -792,7 +792,7 @@
   }
 
   .task-row-slim {
-    padding: 7px 0;
+    padding: var(--deai-space-1) 0;
   }
 
   .task-main {
@@ -806,7 +806,7 @@
   }
 
   .log-row {
-    padding: 9px 0;
+    padding: var(--deai-space-1) 0;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
@@ -816,21 +816,21 @@
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .date-filter {
     display: grid;
-    gap: 10px;
-    margin-bottom: 10px;
+    gap: var(--deai-space-1);
+    margin-bottom: var(--deai-space-1);
   }
 
   .row-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-shrink: 0;
     align-items: flex-start;
     flex-wrap: wrap;
@@ -847,5 +847,9 @@
 
   .link {
     color: #1d4ed8;
+  }
+
+  .ext-link-icon {
+    vertical-align: -2px;
   }
 </style>
