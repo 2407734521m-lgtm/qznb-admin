@@ -290,11 +290,12 @@
                 <ElButton
                   size="small"
                   link
+                  :class="{ 'is-fav': favorites.includes(tool.id) }"
                   :aria-label="`${favorites.includes(tool.id) ? '取消收藏' : '收藏'}：${tool.title}`"
                   :aria-pressed="favorites.includes(tool.id)"
                   @click="toggleFavorite(tool.id)"
                 >
-                  <ArtSvgIcon :icon="favorites.includes(tool.id) ? 'ri:star-fill' : 'ri:star-line'" />
+                  <ArtSvgIcon icon="ri:star-line" />
                 </ElButton>
               </div>
               <h3 class="text-sm font-bold">{{ tool.title }}</h3>
@@ -315,11 +316,12 @@
             <ElButton
               size="small"
               link
+              :class="{ 'is-fav': favorites.includes(tool.id) }"
               :aria-label="`${favorites.includes(tool.id) ? '取消收藏' : '收藏'}：${tool.title}`"
               :aria-pressed="favorites.includes(tool.id)"
               @click="toggleFavorite(tool.id)"
             >
-              <ArtSvgIcon :icon="favorites.includes(tool.id) ? 'ri:star-fill' : 'ri:star-line'" />
+              <ArtSvgIcon icon="ri:star-line" />
             </ElButton>
           </div>
           <h3 class="text-sm font-bold">{{ tool.title }}</h3>
@@ -2411,6 +2413,15 @@ return
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  /* 收藏星标只用线性描边图标，用颜色区分状态：已收藏粉紫主色，未收藏次要文字色。 */
+  .tool-card-top :deep(.el-button:not(.is-fav)) {
+    color: var(--el-text-color-secondary);
+  }
+
+  .tool-card-top :deep(.el-button.is-fav) {
+    color: var(--el-color-primary);
   }
 
   .palette-list {
