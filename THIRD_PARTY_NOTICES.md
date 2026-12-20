@@ -82,3 +82,13 @@
 - **抄的内容**：FileBrowser Quantum 的文件管理界面思路与交互做法——目录树浏览、按大小 / 时间 / 类型筛选、预览、批量操作、分享链接。只借了这个思路与产品形态，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 FileBrowser Quantum 的 Go 后端与前端代码**。
 - **实际做法（与原计划的出入）**：后端是本站自己的 Supabase RPC（主站 qznb 仓迁移 `supabase/migrations/20261220090000_storage_files.sql`，已应用生产库并验证通过）：`list_storage_files`（按桶列文件）、`check_file_references`（查单个文件引用）、`find_duplicate_files`（重复分组）、`list_orphan_files`（孤儿列表）、`delete_storage_files`（删 storage.objects 行，后端复核、被引用的拒绝）、`reassign_file_reference`（改引用到保留文件）、`get_storage_usage`（各桶用量）；新后台本仓只做前端（「附件管理」页签：用量区、文件浏览、孤儿文件、重复文件、预览、批量删除、保留这份）与本文档。目录树说明：后端没有“列子目录” RPC，子目录从当前页文件路径的第一段派生，面包屑 + 子目录 chips 即本页的目录树浏览；分享链接未做——本站附件不对外分享，只做站内预览。详见 `docs/storage-files.md`。
 - **明确声明本站自有代码**：7 个存储文件 RPC 与迁移、新后台「附件管理」页签的前端代码、`src/utils/storageFiles.ts`（RPC 封装与类型、大小格式化、预览地址）与 `src/views/admin/storageFiles/index.vue`，均为本站自有代码。
+
+---
+
+## ExcelJS — 全站通用 Excel 导入导出（工单 #55 新后台大功能第 8 批，wo55-473~480）
+
+- **来源**：exceljs/exceljs，https://github.com/exceljs/exceljs
+- **有没有许可证**：有，**MIT**（4.4.0，现行稳定版，用 npm 装，不追未发版的 master）。
+- **抄的内容**：只借工作簿读写做法——用 ExcelJS 生成带样式的 .xlsx 模板（表头、列宽、必填标色、下拉校验）与解析用户上传的 .xlsx；没有照搬 ExcelJS 仓库的应用代码。
+- **实际做法**：后端是本站自己的 Supabase RPC（主站 qznb 仓迁移 `supabase/migrations/20261220093000_excel_import.sql`，已应用生产库并验证通过）：`get_excel_import_spec`（字段清单）、`validate_import_rows`（逐行校验）、`import_event_registrations`（活动报名导入，干跑/正式）、`import_recruit_applications`（招聘申请导入，干跑/正式）；失败明细导出不另建 RPC，前端用校验/导入返回里的失败行出 CSV。新后台本仓只做前端（`src/utils/excelImport.ts`：RPC 封装、ExcelJS 模板生成与解析、失败行 CSV 导出；`src/views/admin/ExcelImportDialog.vue`：活动报名与招聘申请共用的导入弹窗，干跑/正式两段式切换；活动页签与招聘页签的“下载模板 / 导入”入口）。权限：活动导入 admin/超管可见，招聘导入仅超管可见，未完成二级 PIN 的管理员会话 my_role() 返回 member，入口置灰，后端再校验一次。详见 `docs/excel-import.md`。
+- **明确声明本站自有代码**：4 个 Excel 导入 RPC 与迁移、新后台导入弹窗与两页签入口的前端代码、`src/utils/excelImport.ts`，均为本站自有代码。

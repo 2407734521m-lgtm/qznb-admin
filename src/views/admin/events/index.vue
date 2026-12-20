@@ -141,11 +141,19 @@
             <ElTag :type="eventStatus(row).cls === 'is-info' ? 'primary' : 'info'">{{ eventStatus(row).label }}</ElTag>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="220">
+        <ElTableColumn label="操作" width="300">
           <template #default="{ row }">
             <span style="display: inline-flex; gap: 6px; flex-wrap: wrap">
               <ElButton size="small" @click="() => void toggleOpen(row.id)">
                 {{ openId === row.id ? '收起名单' : '报名名单' }}
+              </ElButton>
+              <ElButton
+                size="small"
+                :disabled="!canExcelImport"
+                :title="canExcelImport ? '从 Excel 导入报名' : '需管理员权限（未完成二级 PIN 验证时同样不可用）'"
+                @click="() => openEventImport(row)"
+              >
+                导入报名
               </ElButton>
               <ElButton size="small" :loading="busyKey === 'csv-' + row.id" @click="() => void exportCsv(row)">
                 {{ busyKey === 'csv-' + row.id ? '导出中…' : '导出 CSV' }}
@@ -314,16 +322,46 @@
             >
               {{ busyKey === 'wo55-128-' + openEvent.id ? '导出中…' : '导出签到名单 CSV' }}
             </ElButton>
+            <!-- 工单 #55 第 8 批（477）：活动报名 Excel 导入入口 -->
+            <ElButton
+              size="small"
+              :disabled="!canExcelImport"
+              :loading="templateBusy"
+              :title="canExcelImport ? '下载活动报名导入模板（.xlsx）' : '需管理员权限（未完成二级 PIN 验证时同样不可用）'"
+              @click="() => void downloadEventTemplate()"
+            >
+              {{ templateBusy ? '生成中…' : '下载模板' }}
+            </ElButton>
+            <ElButton
+              size="small"
+              type="primary"
+              :disabled="!canExcelImport"
+              :title="canExcelImport ? '从 Excel 导入报名' : '需管理员权限（未完成二级 PIN 验证时同样不可用）'"
+              @click="() => openEventImport(openEvent)"
+            >
+              导入报名
+            </ElButton>
           </div>
         </template>
       </div>
     </section>
+
+    <!-- 工单 #55 第 8 批（473~480）：活动报名 Excel 导入弹窗 -->
+    <ExcelImportDialog
+      v-model="importOpen"
+      kind="event_registration"
+      :event-id="importEvent?.id ?? null"
+      :event-title="importEvent?.title ?? ''"
+      @imported="() => void onExcelImported()"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
+  import { buildExcelImportTemplate, getExcelImportSpec } from '@/utils/excelImport'
+  import ExcelImportDialog from '../ExcelImportDialog.vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { ElTable } from 'element-plus'
 
@@ -378,6 +416,12 @@
   const signupBatchBusy = ref(false)
   const signupBatchResult = ref<BatchResult | null>(null)
   const signupTableRef = ref<InstanceType<typeof ElTable> | null>(null)
+  // 工单 #55 第 8 批（477/480）：活动报名 Excel 导入；入口仅管理员可见，
+  // my_role() 对未完成二级 PIN 的管理员返回 member，同样置灰（后端再校验一次）。
+  const canExcelImport = ref(false)
+  const importOpen = ref(false)
+  const importEvent = ref<EventRow | null>(null)
+  const templateBusy = ref(false)
 
   // 新建表单
   const title = ref('')
@@ -535,6 +579,37 @@
   async function detectEndsColumn() {
     const { error } = await supabase.from('events').select('ends_at').limit(1)
     endsReady.value = !error
+  }
+
+  // 工单 #55 第 8 批（480）：导入入口权限走 my_role()，与后端导入 RPC 同一口径。
+  async function detectExcelImportRole() {
+    const { data: role } = await supabase.rpc('my_role')
+    canExcelImport.value = role === 'admin' || role === 'super_admin'
+  }
+
+  function openEventImport(e: EventRow | null) {
+    if (!e || !canExcelImport.value) return
+    importEvent.value = e
+    importOpen.value = true
+  }
+
+  async function downloadEventTemplate() {
+    if (!canExcelImport.value || templateBusy.value) return
+    templateBusy.value = true
+    try {
+      await buildExcelImportTemplate(await getExcelImportSpec('event_registration'))
+      ElMessage.success('模板已下载：黄色表头为必填列，数据从第 2 行开始填。')
+    } catch (err) {
+      say('模板下载失败：' + errMsg(err))
+    } finally {
+      templateBusy.value = false
+    }
+  }
+
+  async function onExcelImported() {
+    if (openId.value != null) await fetchSignups(openId.value)
+    void loadCounts()
+    await load(true)
   }
 
   async function fetchSignups(eventId: number): Promise<SignupData | null> {
@@ -799,6 +874,7 @@
   onMounted(() => {
     void load()
     void detectEndsColumn()
+    void detectExcelImportRole()
   })
 </script>
 

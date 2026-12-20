@@ -13,6 +13,24 @@
         <div class="toolbar">
           <ElButton :loading="loading" @click="() => void load()">刷新</ElButton>
           <ElButton type="primary" @click="openNewPosition">新增职位</ElButton>
+          <!-- 工单 #55 第 8 批（478/480）：招聘申请 Excel 导入入口，仅超管可见；
+            未完成二级 PIN 的超管 my_role() 返回 member，入口置灰（后端再校验一次）。 -->
+          <ElButton
+            :disabled="!canExcelImport"
+            :loading="templateBusy"
+            :title="canExcelImport ? '下载招聘申请导入模板（.xlsx）' : '仅超级管理员可用（未完成二级 PIN 验证时同样不可用）'"
+            @click="() => void downloadRecruitTemplate()"
+          >
+            {{ templateBusy ? '生成中…' : '下载模板' }}
+          </ElButton>
+          <ElButton
+            type="primary"
+            :disabled="!canExcelImport"
+            :title="canExcelImport ? '从 Excel 导入招聘申请' : '仅超级管理员可用（未完成二级 PIN 验证时同样不可用）'"
+            @click="recruitImportOpen = true"
+          >
+            导入申请
+          </ElButton>
         </div>
       </div>
       <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
@@ -392,12 +410,23 @@
         </div>
       </div>
     </div>
+
+    <!-- 工单 #55 第 8 批（473~480）：招聘申请 Excel 导入弹窗 -->
+    <ExcelImportDialog
+      v-model="recruitImportOpen"
+      kind="recruit_application"
+      :event-id="null"
+      event-title=""
+      @imported="() => void load()"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
+  import { buildExcelImportTemplate, getExcelImportSpec } from '@/utils/excelImport'
+  import ExcelImportDialog from '../ExcelImportDialog.vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
 
   /**
@@ -618,6 +647,11 @@
   const positions = ref<RecruitPositionAdmin[]>([])
   const applications = ref<RecruitApplication[]>([])
   const requests = ref<RecruitPositionRequest[]>([])
+  // 工单 #55 第 8 批（478/480）：招聘申请 Excel 导入；仅超管可见，
+  // my_role() 对未完成二级 PIN 的超管返回 member，同样置灰（后端再校验一次）。
+  const canExcelImport = ref(false)
+  const recruitImportOpen = ref(false)
+  const templateBusy = ref(false)
   const positionFilter = ref('all')
   const statusFilter = ref('all')
   const requestFilter = ref('all')
@@ -1200,6 +1234,26 @@
     void logAdminAction('recruit_applications_export', { count: visibleApplications.value.length })
   }
 
+  // ---------- 工单 #55 第 8 批：招聘申请 Excel 导入 ----------
+
+  async function detectExcelImportRole(): Promise<void> {
+    const { data: role } = await supabase.rpc('my_role')
+    canExcelImport.value = role === 'super_admin'
+  }
+
+  async function downloadRecruitTemplate(): Promise<void> {
+    if (!canExcelImport.value || templateBusy.value) return
+    templateBusy.value = true
+    try {
+      await buildExcelImportTemplate(await getExcelImportSpec('recruit_application'))
+      ElMessage.success('模板已下载：黄色表头为必填列，数据从第 2 行开始填。')
+    } catch (e) {
+      msg.value = '模板下载失败：' + errMsg(e)
+    } finally {
+      templateBusy.value = false
+    }
+  }
+
   // ---------- 多选 ----------
 
   function toggleSelect(id: number): void {
@@ -1223,6 +1277,7 @@
 
   onMounted(() => {
     void load()
+    void detectExcelImportRole()
   })
 </script>
 
