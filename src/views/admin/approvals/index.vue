@@ -5,32 +5,32 @@
       <ElTabPane label="审批列表" name="list">
     <!-- 统计卡：点卡切换状态筛选（口径与旧站 AdminApprovalCenter 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="filter = 'pending'">
+      <div class="art-card deai-card stat-card" @click="filter = 'pending'">
         <div class="stat-value">{{ statusCounts.pending }}</div>
         <div class="stat-label">待审批</div>
         <div class="stat-hint">按到期时间升序，最快过期的在最前</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'approved'">
+      <div class="art-card deai-card stat-card" @click="filter = 'approved'">
         <div class="stat-value">{{ statusCounts.approved }}</div>
         <div class="stat-label">已通过</div>
         <div class="stat-hint">批准后操作已由数据库执行</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'rejected'">
+      <div class="art-card deai-card stat-card" @click="filter = 'rejected'">
         <div class="stat-value">{{ statusCounts.rejected }}</div>
         <div class="stat-label">已驳回</div>
         <div class="stat-hint">驳回须写明原因，可重新发起</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'expired'">
+      <div class="art-card deai-card stat-card" @click="filter = 'expired'">
         <div class="stat-value">{{ statusCounts.expired }}</div>
         <div class="stat-label">已过期</div>
         <div class="stat-hint">72 小时未处理自动过期</div>
       </div>
-      <div class="art-card stat-card" @click="filter = 'approved'">
+      <div class="art-card deai-card stat-card" @click="filter = 'approved'">
         <div class="stat-value">{{ approvalRate.pct === null ? '—' : approvalRate.pct + '%' }}</div>
         <div class="stat-label">审批通过率</div>
         <div class="stat-hint">已通过 {{ approvalRate.approved }} 项 · 已处理 {{ approvalRate.decided }} 项</div>
       </div>
-      <div class="art-card stat-card">
+      <div class="art-card deai-card stat-card">
         <div class="stat-value">{{ approvalDuration ? approvalDuration.avgText : '—' }}</div>
         <div class="stat-label">平均处理耗时</div>
         <div class="stat-hint">
@@ -39,7 +39,7 @@
       </div>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">双人审批中心</h3>
@@ -64,7 +64,7 @@
       有 {{ deadlineCounts.soon }} 项待审批申请将在 24 小时内到期，请尽快处理。点按查看 24 小时内到期的待办。
     </ElAlert>
 
-    <div ref="todoSectionRef" class="art-card p-5 mb-4">
+    <div ref="todoSectionRef" class="art-card deai-card p-4 mb-4">
       <div class="filter-row">
         <span class="text-xs text-g-500">按申请人筛选：</span>
         <ElSelect v-model="applicantFilter" size="small" style="width: 220px" placeholder="全部申请人" clearable>
@@ -136,11 +136,11 @@
       </div>
       <div class="filter-row">
         <ElButton size="small" :type="onlyMine ? 'primary' : 'default'" @click="toggleOnlyMine">
-          {{ onlyMine ? '✓ ' : '' }}只看待我审批（{{ onlyMineCount }}）
+          <ArtSvgIcon v-if="onlyMine" icon="ri:check-line" />只看待我审批（{{ onlyMineCount }}）
         </ElButton>
         <!-- wo55-346 只看我发起的：只显示当前登录人发起的申请；与「只看待我审批」互斥。 -->
         <ElButton size="small" :type="onlyMineInitiated ? 'primary' : 'default'" @click="toggleOnlyMineInitiated">
-          {{ onlyMineInitiated ? '✓ ' : '' }}只看我发起的（{{ onlyMineInitiatedCount }}）
+          <ArtSvgIcon v-if="onlyMineInitiated" icon="ri:check-line" />只看我发起的（{{ onlyMineInitiatedCount }}）
         </ElButton>
         <ElButton size="small" @click="toggleRemainingSort" title="点击切换待审批的剩余期限排序">
           {{ remainingSort === 'asc' ? '剩余最少在前' : '剩余最多在前' }}
@@ -283,7 +283,7 @@
       </div>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-base font-bold">当前审批范围</h3>
       <p class="text-xs text-g-500 mt-1">
         本阶段强制覆盖永久删除普通成员账号和成员角色调整。禁用/恢复仍按现有可逆权限流程执行；其他高风险模块会在逐项接入审批前保持原有权限边界，不会显示虚假的“已审批保护”。
@@ -382,7 +382,7 @@
   const myName = ref('')
   // wo55-437 审批列表 / 流程图页签。
   const activeTab = ref<'list' | 'flows'>('list')
-  // wo55-440/441 每条待审批的当前流程节点（request_id → 当前节点；无流程的不进 map）。
+  // wo55-440/441 每条待审批的当前流程节点（request_id 对应当前节点；无流程的不进 map）。
   const currentNodeMap = ref<Record<string, FlowCurrentNode>>({})
 
   function nodeTypeLabel(t: string | null | undefined): string {
@@ -943,12 +943,12 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
   .stat-card {
-    padding: 14px 16px;
+    padding: var(--deai-space-2);
     cursor: pointer;
   }
 
@@ -975,7 +975,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .toolbar {
@@ -983,7 +983,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .search-input {
@@ -999,7 +999,7 @@
   .err-text {
     color: var(--el-color-danger);
     font-size: 13px;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .empty-text {
@@ -1022,20 +1022,20 @@
   }
 
   .history-box {
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
     font-size: 12.5px;
   }
 
   .history-item {
-    margin-top: 6px;
-    padding-top: 6px;
+    margin-top: var(--deai-space-1);
+    padding-top: var(--deai-space-1);
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
   .pager-row {
     display: flex;
     justify-content: flex-end;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .expiry-banner {

@@ -11,7 +11,7 @@
 <template>
   <div class="admin-mysecurity-page">
     <!-- 安全总览 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">安全总览</h3>
       <div class="overview-rows">
         <div v-for="row in overviewRows" :key="row.label" class="overview-row">
@@ -23,7 +23,7 @@
     </div>
 
     <!-- 登录账号 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">登录账号</h3>
       <p v-if="accountLoading" class="note-text">正在读取账号信息…</p>
       <div v-if="account" class="account-info">
@@ -58,7 +58,7 @@
     </div>
 
     <!-- 主站登录密码 + 身份验证器 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">主站登录密码</h3>
       <p class="note-text">
         这里改的是主站登录密码，需要双重验证：当前密码加身份验证器动态码，两样都在服务器校验通过才会修改。
@@ -207,7 +207,7 @@
     </div>
 
     <!-- 备用码：服务端未启用，不生成假码 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">备用码</h3>
       <p class="note-text">
         备用码用于验证器丢失时恢复改密码能力，目前未启用：服务端还没有备用码的生成与核销能力，本页不生成假备用码。
@@ -217,7 +217,7 @@
     </div>
 
     <!-- 后台独立密码 -->
-    <div class="art-card p-5 mb-4" :class="{ 'warn-card': separateSet === false }">
+    <div class="art-card deai-card p-4 mb-4" :class="{ 'warn-card': separateSet === false }">
       <h3 class="text-base font-bold">后台独立密码</h3>
       <p class="note-text">
         后台独立密码与主站密码分开：设置后登录后台只认后台密码，主站密码不能登录后台；主站登录仍用主站密码。
@@ -292,7 +292,7 @@
     </div>
 
     <!-- 管理员二级密码 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">管理员二级密码</h3>
       <p class="note-text">每个管理员账号分别设置 6 位数字二级密码。密码仅以慢速哈希保存；连续验证失败会暂时锁定验证。</p>
       <p v-if="loading" class="note-text">正在读取状态…</p>
@@ -338,7 +338,7 @@
       </div>
       <p v-if="error" class="err-text" role="alert">{{ error }}</p>
       <p v-if="notice" class="ok-text" role="status">{{ notice }}</p>
-      <div class="mt-3">
+      <div class="mt-4">
         <ElButton :loading="loading" :disabled="busy" @click="loadStatus">
           {{ loading ? '读取中…' : '刷新状态' }}
         </ElButton>
@@ -991,7 +991,7 @@
     display: grid;
     gap: 8px;
     max-width: 520px;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .form-narrow {
@@ -1014,13 +1014,13 @@
   .err-text {
     color: var(--el-color-danger);
     font-size: 13px;
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
   }
 
   .ok-text {
     color: var(--el-color-success);
     font-size: 13px;
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
   }
 
   .warn-text {
@@ -1042,9 +1042,9 @@
   .overview-row {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: center;
-    padding: 7px 0;
+    padding: var(--deai-space-1) 0;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
@@ -1076,9 +1076,9 @@
 
   .qr-box {
     background: #ffffff;
-    border: 1px solid var(--el-border-color);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 12px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     width: fit-content;
   }
 
@@ -1092,12 +1092,12 @@
     background: var(--el-fill-color-light);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: var(--deai-space-1) var(--deai-space-1);
   }
 
   .totp-countdown {
     display: grid;
-    gap: 5px;
+    gap: var(--deai-space-1);
   }
 
   .totp-bar {
@@ -1114,7 +1114,7 @@
 
   .divider {
     border-top: 1px solid var(--el-border-color-lighter);
-    padding-top: 12px;
+    padding-top: var(--deai-space-2);
     display: grid;
     gap: 8px;
   }

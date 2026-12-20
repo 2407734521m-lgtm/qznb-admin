@@ -1,6 +1,6 @@
 <template>
   <div class="admin-logs-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">操作日志</h3>
@@ -12,34 +12,34 @@
         <ElButton :loading="loading" @click="() => void reload()">刷新数据</ElButton>
       </div>
       <div class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ logs.length.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">已加载日志</div>
           <div class="stat-hint">每次加载 {{ pageSize }} 条，向后翻页继续取</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ todayCount.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">今日</div>
           <div class="stat-hint">今日已记录的操作</div>
           <Sparkline :values="daily14" color="#5b8def" />
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ last7Count.toLocaleString('zh-CN') }}</div>
           <div class="stat-label">近 7 天</div>
           <div class="stat-hint">近 7 天已加载记录中的操作</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ actionCounts.length }}</div>
           <div class="stat-label">操作种类</div>
           <div class="stat-hint">已加载记录里出现过的操作代码</div>
         </div>
       </div>
-      <p v-if="loadErr" class="text-xs mt-3" style="color: #be123c">{{ loadErr }}</p>
+      <p v-if="loadErr" class="text-xs mt-4" style="color: #be123c">{{ loadErr }}</p>
     </div>
 
     <p v-if="loading && logs.length === 0 && !loadErr" class="text-sm text-g-500 mb-4">正在读取操作日志…</p>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <!-- 筛选行：时间 / 操作人 / 只看我的操作 / 排序 / 每页量 / 导出 / 清除 -->
       <div class="toolbar">
         <ElButton
@@ -112,7 +112,7 @@
       </div>
 
       <!-- 表格内搜索 + 操作筛选 + 视图切换 -->
-      <div class="toolbar mt-3">
+      <div class="toolbar mt-4">
         <ElInput
           v-model="searchText"
           placeholder="搜索内容、操作人、操作…"
@@ -156,7 +156,7 @@
 
       <!-- 时间线视图：复用 baseRows，不新增查询；点一条打开同一详情抽屉 -->
       <div v-if="viewMode === 'timeline'" class="mt-4">
-        <div class="toolbar mb-3">
+        <div class="toolbar mb-4">
           <span class="text-xs text-g-500">种类：</span>
           <ElButton
             v-for="cat in TIMELINE_CATEGORIES"
@@ -268,7 +268,7 @@
     </div>
 
     <!-- 版本记录（工单 #55 第 6 批 wo55-458~463）：与操作日志并列，默认收起 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">版本记录</h3>
@@ -327,8 +327,8 @@
             <ElButton size="small" :loading="versionsLoading" @click="() => void reloadVersions()">刷新</ElButton>
             <span class="text-xs text-g-500">共 {{ versionsTotal.toLocaleString('zh-CN') }} 条</span>
           </div>
-          <p v-if="versionsErr" class="text-xs mt-3" style="color: #be123c">{{ versionsErr }}</p>
-          <p v-if="versionsLoading && versions.length === 0 && !versionsErr" class="text-sm text-g-500 mt-3">正在读取版本记录…</p>
+          <p v-if="versionsErr" class="text-xs mt-4" style="color: #be123c">{{ versionsErr }}</p>
+          <p v-if="versionsLoading && versions.length === 0 && !versionsErr" class="text-sm text-g-500 mt-4">正在读取版本记录…</p>
           <ElTable
             v-if="versions.length > 0"
             :data="versions"
@@ -339,7 +339,7 @@
             <ElTableColumn type="expand">
               <template #default="{ row }">
                 <RecordVersionCompare :version="row" />
-                <div class="mt-3" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+                <div class="mt-4" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
                   <span class="text-xs text-g-500">版本 #{{ row.id }} · {{ fmtCellTime(row.created_at) }}</span>
                   <ElButton
                     type="danger"
@@ -368,7 +368,7 @@
               <template #default="{ row }">{{ row.actor_display_name || (row.actor ? personName(row.actor) : '—') }}</template>
             </ElTableColumn>
           </ElTable>
-          <p v-if="!versionsLoading && versions.length === 0 && !versionsErr" class="text-sm text-g-500 mt-3">
+          <p v-if="!versionsLoading && versions.length === 0 && !versionsErr" class="text-sm text-g-500 mt-4">
             暂无版本记录——表里目前 0 行，等真实改动发生后才有。
           </p>
           <div v-if="versions.length < versionsTotal" class="load-more">
@@ -390,12 +390,12 @@
     >
       <template v-if="selected">
         <p class="text-xs text-g-500">{{ selected.action }} · #{{ selected.id }}</p>
-        <div class="detail-list mt-3">
+        <div class="detail-list mt-4">
           <div class="detail-row"><span>时间</span><span>{{ fmtCellTime(selected.created_at) }}</span></div>
           <div v-if="selected.actor" class="detail-row"><span>操作人</span><span>{{ personName(selected.actor) }}</span></div>
           <div v-if="selected.target" class="detail-row"><span>对象</span><span>{{ personName(selected.target) }}</span></div>
         </div>
-        <div class="detail-list mt-3">
+        <div class="detail-list mt-4">
           <div
             v-for="([k, v], i) in detailRows(selected.detail)"
             :key="i"
@@ -404,8 +404,8 @@
             <span>{{ k }}</span><span>{{ v }}</span>
           </div>
         </div>
-        <p class="text-xs text-g-500 mt-3">这条日志只读，不可修改或删除；修改前 / 修改后字段在此对照显示。</p>
-        <div class="mt-3" style="display: flex; gap: 8px; flex-wrap: wrap">
+        <p class="text-xs text-g-500 mt-4">这条日志只读，不可修改或删除；修改前 / 修改后字段在此对照显示。</p>
+        <div class="mt-4" style="display: flex; gap: 8px; flex-wrap: wrap">
           <ElButton size="small" @click="() => void copyDetailJson()">
             {{ detailCopied ? '已复制' : '复制详情 JSON' }}
           </ElButton>
@@ -556,7 +556,7 @@
   const SENSITIVE_KEY_RE = /passw|secret|token|totp|pin|api[-_ ]?key|private/i
   const MASKED = '••••••（已打码）'
 
-  // 把 detail 递归摊平成「字段 → 值」的行：嵌套对象用 · 连接路径，数组合并成一行。
+  // 把 detail 递归摊平成「字段到值」的行：嵌套对象用 · 连接路径，数组合并成一行。
   function flatten(value: unknown, prefix: string, out: [string, string][], depth: number): void {
     if (value === null || value === undefined) { out.push([prefix || '内容', '—']); return }
     if (Array.isArray(value)) {
@@ -1061,8 +1061,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 900px) {
@@ -1108,10 +1108,10 @@
 
   .chips-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .cell-sub {
@@ -1127,8 +1127,8 @@
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 5px 0;
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
     font-size: 13px;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
@@ -1145,7 +1145,7 @@
 
   .load-more {
     text-align: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .timeline-group {
@@ -1156,17 +1156,17 @@
     display: flex;
     gap: 8px;
     align-items: baseline;
-    border-bottom: 1px solid var(--el-border-color);
-    padding-bottom: 6px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    padding-bottom: var(--deai-space-1);
     margin-bottom: 4px;
   }
 
   .timeline-row {
     display: flex;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: flex-start;
     cursor: pointer;
-    padding: 9px 10px 9px 12px;
+    padding: var(--deai-space-1) var(--deai-space-1) var(--deai-space-1) var(--deai-space-2);
     border-left: 4px solid transparent;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
@@ -1197,7 +1197,7 @@
 
   .timeline-title {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     font-size: 13.5px;

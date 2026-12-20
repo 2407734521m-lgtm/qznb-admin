@@ -97,7 +97,7 @@
   .compare-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   @media (max-width: 640px) {
@@ -109,15 +109,15 @@
   .compare-head {
     font-size: 13px;
     font-weight: 700;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1) var(--deai-space-1);
+    border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
   .compare-cell {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 7px 10px;
+    padding: var(--deai-space-1) var(--deai-space-1);
     font-size: 13px;
     border-bottom: 1px solid var(--el-border-color-lighter);
     overflow-wrap: anywhere;
@@ -143,8 +143,8 @@
   .unchanged-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 6px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-1);
   }
 
   .unchanged-key {

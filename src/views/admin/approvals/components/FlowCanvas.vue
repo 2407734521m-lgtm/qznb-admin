@@ -396,13 +396,13 @@
   .flow-canvas-wrap {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .flow-palette {
     border: 1px dashed var(--el-border-color);
     border-radius: 8px;
-    padding: 10px 12px;
+    padding: var(--deai-space-1) var(--deai-space-2);
   }
 
   .palette-title {
@@ -420,11 +420,11 @@
   .palette-item {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--deai-space-1);
     font-size: 13px;
     border: 1px solid var(--el-border-color);
     border-radius: 6px;
-    padding: 6px 10px;
+    padding: var(--deai-space-1) var(--deai-space-1);
     cursor: grab;
     background: var(--el-bg-color);
   }
@@ -473,7 +473,7 @@
   .node-form {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .form-row {

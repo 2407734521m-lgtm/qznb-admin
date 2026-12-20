@@ -1,6 +1,6 @@
 <template>
   <div class="admin-security-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">安全防护</h3>
@@ -17,44 +17,44 @@
     </div>
 
     <!-- 登录异常监控：admin_security_overview RPC 的 login 聚合 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold mb-4">登录异常监控</h3>
       <div class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ login.active_identifiers_24h ?? '—' }}</div>
           <div class="stat-label">24 小时识别对象</div>
           <div class="stat-hint">按匿名哈希聚合，不显示身份</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ login.attempts_24h ?? '—' }}</div>
           <div class="stat-label">24 小时累计尝试</div>
           <div class="stat-hint">用户名登录限流记录</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value" :class="{ 'stat-warn': (login.auth_failures_24h ?? 0) > 0 }">
             {{ login.auth_failures_24h ?? '—' }}
           </div>
           <div class="stat-label">24 小时登录失败</div>
           <div class="stat-hint">网站端匿名聚合计数</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ login.email_failures_24h ?? '—' }}</div>
           <div class="stat-label">邮箱登录失败</div>
           <div class="stat-hint">仅统计网站登录表单</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ login.username_failures_24h ?? '—' }}</div>
           <div class="stat-label">用户名登录失败</div>
           <div class="stat-hint">仅统计网站登录表单</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value" :class="{ 'stat-warn': (login.admin_failures_24h ?? 0) > 0 }">
             {{ login.admin_failures_24h ?? '—' }}
           </div>
           <div class="stat-label">管理员登录失败</div>
           <div class="stat-hint">管理员密码登录页统计</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value" :class="{ 'stat-warn': (login.currently_rate_limited ?? 0) > 0 }">
             {{ login.currently_rate_limited ?? '—' }}
           </div>
@@ -69,7 +69,7 @@
     </section>
 
     <!-- 登录异常提醒：wo55-421 明细列表 + wo55-420 一键下线 + wo55-424 已处理状态 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">登录异常提醒</h3>
@@ -78,7 +78,7 @@
         <ElButton :loading="anomaliesLoading" @click="() => void loadAnomalies()">刷新</ElButton>
       </div>
       <p v-if="anomaliesError" class="text-sm" style="color: #be123c">读取失败：{{ anomaliesError }}</p>
-      <div class="mb-3" style="display: flex; gap: 8px; flex-wrap: wrap">
+      <div class="mb-4" style="display: flex; gap: 8px; flex-wrap: wrap">
         <ElButton size="small" :type="anomalyFilter === 'all' ? 'primary' : 'default'" @click="anomalyFilter = 'all'; void loadAnomalies()">全部</ElButton>
         <ElButton size="small" :type="anomalyFilter === 'pending' ? 'primary' : 'default'" @click="anomalyFilter = 'pending'; void loadAnomalies()">待处理</ElButton>
         <ElButton size="small" :type="anomalyFilter === 'handled' ? 'primary' : 'default'" @click="anomalyFilter = 'handled'; void loadAnomalies()">已处理</ElButton>
@@ -119,14 +119,14 @@
           </template>
         </ElTableColumn>
       </ElTable>
-      <p class="text-xs text-g-500 mt-3" style="line-height: 1.7">
+      <p class="text-xs text-g-500 mt-4" style="line-height: 1.7">
         一键下线会吊销该成员在全部设备上的登录（下次都要重新登录），并把这台设备记为不再提醒；
         注册 24 小时内的首次登录与同一设备 7 天内的重复提醒不会出现在这里。
       </p>
     </section>
 
     <!-- 风险事件摘要：24 小时聚合 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">风险事件摘要</h3>
       <p class="text-xs text-g-500 mt-1 mb-2">只记事件摘要，不存密码明文；以下均为 24 小时聚合数据。</p>
       <div
@@ -139,14 +139,14 @@
           {{ row.value }}
         </span>
       </div>
-      <p class="text-xs text-g-500 mt-3" style="line-height: 1.7">
+      <p class="text-xs text-g-500 mt-4" style="line-height: 1.7">
         锁定与吊销走服务端：登录限流由数据库函数执行，被锁对象 15 分钟窗口后自动解除；
         一键下线走服务端 revoke_all_sessions（吊销该账号全部会话）；单会话独立吊销仍无服务端接口，见下方会话说明。
       </p>
     </section>
 
     <!-- 自动防护设置：site_settings moderation_* 四键 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <h3 class="text-base font-bold">自动防护设置</h3>
         <ElButton :loading="modLoading" @click="() => void loadModeration()">刷新</ElButton>
@@ -177,13 +177,13 @@
         </label>
       </div>
       <p class="text-xs text-g-500 mt-2">窗口内帖子、评论、表白、歌声合计达到上限后，下一条起会被隐藏并记入下方命中记录。</p>
-      <ElButton type="primary" class="mt-3" :loading="savingSettings" @click="() => void saveSettings()">
+      <ElButton type="primary" class="mt-4" :loading="savingSettings" @click="() => void saveSettings()">
         {{ savingSettings ? '保存中…' : '保存设置' }}
       </ElButton>
     </section>
 
     <!-- 敏感词管理：sensitive_words 表 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-2">
         <h3 class="text-base font-bold">敏感词管理</h3>
         <ElButton type="primary" @click="addOpen = true">添加敏感词</ElButton>
@@ -198,10 +198,10 @@
         placeholder="搜索敏感词"
         aria-label="搜索敏感词"
         clearable
-        class="mt-3"
+        class="mt-4"
       />
-      <p v-if="words.length === 0" class="text-sm text-g-500 mt-3">暂无敏感词。</p>
-      <p v-else-if="filteredWords.length === 0" class="text-sm text-g-500 mt-3">没有符合搜索条件的敏感词。</p>
+      <p v-if="words.length === 0" class="text-sm text-g-500 mt-4">暂无敏感词。</p>
+      <p v-else-if="filteredWords.length === 0" class="text-sm text-g-500 mt-4">没有符合搜索条件的敏感词。</p>
       <div v-else class="mt-2">
         <div v-for="word in filteredWords" :key="word.id" class="list-row" :style="{ opacity: word.enabled ? 1 : 0.55 }">
           <div class="flex-cb">
@@ -239,7 +239,7 @@
     </section>
 
     <!-- 敏感词测试：moderation_check_text RPC -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">敏感词测试</h3>
       <p class="text-xs text-g-500 mt-1">输入一段话，立即按当前词库检测会不会被拦。改词库前先在这里试，确认不会误伤正常聊天再保存。</p>
       <ElInput
@@ -248,13 +248,13 @@
         :rows="3"
         :maxlength="500"
         placeholder="例如：把一句话粘贴进来试试"
-        class="mt-3"
+        class="mt-4"
         @input="testResult = null"
       />
-      <ElButton type="primary" class="mt-3" :loading="testBusy" @click="() => void runWordTest()">
+      <ElButton type="primary" class="mt-4" :loading="testBusy" @click="() => void runWordTest()">
         {{ testBusy ? '检测中…' : '开始检测' }}
       </ElButton>
-      <div v-if="testResult !== null" class="mt-3">
+      <div v-if="testResult !== null" class="mt-4">
         <p v-if="testResult.length === 0" class="text-xs text-g-500">未命中任何敏感词，这段话可以正常发布。</p>
         <div v-else class="test-hits">
           <div v-for="(hit, index) in testResult" :key="index" class="test-hit">
@@ -273,7 +273,7 @@
     </section>
 
     <!-- 自动防护命中记录：moderation_hits 表，最近 50 条 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <h3 class="text-base font-bold">自动防护命中记录</h3>
         <span class="text-xs text-g-500">最近 {{ hits.length }} 条</span>
@@ -334,8 +334,8 @@
           {{ bulkHandling ? '正在标记…' : `全部标记已解决${unresolvedFilteredHits.length ? `（${unresolvedFilteredHits.length} 条待处理）` : ''}` }}
         </ElButton>
       </div>
-      <p v-if="hits.length === 0" class="text-sm text-g-500 mt-3">暂无命中记录。</p>
-      <p v-else-if="filteredHits.length === 0" class="text-sm text-g-500 mt-3">没有符合筛选条件的命中记录。</p>
+      <p v-if="hits.length === 0" class="text-sm text-g-500 mt-4">暂无命中记录。</p>
+      <p v-else-if="filteredHits.length === 0" class="text-sm text-g-500 mt-4">没有符合筛选条件的命中记录。</p>
       <div v-else class="mt-2">
         <div v-for="hit in filteredHits" :key="hit.id" class="list-row" :style="{ opacity: hit.resolved_at ? 0.55 : 1 }">
           <div class="flex-cb">
@@ -379,13 +379,13 @@
     </section>
 
     <!-- 异常成员提醒：admin_member_risk_list RPC -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">异常成员提醒</h3>
       <p class="text-xs text-g-500 mt-1" style="line-height: 1.7">
         出现以下任一情况的成员会列在这里：有未复核的防护命中、被举报 2 次以上、或 24 小时内发动态 10 条以上。
         只是提醒，不自动处罚，处理请到账号管理里点开成员详情。
       </p>
-      <p v-if="riskList.length === 0" class="text-sm text-g-500 mt-3">暂无异常成员。</p>
+      <p v-if="riskList.length === 0" class="text-sm text-g-500 mt-4">暂无异常成员。</p>
       <div v-else class="mt-2">
         <div v-for="row in riskList" :key="row.user_id" class="flex-cb list-row">
           <span class="text-sm">
@@ -398,8 +398,8 @@
     </section>
 
     <!-- 当前管理员会话 -->
-    <section class="art-card p-5 mb-4">
-      <h3 class="text-base font-bold mb-3">当前管理员会话</h3>
+    <section class="art-card deai-card p-4 mb-4">
+      <h3 class="text-base font-bold mb-4">当前管理员会话</h3>
       <dl class="detail-list">
         <div class="detail-row"><span>设备</span><span>{{ deviceName() }}</span></div>
         <div class="detail-row"><span>登录时间</span><span>{{ lastSignInAt ? fmtTime(lastSignInAt) : '当前会话' }}</span></div>
@@ -414,14 +414,14 @@
           {{ signingOutOthers ? '正在处理…' : '退出其他设备' }}
         </ElButton>
       </div>
-      <p class="text-xs text-g-500 mt-3" style="line-height: 1.7">
+      <p class="text-xs text-g-500 mt-4" style="line-height: 1.7">
         「退出其他设备」仅作用于当前登录的管理员账号，并保留本设备。它不是撤销其他管理员账号的会话；
         被撤销会话的 Access Token 仍可能在过期前短暂有效。
       </p>
     </section>
 
     <!-- 管理员登录设备：admin_list_own_sessions RPC -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-2">
         <h3 class="text-base font-bold">管理员登录设备</h3>
         <ElButton :loading="sessionsLoading" @click="() => void loadSessions()">刷新设备</ElButton>
@@ -448,19 +448,19 @@
           <p v-if="item.not_after" class="text-xs text-g-500">会话截止：{{ fmtTime(item.not_after) }}</p>
         </div>
       </div>
-      <p class="text-xs text-g-500 mt-3" style="line-height: 1.7">
+      <p class="text-xs text-g-500 mt-4" style="line-height: 1.7">
         这里只列出当前管理员账号的会话，不显示其他管理员或普通用户的设备；会话表不含 IP 归属字段，本页不显示 IP。
         单个历史会话的独立撤销不是 Supabase Auth 当前公开的 signOut 范围；可使用上方“退出其他设备”一次撤销本账号除当前设备外的会话。
       </p>
     </section>
 
     <!-- 管理员操作审计：admin_security_overview 的 recent_admin_actions -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <h3 class="text-base font-bold">管理员操作审计</h3>
         <span class="text-xs text-g-500">最近 {{ recentActions.length }} 条</span>
       </div>
-      <p v-if="recentActions.length === 0" class="text-sm text-g-500 mt-3">暂无审计记录。</p>
+      <p v-if="recentActions.length === 0" class="text-sm text-g-500 mt-4">暂无审计记录。</p>
       <div v-else class="mt-2">
         <div v-for="item in recentActions" :key="item.id" class="list-row">
           <div class="flex-cb">
@@ -472,11 +472,11 @@
           </p>
         </div>
       </div>
-      <p class="text-xs text-g-500 mt-3">审计列表仅展示操作类型、操作者和时间，不返回原始 detail，避免泄露操作对象或个人信息。</p>
+      <p class="text-xs text-g-500 mt-4">审计列表仅展示操作类型、操作者和时间，不返回原始 detail，避免泄露操作对象或个人信息。</p>
     </section>
 
     <!-- 角色权限矩阵（wo55-094）：只读一览，不改任何权限逻辑 -->
-    <section class="art-card p-5 mb-4">
+    <section class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">角色权限矩阵</h3>
       <p class="text-xs text-g-500 mt-1" style="line-height: 1.7">
         只读一览：各角色在后台关键能力上的有无。口径以页签门控与服务端校验为准：
@@ -503,13 +503,13 @@
                 class="matrix-cell font-bold"
                 :style="{ color: has ? '#067647' : '#b42336' }"
               >
-                {{ has ? '✓' : '—' }}
+                <ArtSvgIcon v-if="has" icon="ri:check-line" /><span v-else>—</span>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="text-xs text-g-500 mt-3">
+      <p class="text-xs text-g-500 mt-4">
         成员与游客均进不了管理后台；管理员能进后台，但看不到仅超管页签（设置、安全防护、账号管理等）。
         本表只展示，不改任何权限逻辑。
       </p>
@@ -521,7 +521,7 @@
         <span class="text-xs text-g-500">敏感词</span>
         <ElInput v-model="newWord" placeholder="例如：加微信" :maxlength="50" />
       </label>
-      <div class="mt-3">
+      <div class="mt-4">
         <div class="text-xs text-g-500 mb-2">处理等级</div>
         <ElSelect v-model="newLevel" style="width: 100%">
           <ElOption label="隐藏（命中后先藏起来，可放行）" value="hide" />
@@ -1355,7 +1355,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
   }
 
   .stat-card {
@@ -1387,9 +1387,9 @@
   .summary-row {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--deai-space-1);
     align-items: center;
-    padding: 7px 0;
+    padding: var(--deai-space-1) 0;
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
@@ -1397,8 +1397,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
-    padding: 10px 0;
+    gap: var(--deai-space-1);
+    padding: var(--deai-space-1) 0;
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
@@ -1408,20 +1408,20 @@
 
   .setting-inputs {
     display: flex;
-    gap: 10px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
   }
 
   .setting-field {
     display: grid;
-    gap: 5px;
+    gap: var(--deai-space-1);
     flex: 1 1 140px;
   }
 
   .list-row {
     border-top: 1px solid var(--el-border-color-lighter);
-    padding-top: 9px;
+    padding-top: var(--deai-space-1);
     margin-top: 8px;
   }
 
@@ -1441,19 +1441,19 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .chip-row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .test-hits {
     display: grid;
-    gap: 6px;
+    gap: var(--deai-space-1);
   }
 
   .test-hit {
@@ -1470,8 +1470,8 @@
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
     font-size: 13px;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
@@ -1488,7 +1488,7 @@
 
   .matrix-wrap {
     overflow-x: auto;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .matrix-table {
@@ -1498,7 +1498,7 @@
   }
 
   .matrix-cell {
-    padding: 8px 6px;
+    padding: var(--deai-space-1) var(--deai-space-1);
     font-size: 13px;
     text-align: center;
     border-top: 1px solid var(--el-border-color-lighter);
