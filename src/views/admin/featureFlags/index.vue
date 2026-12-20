@@ -6,10 +6,10 @@
       </template>
     </AdminPageHeader>
 
-    <p v-if="loadError" class="text-sm mb-4" style="color: #b0404f">读取失败：{{ loadError }}</p>
+    <p v-if="loadError" class="text-sm mb-4" style="color: var(--deai-danger)">读取失败：{{ loadError }}</p>
 
-    <div class="art-card p-5 mb-4">
-      <div class="flex-cb mb-3">
+    <div class="art-card deai-card p-4 mb-4">
+      <div class="flex-cb mb-4">
         <h3 class="text-base font-bold">维护模式</h3>
         <ElButton type="primary" link size="small" @click="() => go('Settings')">去设置页管理维护</ElButton>
       </div>
@@ -19,9 +19,9 @@
       <p class="text-xs text-g-500 mt-2">维护开关与维护计划只在本页展示状态，编辑只在设置页做，不在这里重复造一个编辑器。</p>
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-base font-bold mb-1">功能开关（12 个）</h3>
-      <p class="text-xs text-g-500 mb-3">关闭即暂停对应功能的新提交或上传，历史内容不受影响；暂停前会二次确认，每次切换都记审计。</p>
+      <p class="text-xs text-g-500 mb-4">关闭即暂停对应功能的新提交或上传，历史内容不受影响；暂停前会二次确认，每次切换都记审计。</p>
       <div class="flag-list">
         <div v-for="flag in FEATURE_FLAGS" :key="flag.key" class="flag-item">
           <div class="flag-text">
@@ -164,9 +164,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 14px 0;
-    border-bottom: 1px solid #f0f0f0;
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-2) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .flag-item:last-child {

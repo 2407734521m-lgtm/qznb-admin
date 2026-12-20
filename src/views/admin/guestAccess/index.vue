@@ -1,6 +1,6 @@
 <template>
   <div class="admin-guestaccess-page">
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">游客访问管理</h3>
@@ -16,17 +16,17 @@
       </div>
 
       <div class="stat-grid">
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ browseEnabled ? '开放中' : '已关闭' }}</div>
           <div class="stat-label">游客入口</div>
           <div class="stat-hint">{{ entryVisible ? '登录页显示游客按钮' : '游客按钮已隐藏' }}</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ currentDurationLabel }}</div>
           <div class="stat-label">会话有效期</div>
           <div class="stat-hint">到期自动退出 · 浏览期间不延长</div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ publicCount }} / 2 项</div>
           <div class="stat-label">公开内容</div>
           <div class="stat-hint">
@@ -34,7 +34,7 @@
             {{ showAnnouncements ? '公告可见' : '公告不可见' }}
           </div>
         </div>
-        <div class="art-card stat-card">
+        <div class="art-card deai-card stat-card">
           <div class="stat-value">{{ scheduleEnabled ? '已启用' : '未启用' }}</div>
           <div class="stat-label">定时开放计划</div>
           <div class="stat-hint">
@@ -42,18 +42,18 @@
           </div>
         </div>
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <p v-if="loading && !loadedOnce" class="text-sm text-g-500">正在读取游客设置…</p>
-    <div v-else-if="loadErr" class="art-card p-5 mb-4">
-      <p class="text-sm" style="color: #be123c">{{ loadErr }}</p>
-      <ElButton type="primary" class="mt-3" @click="() => void load()">重新读取</ElButton>
+    <div v-else-if="loadErr" class="art-card deai-card p-4 mb-4">
+      <p class="text-sm" style="color: var(--deai-danger)">{{ loadErr }}</p>
+      <ElButton type="primary" class="mt-4" @click="() => void load()">重新读取</ElButton>
     </div>
 
     <div v-else>
       <!-- 会话时长档位（旧站 opsx-bars 版式照搬：对数高度，当前档位标出） -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="text-sm font-bold">会话时长档位</div>
         <p class="text-xs text-g-500 mt-1">
           当前档位以粉色标出；会话时长取会话聚合口径——游客从进入开始计时，到期退出。
@@ -76,7 +76,7 @@
       </div>
 
       <!-- 游客入口链接（旧站 wo55-306 口径：本站没有单独的游客路由，入口就是主站首页） -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="text-sm font-bold">游客入口链接</div>
         <p class="text-xs text-g-500 mt-1">把这个地址发给同学，打开主站首页后点「游客登录」即可进入。</p>
         <div class="entry-link-row">
@@ -88,8 +88,8 @@
       </div>
 
       <!-- 四个开关 -->
-      <div class="art-card p-5 mb-4">
-        <div class="text-sm font-bold mb-3">游客访问开关</div>
+      <div class="art-card deai-card p-4 mb-4">
+        <div class="text-sm font-bold mb-4">游客访问开关</div>
         <div class="switch-list">
           <div v-for="item in switches" :key="item.key" class="switch-row">
             <div class="switch-text">
@@ -110,7 +110,7 @@
       </div>
 
       <!-- 会话有效期 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="text-sm font-bold">游客会话有效期</div>
         <p class="text-xs text-g-500 mt-1">
           从游客进入时开始计时，到期自动退出；浏览期间不会自动延长。关闭浏览器标签页也会结束本次游客身份。
@@ -131,7 +131,7 @@
       </div>
 
       <!-- 定时开放 -->
-      <div class="art-card p-5 mb-4">
+      <div class="art-card deai-card p-4 mb-4">
         <div class="text-sm font-bold">定时开放游客入口</div>
         <p class="text-xs text-g-500 mt-1">
           按当前设备时区设置。计划启用后，只有在开始与结束时间之间允许游客进入；到期自动关闭，不需要管理员在线。
@@ -144,7 +144,7 @@
               type="datetime"
               value-format="YYYY-MM-DDTHH:mm:ss"
               placeholder="选择开始时间"
-              style="width: 100%; margin-top: 5px"
+              style="width: 100%; margin-top: var(--deai-space-1)"
             />
           </div>
           <div>
@@ -154,7 +154,7 @@
               type="datetime"
               value-format="YYYY-MM-DDTHH:mm:ss"
               placeholder="选择结束时间"
-              style="width: 100%; margin-top: 5px"
+              style="width: 100%; margin-top: var(--deai-space-1)"
             />
           </div>
         </div>
@@ -178,8 +178,8 @@
       </div>
 
       <!-- 紧急清退 -->
-      <div class="art-card p-5 danger-card">
-        <div class="text-sm font-bold" style="color: #963f4a">紧急清退游客</div>
+      <div class="art-card deai-card p-4 danger-card">
+        <div class="text-sm font-bold" style="color: var(--deai-danger)">紧急清退游客</div>
         <p class="text-xs text-g-500 mt-1">
           立即撤销所有当前游客会话。清退后游客需要重新输入昵称进入；不会影响正式成员或管理员。
         </p>
@@ -541,8 +541,8 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-2);
   }
 
   @media (max-width: 700px) {
@@ -552,7 +552,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-value {
@@ -576,9 +576,9 @@
   .duration-bars {
     display: flex;
     align-items: flex-end;
-    gap: 8px;
+    gap: var(--deai-space-1);
     height: 120px;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .duration-bar-col {
@@ -589,7 +589,7 @@
     align-items: center;
     justify-content: flex-end;
     height: 100%;
-    gap: 6px;
+    gap: var(--deai-space-1);
   }
 
   .duration-bar-col i {
@@ -617,10 +617,10 @@
 
   .entry-link-row {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     align-items: center;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .entry-link-url {
@@ -630,17 +630,17 @@
 
   .switch-list {
     display: grid;
-    gap: 9px;
+    gap: var(--deai-space-1);
   }
 
   .switch-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 11px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(236, 72, 153, 0.12);
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) var(--deai-space-2);
+    border-radius: var(--deai-radius-card);
+    border: 1px solid var(--deai-border-subtle);
     background: #fff;
   }
 
@@ -651,7 +651,7 @@
   .switch-state {
     font-size: 10.5px;
     margin-top: 3px;
-    color: #a33f48;
+    color: var(--deai-danger);
   }
 
   .switch-state.on {
@@ -660,16 +660,16 @@
 
   .duration-picks {
     display: flex;
-    gap: 7px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .schedule-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 10px;
+    gap: var(--deai-space-2);
+    margin-top: var(--deai-space-1);
   }
 
   @media (max-width: 700px) {
@@ -680,13 +680,13 @@
 
   .schedule-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .danger-card {
     background: #fff7f7;
-    border-color: #f2dddd;
+    border-color: var(--deai-border-subtle);
   }
 </style>
