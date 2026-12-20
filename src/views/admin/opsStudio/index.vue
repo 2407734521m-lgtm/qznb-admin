@@ -471,7 +471,7 @@
     ['bulkEmail', '批量邮件', false], ['communication', '沟通中心', false], ['broadcast', '广播', false],
     ['notifications', '通知中心', false], ['feedback', '反馈', false], ['zhiOrders', '给栀的工单', true],
     ['coupleQuiz', '情侣问答', true], ['cardsAdmin', '圣诞贺卡后台', true], ['game', '段位', false],
-    ['board', '公告', false], ['events', '活动', false], ['logs', '日志', false],
+    ['board', '公告', false], ['events', '活动', false], ['logs', '日志', false], ['storageFiles', '附件管理', true],
     ['mySecurity', '账户安全', false], ['security', '安全防护', true], ['approvals', '审批中心', true],
     ['system', '安全与监控', true], ['guestAccess', '游客管理', false], ['settings', '设置', true],
     ['test', '测试', true]
@@ -487,6 +487,7 @@
     musicShared: 'MusicShared', bulkEmail: 'BulkEmail', communication: 'Communication',
     broadcast: 'Broadcast', notifications: 'Notifications', feedback: 'Feedback', zhiOrders: 'ZhiOrders',
     coupleQuiz: 'CoupleQuiz', cardsAdmin: 'CardsAdmin', game: 'Game', board: 'Board', events: 'Events', logs: 'Logs',
+    storageFiles: 'StorageFiles',
     mySecurity: 'MySecurity', security: 'Security', approvals: 'Approvals', system: 'System',
     guestAccess: 'GuestAccess', settings: 'Settings', test: 'AdminTest'
   }

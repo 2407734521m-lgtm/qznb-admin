@@ -486,7 +486,9 @@
     set_joined: '设置入班状态',
     admin_update_profile: '管理员修改资料',
     member_ban: '封禁成员',
-    member_unban: '解封成员'
+    member_unban: '解封成员',
+    delete_storage_files: '删除附件文件',
+    reassign_file_reference: '改引用到保留文件'
   }
 
   // detail 里常见字段的中文名；未收录的显示原字段名。
@@ -497,7 +499,8 @@
     key: '设置项', value: '新值', start_at: '开始时间', end_at: '结束时间', scope: '范围',
     approve: '是否通过', role: '角色', name: '名称', email: '邮箱', status: '状态',
     reason: '原因', count: '数量', minutes: '分钟', ip: 'IP', device: '设备',
-    before: '修改前', after: '修改后'
+    before: '修改前', after: '修改后', bucket: '存储桶', path: '路径',
+    old_path: '原路径', new_path: '新路径', deleted: '已删除', rejected: '被拒绝'
   }
 
   const actionLabel = (a: string): string => ACTION_LABELS[a] || a
