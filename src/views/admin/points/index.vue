@@ -13,9 +13,9 @@
       当前会话未完成二级 PIN 验证（my_role() 返回 member）：只能查看自己的账本与徽章，
       查他人账本、排行榜之外的管理操作与手动加 / 扣分不可用。请先完成二级 PIN 验证再使用本页。
     </p>
-    <p v-if="loadErr" class="text-sm mb-4" style="color: #be123c">{{ loadErr }}</p>
+    <p v-if="loadErr" class="text-sm mb-4" style="color: var(--deai-danger)">{{ loadErr }}</p>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <ElTabs v-model="activeTab" @tab-change="() => void onTabChange()">
         <!-- 账本流水 -->
         <ElTabPane label="账本流水" name="ledger">
@@ -37,7 +37,7 @@
               />
             </ElSelect>
             <span v-if="memberLevel" class="text-sm">
-              累计积分 <strong>{{ memberLevel.total_points }}</strong>
+              累计积分 <strong>{{ memberLevel.total_points.toLocaleString() }}</strong>
               （{{ shortNumber(memberLevel.total_points) }}）· 等级
               <strong>Lv{{ memberLevel.level }} {{ levelNameZh(memberLevel.level_name) }}</strong>
             </span>
@@ -45,8 +45,8 @@
               已解锁徽章：{{ ledgerMemberBadges.map((b) => b.name).join('、') }}
             </span>
           </div>
-          <p v-if="ledgerHint" class="text-sm mt-3" style="color: #be123c">{{ ledgerHint }}</p>
-          <p v-if="ledgerLoading && ledgerRows.length === 0" class="text-sm text-g-500 mt-3">正在读取账本…</p>
+          <p v-if="ledgerHint" class="text-sm mt-4" style="color: var(--deai-danger)">{{ ledgerHint }}</p>
+          <p v-if="ledgerLoading && ledgerRows.length === 0" class="text-sm text-g-500 mt-4">正在读取账本…</p>
           <ElTable
             v-else
             :data="ledgerRows"
@@ -55,8 +55,8 @@
           >
             <ElTableColumn label="变动" width="90">
               <template #default="{ row }">
-                <span :style="{ color: row.points > 0 ? '#15803d' : '#be123c', fontWeight: 700 }">
-                  {{ row.points > 0 ? `+${row.points}` : row.points }}
+                <span :style="{ color: row.points > 0 ? '#15803d' : 'var(--deai-danger)', fontWeight: 700 }">
+                  {{ row.points > 0 ? `+${row.points.toLocaleString()}` : row.points.toLocaleString() }}
                 </span>
               </template>
             </ElTableColumn>
@@ -78,7 +78,7 @@
           <div v-if="ledgerRows.length > 0 && ledgerHasMore" class="mt-4 flex justify-center">
             <ElButton size="small" :loading="ledgerLoading" @click="() => void loadLedgerMore()">加载更多</ElButton>
           </div>
-          <p class="text-xs text-g-500 mt-3">
+          <p class="text-xs text-g-500 mt-4">
             后台查他人账本没有现成 RPC（不要编一个去调）：本页走 point_ledger 表直读，RLS pl_sel
             明确放行 PIN 已验证的管理员读全部；自己的账本走 get_my_ledger。
           </p>
@@ -87,7 +87,7 @@
         <!-- 排行榜 -->
         <ElTabPane label="排行榜" name="leaderboard">
           <p v-if="leaderboardLoading && leaderboard.length === 0" class="text-sm text-g-500">正在读取排行榜…</p>
-          <p v-if="leaderboardErr" class="text-sm mb-3" style="color: #be123c">{{ leaderboardErr }}</p>
+          <p v-if="leaderboardErr" class="text-sm mb-4" style="color: var(--deai-danger)">{{ leaderboardErr }}</p>
           <ElTable v-else :data="leaderboard" style="width: 100%" empty-text="还没有人上榜（只含累计积分 > 0 的成员）。">
             <ElTableColumn label="名次" width="70">
               <template #default="{ row }">{{ row.rank }}</template>
@@ -100,7 +100,7 @@
             </ElTableColumn>
             <ElTableColumn label="累计积分" width="120">
               <template #default="{ row }">
-                <strong>{{ row.total_points }}</strong>
+                <strong>{{ row.total_points.toLocaleString() }}</strong>
                 <span class="text-xs text-g-500 ml-1">({{ shortNumber(row.total_points) }})</span>
               </template>
             </ElTableColumn>
@@ -108,7 +108,7 @@
               <template #default="{ row }">Lv{{ row.level }} {{ levelNameZh(row.level_name) }}</template>
             </ElTableColumn>
           </ElTable>
-          <p class="text-xs text-g-500 mt-3">按累计积分倒序，只含累计积分 &gt; 0 的成员；0 分与负分不入榜。</p>
+          <p class="text-xs text-g-500 mt-4">按累计积分倒序，只含累计积分 &gt; 0 的成员；0 分与负分不入榜。</p>
         </ElTabPane>
 
         <!-- 徽章规则 -->
@@ -116,11 +116,11 @@
           <div class="toolbar">
             <ElButton size="small" :loading="rechecking" @click="() => void submitRecheck()">重新核算我的徽章</ElButton>
             <span v-if="recheckMsg" class="text-sm" style="color: #15803d">{{ recheckMsg }}</span>
-            <span v-if="recheckErr" class="text-sm" style="color: #be123c">{{ recheckErr }}</span>
+            <span v-if="recheckErr" class="text-sm" style="color: var(--deai-danger)">{{ recheckErr }}</span>
           </div>
-          <p v-if="badgesLoading && badges.length === 0" class="text-sm text-g-500 mt-3">正在读取徽章…</p>
-          <p v-if="badgesErr" class="text-sm mt-3" style="color: #be123c">{{ badgesErr }}</p>
-          <ElTable v-else :data="badges" style="width: 100%" empty-text="还没有徽章定义。" class="mt-3">
+          <p v-if="badgesLoading && badges.length === 0" class="text-sm text-g-500 mt-4">正在读取徽章…</p>
+          <p v-if="badgesErr" class="text-sm mt-4" style="color: var(--deai-danger)">{{ badgesErr }}</p>
+          <ElTable v-else :data="badges" style="width: 100%" empty-text="还没有徽章定义。" class="mt-4">
             <ElTableColumn label="徽章" min-width="200">
               <template #default="{ row }">
                 <div class="font-bold text-sm">
@@ -148,7 +148,7 @@
               </template>
             </ElTableColumn>
           </ElTable>
-          <p class="text-xs text-g-500 mt-3">
+          <p class="text-xs text-g-500 mt-4">
             徽章定义由迁移播种，解锁状态以接口返回为准（徽章会收回：扣分跌回阈值以下、删帖导致计数变化都会收回，
             不是一次解锁永久有效）。本批没有改徽章规则的后端接口，故不提供编辑入口。
           </p>
@@ -194,7 +194,7 @@
             </ElFormItem>
             <ElFormItem label="分值" required>
               <ElInputNumber v-model="awardPointsValue" :min="-10000" :max="10000" :step="1" :precision="0" />
-              <span class="text-xs text-g-500 ml-3">非 0，范围 -10000 ~ 10000；正数发分、负数扣分 / 纠正。</span>
+              <span class="text-xs text-g-500 ml-4">非 0，范围 -10000 ~ 10000；正数发分、负数扣分 / 纠正。</span>
             </ElFormItem>
             <ElFormItem label="关联对象（可选）">
               <div class="flex gap-2 flex-wrap items-center">
@@ -220,11 +220,11 @@
               </ElButton>
             </ElFormItem>
           </ElForm>
-          <p v-if="awardErr" class="text-sm mt-3" style="color: #be123c">{{ awardErr }}</p>
+          <p v-if="awardErr" class="text-sm mt-4" style="color: var(--deai-danger)">{{ awardErr }}</p>
           <div v-if="awardResult" class="award-result">
             <p v-if="awardResult.awarded" class="text-sm" style="color: #15803d">
-              已发分 {{ awardResult.points > 0 ? `+${awardResult.points}` : awardResult.points }}，该成员累计积分现为
-              {{ awardResult.total_points }}。
+              已发分 {{ awardResult.points > 0 ? `+${awardResult.points.toLocaleString()}` : awardResult.points.toLocaleString() }}，该成员累计积分现为
+              {{ (awardResult.total_points ?? 0).toLocaleString() }}。
             </p>
             <p v-else class="text-sm" style="color: #b45309">去重命中：同关联对象已记过分，本次未重复记账（awarded=false）。</p>
             <p v-if="awardResult.newly_unlocked.length > 0" class="text-sm mt-1">
@@ -234,7 +234,7 @@
               收回徽章：{{ awardResult.newly_removed.map((b) => b.name).join('、') }}
             </p>
           </div>
-          <p class="text-xs text-g-500 mt-3">
+          <p class="text-xs text-g-500 mt-4">
             手动发分记 reason=manual，操作人记为当前超管；发分成功会顺带同步徽章。本页只做真实发分，
             不做测试分——核对只到渲染为止，真操作留用户真机验。
           </p>
@@ -545,11 +545,11 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--deai-space-2);
   }
 
   .pin-tip {
-    color: #be123c;
+    color: var(--deai-danger);
     font-size: 14px;
     margin: 0 0 16px;
   }
@@ -560,7 +560,7 @@
 
   .award-locked {
     padding: 16px;
-    border: 1px dashed var(--el-border-color);
+    border: 1px dashed var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-lighter);
   }
@@ -570,9 +570,9 @@
   }
 
   .award-result {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
   }
 </style>

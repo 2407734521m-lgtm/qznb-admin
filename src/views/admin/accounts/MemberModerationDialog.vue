@@ -62,7 +62,7 @@
         </div>
       </div>
     </div>
-    <p class="text-xs text-g-500 mt-3">禁言由数据库权限执行，不只是隐藏前端按钮。被限制成员仍可登录、浏览内容、查看自己的资料及提交举报；解除后按原权限恢复。</p>
+    <p class="text-xs text-g-500 mt-4">禁言由数据库权限执行，不只是隐藏前端按钮。被限制成员仍可登录、浏览内容、查看自己的资料及提交举报；解除后按原权限恢复。</p>
     <template #footer>
       <ElButton @click="$emit('close')">关闭</ElButton>
     </template>
@@ -227,7 +227,7 @@
     display: block;
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin: 10px 0 5px;
+    margin: var(--deai-space-1) 0 var(--deai-space-1);
   }
 
   .full-select {
@@ -237,16 +237,16 @@
   .warning-note {
     font-size: 14px;
     opacity: 0.55;
-    padding: 10px;
-    border: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
   }
 
   .apply-box {
-    margin-top: 14px;
-    border: 1px solid var(--el-border-color-lighter);
+    margin-top: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 12px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     background: var(--el-fill-color-lighter);
   }
 
@@ -267,7 +267,7 @@
   .active-item {
     border: 1px solid var(--el-color-warning-light-5);
     border-radius: 11px;
-    padding: 10px;
+    padding: var(--deai-space-1);
     background: var(--el-color-warning-light-9);
   }
 
@@ -278,11 +278,11 @@
   }
 
   .history-item {
-    border-top: 1px solid var(--el-border-color-lighter);
+    border-top: 1px solid var(--deai-border-subtle);
     padding-top: 8px;
   }
 
   .text-danger {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
   }
 </style>

@@ -2,40 +2,40 @@
   <div class="admin-accounts-page">
     <!-- 统计卡：点卡切换筛选（口径与旧站 AdminAccountManagement.tsx 一致） -->
     <div class="stat-grid">
-      <div class="art-card stat-card" @click="clearRoleStatus">
-        <div class="stat-value">{{ rows.length }}</div>
+      <div class="art-card deai-card stat-card" @click="clearRoleStatus">
+        <div class="stat-value">{{ rows.length.toLocaleString() }}</div>
         <div class="stat-label">全部账号</div>
         <div class="stat-hint">注册成员总数 · 点卡清除筛选</div>
       </div>
-      <div class="art-card stat-card" @click="status = 'active'">
-        <div class="stat-value">{{ activeCount }}</div>
+      <div class="art-card deai-card stat-card" @click="status = 'active'">
+        <div class="stat-value">{{ activeCount.toLocaleString() }}</div>
         <div class="stat-label">正常成员</div>
         <div class="stat-hint">班级权限正常</div>
       </div>
-      <div class="art-card stat-card" @click="status = 'disabled'">
-        <div class="stat-value">{{ disabledCount }}</div>
+      <div class="art-card deai-card stat-card" @click="status = 'disabled'">
+        <div class="stat-value">{{ disabledCount.toLocaleString() }}</div>
         <div class="stat-label">已禁用</div>
         <div class="stat-hint">班级权限已暂停</div>
       </div>
-      <div class="art-card stat-card" @click="roleFilter = 'super_admin'">
-        <div class="stat-value">{{ roleCounts.super_admin }}</div>
+      <div class="art-card deai-card stat-card" @click="roleFilter = 'super_admin'">
+        <div class="stat-value">{{ roleCounts.super_admin.toLocaleString() }}</div>
         <div class="stat-label">超级管理员</div>
         <div class="stat-hint">点卡只看超级管理员</div>
       </div>
-      <div class="art-card stat-card" @click="roleFilter = 'admin'">
-        <div class="stat-value">{{ roleCounts.admin }}</div>
+      <div class="art-card deai-card stat-card" @click="roleFilter = 'admin'">
+        <div class="stat-value">{{ roleCounts.admin.toLocaleString() }}</div>
         <div class="stat-label">内容管理员</div>
         <div class="stat-hint">点卡只看内容管理员</div>
       </div>
-      <div class="art-card stat-card" @click="roleFilter = 'member'">
-        <div class="stat-value">{{ roleCounts.member }}</div>
+      <div class="art-card deai-card stat-card" @click="roleFilter = 'member'">
+        <div class="stat-value">{{ roleCounts.member.toLocaleString() }}</div>
         <div class="stat-label">普通成员</div>
         <div class="stat-hint">点卡只看普通成员</div>
       </div>
     </div>
 
     <!-- 角色与权限矩阵（旧站 ROLE_MATRIX 原样展示；改角色走审批中心，不在本页直接改） -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">角色与权限矩阵</h3>
       <p class="text-xs text-g-500 mt-1">角色决定能看到哪些菜单、能操作哪些账号；改角色在本页点「申请改角色」发起，走审批中心双人审批，不直接改。普通成员不进入管理后台。</p>
       <div class="matrix-grid">
@@ -52,15 +52,15 @@
           </div>
         </template>
       </div>
-      <p class="text-xs text-g-500 mt-3">最近上线取登录时间与在线心跳中较晚的一个：成员登录后不退出、每天打开站点也会更新。敏感字段仅通过受权限保护的数据库函数读取。</p>
+      <p class="text-xs text-g-500 mt-4">最近上线取登录时间与在线心跳中较晚的一个：成员登录后不退出、每天打开站点也会更新。敏感字段仅通过受权限保护的数据库函数读取。</p>
     </div>
 
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb">
         <div>
           <h3 class="text-base font-bold">账号列表</h3>
           <p class="text-xs text-g-500 mt-1">
-            当前 {{ filtered.length }} 个账号 · 第 {{ page }}/{{ pageCount }} 页 · 搜索、筛选与排序只影响本页显示；导出不含邮箱（QQ 号按 QQ 邮箱派生后单独成列，非 QQ 邮箱留空；CSV 另含账号 ID）。
+            当前 {{ filtered.length.toLocaleString() }} 个账号 · 第 {{ page }}/{{ pageCount }} 页 · 搜索、筛选与排序只影响本页显示；导出不含邮箱（QQ 号按 QQ 邮箱派生后单独成列，非 QQ 邮箱留空；CSV 另含账号 ID）。
           </p>
         </div>
         <ElButton size="small" :loading="loading" @click="load">刷新</ElButton>
@@ -291,7 +291,7 @@
             size="small"
             @click="applyMonthFilter(month)"
           >
-            {{ month }}（{{ count }}）
+            {{ month }}（{{ count.toLocaleString() }}）
           </ElButton>
         </div>
       </div>
@@ -392,7 +392,7 @@
           </ElButtonGroup>
         </div>
         <p class="text-xs text-g-500">
-          共 {{ importResult.total }} 行 · 有效 {{ importResult.validRows.length }} 行 · 无效 {{ importResult.errors.length }} 行。
+          共 {{ importResult.total.toLocaleString() }} 行 · 有效 {{ importResult.validRows.length.toLocaleString() }} 行 · 无效 {{ importResult.errors.length.toLocaleString() }} 行。
           {{
             importMode === 'dry'
               ? '干跑校验模式：只校验预览，不写入任何数据。'
@@ -467,9 +467,9 @@
     <p v-if="loading && rows.length === 0" class="empty-text">正在读取账号信息…</p>
     <p v-if="!loading && filtered.length === 0" class="empty-text">没有找到符合条件的账号。</p>
 
-    <div v-if="shown.length > 0" class="art-card p-5">
+    <div v-if="shown.length > 0" class="art-card deai-card p-4">
       <label v-if="pageOperable.length > 0" class="select-all-row">
-        <ElCheckbox :model-value="allPageSelected" @change="toggleSelectPage">全选本页（{{ pageOperable.length }} 位可操作成员）</ElCheckbox>
+        <ElCheckbox :model-value="allPageSelected" @change="toggleSelectPage">全选本页（{{ pageOperable.length.toLocaleString() }} 位可操作成员）</ElCheckbox>
       </label>
       <ElTable v-if="!isMobile" :data="shown" row-key="id" stripe @selection-change="onTableSelectionChange">
         <ElTableColumn type="selection" width="45" :selectable="isRowSelectable" />
@@ -636,7 +636,7 @@
       <EmptyOrPager :total="filtered.length" :page="page" :page-size="pageSize" @change="page = $event" />
     </div>
 
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <div class="text-xs font-bold">管理边界说明</div>
       <p class="text-xs text-g-500 mt-2">本版的“暂停班级权限”沿用现有 set_joined 权限函数，只限制班级成员权限，不会阻止 Supabase 登录，也不等同于远程撤销会话。</p>
       <p class="text-xs text-g-500">“删除全部帖子”只删该成员的动态、表白墙与歌声墙帖子，账号本身保留；删除前会先显示数量并二次确认，操作写入审计日志。管理员账号与自己的帖子不能用这个按钮删除。</p>
@@ -654,7 +654,7 @@
     <MemberPopupDialog v-if="popupTarget" :recipient="popupTarget" :created-by="me" @close="popupTarget = null" />
     <!-- 申请改角色：只超管、只对普通成员、不能对自己；提交后走审批中心双人审批 -->
     <ElDialog v-model="roleRequestOpen" title="申请改角色" width="420px" @closed="roleRequestTarget = null">
-      <div v-if="roleRequestTarget" class="mb-3 text-sm">
+      <div v-if="roleRequestTarget" class="mb-4 text-sm">
         将「{{ roleRequestTarget.display_name || roleRequestTarget.username }}」（@{{ roleRequestTarget.username }}）的角色改为：
       </div>
       <ElSelect v-model="roleRequestRole" style="width: 100%">
@@ -2424,7 +2424,7 @@
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--deai-space-2);
     margin-bottom: 16px;
   }
 
@@ -2460,20 +2460,20 @@
   .matrix-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
     font-size: 12px;
   }
 
   .matrix-head {
     color: var(--el-text-color-secondary);
     font-weight: 700;
-    padding: 6px 4px;
-    border-bottom: 1px solid var(--el-border-color);
+    padding: var(--deai-space-1) 4px;
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .matrix-cell {
-    padding: 7px 4px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    padding: var(--deai-space-1) 4px;
+    border-bottom: 1px solid var(--deai-border-subtle);
     line-height: 1.5;
   }
 
@@ -2486,7 +2486,7 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .search-input {
@@ -2504,9 +2504,9 @@
   }
 
   .err-text {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
     font-size: 13px;
-    margin-top: 10px;
+    margin-top: var(--deai-space-1);
   }
 
   .pin-relogin-btn {
@@ -2516,20 +2516,20 @@
   .warn-text {
     color: var(--el-color-warning);
     font-size: 13px;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .empty-text {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     text-align: center;
-    padding: 24px 0;
+    padding: var(--deai-space-3) 0;
   }
 
   .month-block {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-lighter);
   }
@@ -2538,13 +2538,13 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: var(--deai-space-2);
   }
 
   .batch-bar {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid var(--el-border-color);
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     display: flex;
     gap: 8px;
@@ -2554,15 +2554,15 @@
 
   .batch-section {
     flex-basis: 100%;
-    border-top: 1px solid var(--el-border-color-lighter);
-    padding-top: 10px;
+    border-top: 1px solid var(--deai-border-subtle);
+    padding-top: var(--deai-space-1);
     margin-top: 4px;
   }
 
   .result-block {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 8px;
     background: var(--el-fill-color-lighter);
   }
@@ -2570,20 +2570,20 @@
   .result-list {
     max-height: 220px;
     overflow: auto;
-    margin-top: 6px;
+    margin-top: var(--deai-space-1);
   }
 
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    border-top: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
+    border-top: 1px solid var(--deai-border-subtle);
     font-size: 12.5px;
   }
 
   .text-danger {
-    color: var(--el-color-danger);
+    color: var(--deai-danger);
   }
 
   .member-name {
@@ -2601,7 +2601,7 @@
 
   .row-actions {
     display: inline-flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
   }
 
@@ -2618,15 +2618,15 @@
   .mobile-member-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--deai-space-2);
     width: 100%;
     min-width: 0;
   }
 
   .member-card {
-    border: 1px solid var(--el-border-color-light);
+    border: 1px solid var(--deai-border-subtle);
     border-radius: 12px;
-    padding: 12px;
+    padding: var(--deai-space-2);
     background: var(--el-bg-color);
     min-width: 0;
   }
@@ -2634,7 +2634,7 @@
   .member-card-head {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: var(--deai-space-1);
     min-width: 0;
   }
 
@@ -2667,7 +2667,7 @@
   .member-card-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--deai-space-1);
     margin-top: 8px;
   }
 
@@ -2684,8 +2684,8 @@
   .member-card-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 10px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-1);
   }
 
   /* 手机窄屏整理：筛选区与导出区默认收起；桌面宽屏一字不动 */
@@ -2706,7 +2706,7 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 12px;
+      margin-top: var(--deai-space-2);
     }
 
     .filter-panel {
@@ -2721,7 +2721,7 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 12px;
+      margin-top: var(--deai-space-2);
     }
 
     .actions-row-main {
