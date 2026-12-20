@@ -23,8 +23,9 @@ export const userCenterRoute: AppRouteRecord = {
 }
 
 /**
- * 导出所有模块化路由
- * 第一步只留工作台；其余菜单后续批次搬过去再放开。
+ * 导出所有模块化路由。
+ * 数组顺序即后台一级菜单顺序；仅调整这里的顺序不会改变子路由 URL、组件或权限。
+ * 新增分组时按「仪表盘 → 工作台 → 待处理 → 内容与活动 → 成员与权限 → 消息触达 → 系统与发布」排列。
  */
 export const routeModules: AppRouteRecord[] = [
   dashboardRoutes,
