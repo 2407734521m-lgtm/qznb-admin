@@ -92,3 +92,13 @@
 - **抄的内容**：只借工作簿读写做法——用 ExcelJS 生成带样式的 .xlsx 模板（表头、列宽、必填标色、下拉校验）与解析用户上传的 .xlsx；没有照搬 ExcelJS 仓库的应用代码。
 - **实际做法**：后端是本站自己的 Supabase RPC（主站 qznb 仓迁移 `supabase/migrations/20261220093000_excel_import.sql`，已应用生产库并验证通过）：`get_excel_import_spec`（字段清单）、`validate_import_rows`（逐行校验）、`import_event_registrations`（活动报名导入，干跑/正式）、`import_recruit_applications`（招聘申请导入，干跑/正式）；失败明细导出不另建 RPC，前端用校验/导入返回里的失败行出 CSV。新后台本仓只做前端（`src/utils/excelImport.ts`：RPC 封装、ExcelJS 模板生成与解析、失败行 CSV 导出；`src/views/admin/ExcelImportDialog.vue`：活动报名与招聘申请共用的导入弹窗，干跑/正式两段式切换；活动页签与招聘页签的“下载模板 / 导入”入口）。权限：活动导入 admin/超管可见，招聘导入仅超管可见，未完成二级 PIN 的管理员会话 my_role() 返回 member，入口置灰，后端再校验一次。详见 `docs/excel-import.md`。
 - **明确声明本站自有代码**：4 个 Excel 导入 RPC 与迁移、新后台导入弹窗与两页签入口的前端代码、`src/utils/excelImport.ts`，均为本站自有代码。
+
+---
+
+## Formbricks — 问卷调查 / 投票系统（工单 #55 新后台大功能第 9 批，wo55-481~490）
+
+- **来源**：formbricks/formbricks，https://github.com/formbricks/formbricks
+- **有没有许可证**：有，**AGPL-3.0**。
+- **抄的内容**：只借 Formbricks 的问卷模型思路——问题列表（单选 / 多选 / 填空 / 评分 / 排序五种题型）+ 跳转规则 + 匿名限答一次 + 聚合统计。**没有照搬 Formbricks 的任何代码**（一行 AGPL 代码都没抄）。
+- **实际做法**：后端是本站自己的 Supabase RPC（主站 qznb 仓迁移 `supabase/migrations/20261220130000_wo55_big9_surveys.sql`，已应用生产库并验证通过；管理员列表补丁迁移 `supabase/migrations/20261220140000_wo55_big9_admin_list_surveys.sql`，后端 PR #1177）：`create_survey`（建问卷 / 投票）、`update_survey`（改问卷，状态只许 draft→open、draft→closed、open→closed）、`admin_list_surveys`（管理员列表，含草稿）、`list_surveys` / `get_survey`（成员读列表与详情）、`submit_survey_response`（提交答案）、`survey_results`（聚合统计，绝不返成员 id）、`close_expired_surveys`（到期自动截止，仅 service_role）；新后台本仓只做前端（「问卷调查」页签：全部状态列表 + 新建问卷 / 投票 + 问题编辑器 + 发布 / 截止 + 统计页，`src/utils/surveys.ts`：RPC 封装与类型、问题校验；`src/views/admin/surveys/index.vue`）。权限：建 / 改 / 列表仅 admin / 超管（走 `my_role()`，含二级 PIN 门，未完成二级 PIN 的管理员会话按成员处理，入口置灰、后端再校验一次）；统计进行中只许管理员与创建人看，其他成员报 42501 results not published，前端文案“结果将于截止后公示”。详见 `docs/surveys.md`。
+- **明确声明本站自有代码**：7 个问卷 RPC 与迁移、新后台「问卷调查」页签的前端代码、`src/utils/surveys.ts` 与 `src/views/admin/surveys/index.vue`，均为本站自有代码。
