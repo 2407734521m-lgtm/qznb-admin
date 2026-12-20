@@ -1,7 +1,7 @@
 <template>
   <div class="admin-nativeapp-page">
     <!-- 线上状态：读 site_settings 里的 8 个 native_app_* 镜像键 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">原生版 · 线上状态</h3>
@@ -14,9 +14,9 @@
       </div>
 
       <p v-if="loading && !loadedOnce" class="text-sm text-g-500">正在读取原生版线上状态…</p>
-      <div v-else-if="loadErr" class="art-card p-5 mb-4">
-        <p class="text-sm" style="color: #be123c">{{ loadErr }}</p>
-        <ElButton type="primary" class="mt-3" @click="() => void load()">重新读取</ElButton>
+      <div v-else-if="loadErr" class="art-card deai-card p-4 mb-4">
+        <p class="text-sm" style="color: var(--deai-danger)">{{ loadErr }}</p>
+        <ElButton type="primary" class="mt-4" @click="() => void load()">重新读取</ElButton>
       </div>
       <template v-else>
         <dl class="detail-list">
@@ -45,7 +45,7 @@
           <div class="detail-row"><span>SHA-256</span><span>{{ savedSha || '（未设置）' }}</span></div>
           <div class="detail-row">
             <span>文件大小</span>
-            <span>{{ savedSize > 0 ? `${formatFileSize(savedSize)}（${savedSize} 字节）` : '（未设置）' }}</span>
+            <span>{{ savedSize > 0 ? `${formatFileSize(savedSize)}（${savedSize.toLocaleString('zh-CN')} 字节）` : '（未设置）' }}</span>
           </div>
         </dl>
         <p v-if="savedCode === 0" class="empty-note">
@@ -53,12 +53,12 @@
           客户端更新检查（public_native_app_update）目前返回 code '0' 占位是预期，不是故障。
           第一次发布请用正式签名 APK 的真实 SHA-256 与文件大小，不要发测试版本。
         </p>
-        <p v-if="historyErr" class="text-xs mt-2" style="color: #b0404f">{{ historyErr }}</p>
+        <p v-if="historyErr" class="text-xs mt-2" style="color: var(--deai-danger)">{{ historyErr }}</p>
       </template>
     </div>
 
     <!-- 方案 A 口径：通道 / 展示名 / 正常发版不降版 / 签名未决，如实呈现，不替用户定方案 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">方案 A 口径</h3>
       <dl class="detail-list">
         <div class="detail-row"><span>更新通道</span><span>android-native</span></div>
@@ -74,7 +74,7 @@
     </div>
 
     <!-- 发布表单：字段与校验口径与旧站 AdminNativeAppCenter.tsx 一致 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">版本推送 · 原生版</h3>
       <p class="text-xs text-g-500 mt-1">
         填写完成后点击下方「确认发布原生版」，系统会保存并生成版本记录。
@@ -148,22 +148,22 @@
           @change="() => void toggleForce()"
         />
       </div>
-      <p v-if="msg" class="text-xs mt-2" style="color: #b0404f">{{ msg }}</p>
+      <p v-if="msg" class="text-xs mt-2" style="color: var(--deai-danger)">{{ msg }}</p>
     </div>
 
     <!-- 发布 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">发布此版本</h3>
       <p class="text-xs text-g-500 mt-1">
         发布后只向原生版 App 成员推送；发布后立即生效并写入版本历史，序号必须比历史最高序号还大。需要回到旧版时用下面的回滚，线上序号会直接降回旧版的号。
       </p>
-      <ElButton type="primary" :loading="busy" class="mt-3" @click="() => void publishRelease()">
+      <ElButton type="primary" :loading="busy" class="mt-4" @click="() => void publishRelease()">
         {{ busy ? '发布中…' : '确认发布原生版' }}
       </ElButton>
     </div>
 
     <!-- 发布历史：admin_list_native_app_releases()，只取前 10 条 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">原生版发布历史</h3>
       <p v-if="releases.length === 0" class="text-sm text-g-500 mt-2">
         暂无原生版发布记录。首次发布后会自动显示在这里。
@@ -191,7 +191,7 @@
     </div>
 
     <!-- 回滚：直接调 admin_rollback_native_app_release()，线上序号降回该版本的号，不再抬高序号发旧包。历史记录本身不删除。 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">回滚</h3>
       <p class="text-xs text-g-500 mt-1">
         点“回滚到此版本”，确认后线上序号直接降回该版本的号（版本号、安装包地址、更新说明、强制策略、SHA-256、文件大小都回到该版本），
@@ -218,7 +218,7 @@
     </div>
 
     <!-- 发新版的步骤：与旧站一致 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <h3 class="text-base font-bold">发新版的步骤</h3>
       <div class="steps">
         <div>1. 先拿到正式签名 APK 并放好下载地址（替换网站里的安装包文件，或拿到新的直链）。</div>
@@ -674,10 +674,10 @@
   .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
     font-size: 13px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .detail-row span:first-child {
@@ -691,41 +691,41 @@
   }
 
   .empty-note {
-    margin: 10px 0 0;
+    margin: var(--deai-space-1) 0 0;
     font-size: 12.5px;
     line-height: 1.7;
     color: var(--el-text-color-secondary);
   }
 
   .field {
-    margin-top: 14px;
+    margin-top: var(--deai-space-2);
   }
 
   .field label {
     display: block;
     font-size: 13px;
     font-weight: 700;
-    margin-bottom: 6px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .row-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-top: 16px;
+    margin-top: var(--deai-space-2);
   }
 
   .history-row {
-    padding: 9px 0;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    padding: var(--deai-space-1) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .history-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: var(--deai-space-1);
   }
 
   .history-url,
@@ -749,9 +749,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding: 9px 0;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    gap: var(--deai-space-2);
+    padding: var(--deai-space-1) 0;
+    border-bottom: 1px solid var(--deai-border-subtle);
   }
 
   .rollback-text {
@@ -761,6 +761,6 @@
   .steps {
     font-size: 13.5px;
     line-height: 1.9;
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
   }
 </style>

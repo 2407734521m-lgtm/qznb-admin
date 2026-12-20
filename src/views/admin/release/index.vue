@@ -1,7 +1,7 @@
 <template>
   <div class="admin-release-page">
     <!-- 当前构建版本 -->
-    <div class="art-card p-5 mb-4">
+    <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">版本发布中心</h3>
@@ -15,14 +15,14 @@
         <p class="text-xs text-g-500">分支：{{ buildBranch }} · 部署运行编号：{{ buildRunNumber || '未注入' }}</p>
         <p v-if="buildRunId" class="text-xs text-g-500">GitHub Actions Run ID：{{ buildRunId }}</p>
         <a v-if="buildSha" :href="`${repoUrl}/commit/${buildSha}`" target="_blank" rel="noreferrer" class="link">
-          查看当前构建提交 ↗
+          查看当前构建提交 <ArtSvgIcon icon="ri:arrow-right-up-line" class="link-icon" />
         </a>
         <p v-else class="text-xs text-g-500 mt-2">当前页面没有注入构建 SHA，无法自动比较版本。</p>
       </div>
     </div>
 
     <!-- 更新提醒横幅：当前页面构建与最新部署不一致时提醒刷新。 -->
-    <div v-if="buildSha && latest && !sameVersion" class="art-card p-5 mb-4 callout">
+    <div v-if="buildSha && latest && !sameVersion" class="art-card p-4 mb-4 callout">
       <div class="callout-title">有新版本已部署，当前页面还是旧构建</div>
       <div class="text-xs text-g-500 mt-1">
         最新部署提交 {{ shortSha(latest.head_sha) }}，当前页面构建 {{ shortSha(buildSha) }}。
@@ -31,8 +31,8 @@
     </div>
 
     <!-- 最近一次部署 -->
-    <div class="art-card p-5 mb-4">
-      <h3 class="text-base font-bold mb-3">最近一次部署</h3>
+    <div class="art-card deai-card p-4 mb-4">
+      <h3 class="text-base font-bold mb-4">最近一次部署</h3>
       <p v-if="!latest" class="text-sm text-g-500">{{ loading ? '正在读取 GitHub 部署记录…' : '暂时没有读取到部署记录。' }}</p>
       <template v-else>
         <div class="flex-cb">
@@ -55,14 +55,14 @@
                 : '当前页面没有注入构建 SHA，无法自动比较版本。'
           }}
         </div>
-        <a :href="latest.html_url" target="_blank" rel="noreferrer" class="link">查看这次部署详情 ↗</a>
+        <a :href="latest.html_url" target="_blank" rel="noreferrer" class="link">查看这次部署详情 <ArtSvgIcon icon="ri:arrow-right-up-line" class="link-icon" /></a>
       </template>
-      <p v-if="error" class="text-xs mt-2" style="color: #be123c">{{ error }}</p>
+      <p v-if="error" class="text-xs mt-2" style="color: var(--deai-danger)">{{ error }}</p>
     </div>
 
     <!-- 发布历史 -->
-    <div class="art-card p-5 mb-4">
-      <div class="flex-cb mb-3">
+    <div class="art-card deai-card p-4 mb-4">
+      <div class="flex-cb mb-4">
         <h3 class="text-base font-bold">发布历史</h3>
         <div class="toolbar">
           <ElButton size="small" :disabled="!runs.length" title="导出当前内存中的运行记录为 CSV" @click="exportRunsCsv">
@@ -82,7 +82,7 @@
             :title="'按运行耗时排序（开始时间到更新时间）；算不出耗时的运行排在最后'"
             @click="cycleDurationSort"
           >
-            {{ durationSort === 'off' ? '按耗时排序' : durationSort === 'desc' ? '耗时最长在前 ↓' : '耗时最短在前 ↑' }}
+            {{ durationSort === 'off' ? '按耗时排序' : durationSort === 'desc' ? '耗时最长在前' : '耗时最短在前' }} <ArtSvgIcon v-if="durationSort !== 'off'" :icon="durationSort === 'desc' ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="sort-icon" />
           </ElButton>
         </div>
       </div>
@@ -139,8 +139,8 @@
 
       <p v-if="exportNote" class="text-xs mt-2" style="color: #178a68">{{ exportNote }}</p>
 
-      <p v-if="loading && runs.length === 0" class="text-sm text-g-500 mt-3">正在读取运行记录…</p>
-      <p v-else-if="filteredRuns.length === 0" class="text-sm text-g-500 mt-3">
+      <p v-if="loading && runs.length === 0" class="text-sm text-g-500 mt-4">正在读取运行记录…</p>
+      <p v-else-if="filteredRuns.length === 0" class="text-sm text-g-500 mt-4">
         {{ runSearch.trim() ? `没有匹配「${runSearch.trim()}」的运行记录，请换个关键词或清除搜索。` : '没有可显示的运行记录。' }}
       </p>
       <div v-else class="run-list">
@@ -167,26 +167,26 @@
             <pre v-if="expandedId === run.id" class="commit-rest">{{ (run.head_commit?.message ?? '').split('\n').slice(1).join('\n').trim() }}</pre>
           </template>
           <div v-if="run.html_url" class="run-links">
-            <a :href="run.html_url" target="_blank" rel="noreferrer" class="link">查看这次运行详情 ↗</a>
+            <a :href="run.html_url" target="_blank" rel="noreferrer" class="link">查看这次运行详情 <ArtSvgIcon icon="ri:arrow-right-up-line" class="link-icon" /></a>
             <ElButton size="small" title="复制这次运行的详情链接" @click="() => void copyRunDetailUrl(run)">
               {{ copiedRunId === run.id ? '已复制' : '复制详情链接' }}
             </ElButton>
           </div>
         </div>
       </div>
-      <p v-if="filteredRuns.length > 8" class="text-xs text-g-500 mt-3">
+      <p v-if="filteredRuns.length > 8" class="text-xs text-g-500 mt-4">
         仅显示前 8 条（与旧站一致）；要看更多请打开 GitHub Actions。
       </p>
     </div>
 
     <!-- 发布与回滚边界 -->
-    <div class="art-card p-5">
+    <div class="art-card deai-card p-4">
       <h3 class="text-sm font-bold">发布与回滚边界</h3>
       <p class="text-xs text-g-500 mt-2">
         此页面读取公开 GitHub Actions 元数据，不使用 GitHub 写入令牌。它可以查看构建和部署状态，但不会直接回滚生产版本。
         回滚前应先检查数据库迁移是否兼容；代码回滚不能自动撤销数据库数据变更。
       </p>
-      <a :href="actionsUrl" target="_blank" rel="noreferrer" class="link">打开 GitHub Actions ↗</a>
+      <a :href="actionsUrl" target="_blank" rel="noreferrer" class="link">打开 GitHub Actions <ArtSvgIcon icon="ri:arrow-right-up-line" class="link-icon" /></a>
     </div>
   </div>
 </template>
@@ -303,7 +303,7 @@
 
   function statusColor(run: WorkflowRun): string {
     if (run.status !== 'completed') return '#d97706'
-    return run.conclusion === 'success' ? '#178a68' : run.conclusion === 'failure' ? '#be123c' : '#aab6cc'
+    return run.conclusion === 'success' ? '#178a68' : run.conclusion === 'failure' ? 'var(--deai-danger)' : '#aab6cc'
   }
 
   function isDeployRun(run: WorkflowRun): boolean {
@@ -493,25 +493,25 @@
 
 <style scoped>
   .build-card {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 12px;
+    margin-top: var(--deai-space-2);
+    padding: var(--deai-space-2);
+    border-radius: var(--deai-radius-card);
     background: #ffffff;
-    border: 1px solid rgba(236, 72, 153, 0.12);
+    border: 1px solid var(--deai-border-subtle);
   }
 
   .build-sha {
     font-size: 21px;
     font-weight: 850;
     letter-spacing: 0.4px;
-    margin: 5px 0;
+    margin: var(--deai-space-1) 0;
   }
 
   .link {
     display: inline-block;
     color: #1d4ed8;
     font-size: 11.5px;
-    margin-top: 7px;
+    margin-top: var(--deai-space-1);
   }
 
   .callout {
@@ -532,14 +532,14 @@
 
   .commit-first-line {
     font-size: 12.5px;
-    margin-top: 7px;
+    margin-top: var(--deai-space-1);
     overflow-wrap: anywhere;
   }
 
   .version-match {
-    margin-top: 10px;
-    padding: 9px;
-    border-radius: 10px;
+    margin-top: var(--deai-space-1);
+    padding: var(--deai-space-1);
+    border-radius: var(--deai-radius-card);
     font-size: 11.5px;
   }
 
@@ -557,24 +557,24 @@
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
 
   .chip-row {
     display: flex;
-    gap: 6px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
-    margin-bottom: 10px;
+    margin-bottom: var(--deai-space-1);
     align-items: center;
   }
 
   .search-row {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: var(--deai-space-1);
   }
 
   .search-input {
@@ -584,14 +584,14 @@
 
   .run-list {
     display: grid;
-    gap: 10px;
-    margin-top: 12px;
+    gap: var(--deai-space-1);
+    margin-top: var(--deai-space-2);
   }
 
   .run-card {
-    padding: 12px;
-    border-radius: 12px;
-    border: 1px solid var(--el-border-color-lighter);
+    padding: var(--deai-space-2);
+    border-radius: var(--deai-radius-card);
+    border: 1px solid var(--deai-border-subtle);
     background: var(--el-fill-color-blank);
   }
 
@@ -609,9 +609,9 @@
   }
 
   .commit-rest {
-    margin: 8px 0 0;
-    padding: 10px;
-    border-radius: 10px;
+    margin: var(--deai-space-1) 0 0;
+    padding: var(--deai-space-1);
+    border-radius: var(--deai-radius-card);
     background: var(--el-fill-color-light);
     font-size: 12px;
     line-height: 1.6;
@@ -622,10 +622,15 @@
 
   .run-links {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     align-items: center;
     flex-wrap: wrap;
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
+  }
+
+  .link-icon,
+  .sort-icon {
+    vertical-align: -2px;
   }
 
   .run-links .link {
