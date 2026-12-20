@@ -72,3 +72,13 @@
 - **抄的内容**：PaperTrail 的“每次改动记改前 / 改后快照 + 可还原”概念——改动时存一份版本（改前值、改后值、字段 diff、操作人、时间），之后可按版本把记录还原到改动之前。只借了这个概念与产品形态，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 PaperTrail 的 Ruby 代码**。
 - **实际做法（与原计划的出入）**：生产库实查发现改公告、改活动没有 SECURITY DEFINER 函数（前端直连表改），触发器是唯一能覆盖全部写路径又不改前端调用方式的做法，故公告板（board_messages）与活动（events）走 AFTER UPDATE OR DELETE 触发器记版本，App 公告上下架走 `admin_set_app_announcement_status` 函数内埋点，成员资料走 `admin_update_profile` 函数内埋点，删成员账号走两条删号函数删前快照；成员自改资料（profiles 直连）不在本次埋点内。`record_versions` 表、字段级 diff 函数、还原 RPC（`restore_record_version`，只许超管，关联检查 + 还原本身记一版 + 复用 `log_admin_action_id` 写审计）、列表 RPC（`admin_list_record_versions`，服务端筛选 + 分页）在主站 qznb 仓（迁移 `supabase/migrations/20261220040000_record_versions.sql`，已应用生产库并验证通过；迁移历史只留一份），新后台本仓只做前端（操作日志页签内「版本记录」区：展开对照改前 / 改后、仅超管可见的还原按钮 + 确认弹窗、目标表 / 操作人 / 时间筛选、还原失败原样显示后端文案）与本文档。详见 `docs/record-versions.md`。
 - **明确声明本站自有代码**：`record_versions` 表、触发器与埋点、`record_version_diff` / `record_version_insert` / `restore_record_version` / `admin_list_record_versions`、新后台「版本记录」区的前端代码、`src/utils/recordVersions.ts`（RPC 封装与对比值渲染）与 `src/views/admin/logs/RecordVersionCompare.vue`（改前 / 改后对照组件），均为本站自有代码。
+
+---
+
+## FileBrowser Quantum — 附件 / 图片管理（工单 #55 新后台大功能第 7 批，wo55-464~472）
+
+- **来源**：gtsteffaniak/filebrowser，https://github.com/gtsteffaniak/filebrowser
+- **有没有许可证**：有，**Apache-2.0**。
+- **抄的内容**：FileBrowser Quantum 的文件管理界面思路与交互做法——目录树浏览、按大小 / 时间 / 类型筛选、预览、批量操作、分享链接。只借了这个思路与产品形态，已按本站的 Postgres / Supabase / Vue 适配实现，**没有照搬 FileBrowser Quantum 的 Go 后端与前端代码**。
+- **实际做法（与原计划的出入）**：后端是本站自己的 Supabase RPC（主站 qznb 仓迁移 `supabase/migrations/20261220090000_storage_files.sql`，已应用生产库并验证通过）：`list_storage_files`（按桶列文件）、`check_file_references`（查单个文件引用）、`find_duplicate_files`（重复分组）、`list_orphan_files`（孤儿列表）、`delete_storage_files`（删 storage.objects 行，后端复核、被引用的拒绝）、`reassign_file_reference`（改引用到保留文件）、`get_storage_usage`（各桶用量）；新后台本仓只做前端（「附件管理」页签：用量区、文件浏览、孤儿文件、重复文件、预览、批量删除、保留这份）与本文档。目录树说明：后端没有“列子目录” RPC，子目录从当前页文件路径的第一段派生，面包屑 + 子目录 chips 即本页的目录树浏览；分享链接未做——本站附件不对外分享，只做站内预览。详见 `docs/storage-files.md`。
+- **明确声明本站自有代码**：7 个存储文件 RPC 与迁移、新后台「附件管理」页签的前端代码、`src/utils/storageFiles.ts`（RPC 封装与类型、大小格式化、预览地址）与 `src/views/admin/storageFiles/index.vue`，均为本站自有代码。
