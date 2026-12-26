@@ -491,7 +491,9 @@
     reassign_file_reference: '改引用到保留文件',
     broadcast_template_delete: '删除广播模板',
     member_qq_copy: '复制成员 QQ 号',
-    member_info_copy: '复制成员信息'
+    member_info_copy: '复制成员信息',
+    room_messages_view: '查看群消息',
+    room_message_recalled: '撤回群消息'
   }
 
   // detail 里常见字段的中文名；未收录的显示原字段名。
@@ -503,7 +505,8 @@
     approve: '是否通过', role: '角色', name: '名称', email: '邮箱', status: '状态',
     reason: '原因', count: '数量', minutes: '分钟', ip: 'IP', device: '设备',
     before: '修改前', after: '修改后', bucket: '存储桶', path: '路径',
-    old_path: '原路径', new_path: '新路径', deleted: '已删除', rejected: '被拒绝'
+    old_path: '原路径', new_path: '新路径', deleted: '已删除', rejected: '被拒绝',
+    room_id: '群编号', group_name: '群名'
   }
 
   const actionLabel = (a: string): string => ACTION_LABELS[a] || a
