@@ -156,7 +156,23 @@
             <b>{{ p.title }}</b>（{{ p.department }}）· {{ salaryText(p) }} · 名额 {{ p.quota }} ·
             已招 {{ occupiedOf(p) }}<template v-if="(p.holder_names ?? []).length > 0">（通过 {{ p.approved_count }} + 任职 {{ p.holder_names.length }}）</template> ·
             待审 {{ p.pending_count }} · 收到 {{ p.total_count }} 份 · 通过率 {{ passRate(p) }}
-            <template v-if="(p.holder_names ?? []).length > 0"> · 任职：{{ p.holder_names.join('、') }}</template>
+            <template v-if="(p.holder_names ?? []).length > 0">
+              · 任职：
+              <span v-for="name in p.holder_names" :key="name" class="holder-chip">
+                {{ name }}
+                <ElButton
+                  type="danger"
+                  size="small"
+                  text
+                  :loading="dismissBusyKey === `p:${p.id}:${name}`"
+                  :disabled="dismissBusyKey !== null"
+                  :aria-label="`开除${name}`"
+                  @click="() => void dismissEmployee(p.id, name, p.title)"
+                >
+                  开除
+                </ElButton>
+              </span>
+            </template>
             <template v-if="p.is_open">{{ remainingOf(p) === 0 ? ' · 已满' : ` · 还剩 ${remainingOf(p)}` }}</template>
             <template v-else> · 已关闭</template>
           </span>
@@ -223,7 +239,7 @@
         <div v-if="pipelineByPosition.length > 0" class="mt-2">
           <div v-for="row in pipelineByPosition" :key="row.position.id" class="pipeline-row">
             <strong>{{ row.position.title }}</strong>
-            <span class="text-xs text-g-500">收到简历 {{ row.counts.pending }} · 已约面试 {{ row.counts.interview }} · 已录用 {{ row.counts.approved }} · 未通过 {{ row.counts.rejected }}</span>
+            <span class="text-xs text-g-500">收到简历 {{ row.counts.pending }} · 已约面试 {{ row.counts.interview }} · 已录用 {{ row.counts.approved }} · 未通过 {{ row.counts.rejected }} · 已离职 {{ row.counts.dismissed }}</span>
           </div>
         </div>
         <div class="kanban">
@@ -241,6 +257,17 @@
                 </ElButton>
                 <ElButton type="danger" size="small" :disabled="busyId === app.id" @click="() => void reviewApplication(app, 'rejected')">
                   驳回
+                </ElButton>
+              </div>
+              <div v-if="app.status === 'approved'" class="toolbar mt-2">
+                <ElButton
+                  type="danger"
+                  size="small"
+                  :loading="dismissBusyKey === `p:${app.position_id}:${app.name}`"
+                  :disabled="dismissBusyKey !== null"
+                  @click="() => void dismissEmployee(app.position_id, app.name, app.position_title)"
+                >
+                  {{ dismissBusyKey === `p:${app.position_id}:${app.name}` ? '处理中…' : '开除' }}
                 </ElButton>
               </div>
             </div>
@@ -262,6 +289,7 @@
           <ElOption label="待审核" value="pending" />
           <ElOption label="已通过" value="approved" />
           <ElOption label="未通过" value="rejected" />
+          <ElOption label="已离职" value="dismissed" />
         </ElSelect>
         <ElButton size="small" :aria-pressed="appSortNewest" title="切换申请列表按提交时间的排序" @click="appSortNewest = !appSortNewest">
           提交时间 <ArtSvgIcon :icon="appSortNewest ? 'ri:arrow-down-line' : 'ri:arrow-up-line'" class="deai-inline-icon" /> {{ appSortNewest ? '新在前' : '旧在前' }}
@@ -332,7 +360,7 @@
               />
               <b>{{ app.name }}</b> · {{ app.position_title }} · {{ app.qq_email }}<template v-if="app.phone"> · {{ app.phone }}</template>
             </span>
-            <ElTag :type="app.status === 'approved' ? 'success' : app.status === 'rejected' ? 'info' : 'warning'">
+            <ElTag :type="app.status === 'approved' ? 'success' : (app.status === 'rejected' || app.status === 'dismissed') ? 'info' : 'warning'">
               {{ STATUS_LABEL[app.status] }}{{ app.reviewed_at ? ` · ${fmtDate(app.reviewed_at)}` : '' }}{{ app.email_status === 'sent' ? ' · 邮件已发' : app.email_status === 'failed' ? ' · 邮件发送失败' : '' }}
             </ElTag>
           </div>
@@ -344,7 +372,7 @@
             <template v-if="app.interview_at">面试时间：{{ fmtDateTime(app.interview_at) }}<template v-if="app.interview_note">（{{ app.interview_note }}）</template></template>
             <template v-else>尚未安排面试。</template>
           </p>
-          <div v-if="app.status !== 'rejected'" class="mt-2">
+          <div v-if="app.status === 'pending' || app.status === 'approved'" class="mt-2">
             <ElButton size="small" @click="toggleInterviewEditor(app)">
               {{ app.status === 'approved'
                 ? (interviewOpen[app.id] ? '收起面试设置' : '修改面试时间')
@@ -406,6 +434,24 @@
             >
               {{ mailBusyId === app.id ? '发送中…' : '发送婉拒邮件' }}
             </ElButton>
+            <ElButton
+              v-if="app.status === 'approved'"
+              type="danger"
+              size="small"
+              :loading="dismissBusyKey === `p:${app.position_id}:${app.name}`"
+              :disabled="dismissBusyKey !== null"
+              @click="() => void dismissEmployee(app.position_id, app.name, app.position_title)"
+            >
+              {{ dismissBusyKey === `p:${app.position_id}:${app.name}` ? '处理中…' : '开除' }}
+            </ElButton>
+            <ElButton
+              v-if="app.status === 'dismissed' && app.email_status !== 'sent'"
+              size="small"
+              :loading="mailBusyId === app.id"
+              @click="() => void sendMail(app)"
+            >
+              {{ mailBusyId === app.id ? '发送中…' : '重发离职邮件' }}
+            </ElButton>
           </div>
         </div>
       </div>
@@ -439,10 +485,11 @@
    *   关闭时间 public_recruit_close_at / admin_set_recruit_close_at。
    * - 写操作：admin_upsert_recruit_position、admin_review_recruit_application、
    *   admin_review_recruit_applications_batch、admin_set_recruit_interview、
-   *   admin_review_recruit_position_request；邮件走 Edge Function recruit-notify。
+   *   admin_review_recruit_position_request、admin_dismiss_employee；邮件走 Edge Function recruit-notify。
    * - 关键口径：名额已占 = 已通过申请数 + 任职人数（holder_names）；
    *   QQ 头像验证在应聘提交侧由服务端 recruit-apply 做（没头像直接拒绝），
    *   本页不重复校验；通过后发录用邮件、驳回不自动发信（可手动发婉拒邮件）；
+   *   开除后把人移出职位、已通过申请改成“已离职”留档，并发离职通知邮件；
    *   有人应聘 / 申请加岗只汇报，绝不自动通过 / 驳回。
    * 权限：旧站 TABS_ALL 第三列 true，仅超管（Admin.tsx:96）；路由 roles 由协调员接线。
    */
@@ -475,7 +522,7 @@
     phone: string
     intro: string
     experience: string
-    status: 'pending' | 'approved' | 'rejected'
+    status: 'pending' | 'approved' | 'rejected' | 'dismissed'
     admin_note: string
     reviewed_at: string | null
     email_sent_at: string | null
@@ -534,19 +581,20 @@
   }
 
   const STATUS_LABEL: Record<RecruitApplication['status'], string> = {
-    pending: '待审核', approved: '已通过', rejected: '未通过'
+    pending: '待审核', approved: '已通过', rejected: '未通过', dismissed: '已离职'
   }
 
   const POSITION_REQUEST_STATUS_LABEL: Record<RecruitPositionRequest['status'], string> = {
     pending: '待审核', approved: '已通过', rejected: '未通过'
   }
 
-  type KanbanStage = 'pending' | 'interview' | 'approved' | 'rejected'
+  type KanbanStage = 'pending' | 'interview' | 'approved' | 'rejected' | 'dismissed'
   const KANBAN_STAGES: { id: KanbanStage; label: string }[] = [
     { id: 'pending', label: '收到简历' },
     { id: 'interview', label: '已约面试' },
     { id: 'approved', label: '已录用' },
-    { id: 'rejected', label: '未通过' }
+    { id: 'rejected', label: '未通过' },
+    { id: 'dismissed', label: '已离职' }
   ]
 
   // ---------- 纯函数（照搬旧站 recruit.ts / recruitHelpers.ts） ----------
@@ -614,6 +662,7 @@
   function stageOf(app: RecruitApplication): KanbanStage {
     if (app.status === 'approved') return 'approved'
     if (app.status === 'rejected') return 'rejected'
+    if (app.status === 'dismissed') return 'dismissed'
     return app.interview_at ? 'interview' : 'pending'
   }
 
@@ -632,6 +681,15 @@
     if (message.includes('already reviewed')) return '这条申请已经审核过了。'
     if (message.includes('forbidden')) return '需要超级管理员权限。'
     return '审核失败，请稍后重试。'
+  }
+
+  function describeDismissError(message: string): string {
+    if (message.includes('position not found')) return '这个职位不存在，可能已被删除。'
+    if (message.includes('employee not found')) return '这个人不在该职位上，可能已被开除。'
+    if (message.includes('bad name')) return '名字不对。'
+    if (message.includes('bad reason')) return '开除原因不能超过 500 字。'
+    if (message.includes('forbidden')) return '需要超级管理员权限。'
+    return '开除失败，请稍后重试。'
   }
 
   function describeBatchReviewError(message: string): string {
@@ -665,6 +723,7 @@
   const msg = ref('')
   const busyId = ref<number | null>(null)
   const mailBusyId = ref<number | null>(null)
+  const dismissBusyKey = ref<string | null>(null)
   const batchBusy = ref(false)
   const selectedIds = ref<number[]>([])
   const interviewDrafts = ref<Record<number, InterviewDraft>>({})
@@ -689,7 +748,7 @@
   )
 
   const kanbanByStage = computed(() => {
-    const out: Record<KanbanStage, RecruitApplication[]> = { pending: [], interview: [], approved: [], rejected: [] }
+    const out: Record<KanbanStage, RecruitApplication[]> = { pending: [], interview: [], approved: [], rejected: [], dismissed: [] }
     applications.value.forEach((app) => { out[stageOf(app)].push(app) })
     return out
   })
@@ -702,7 +761,8 @@
         pending: list.filter((a) => stageOf(a) === 'pending').length,
         interview: list.filter((a) => stageOf(a) === 'interview').length,
         approved: list.filter((a) => stageOf(a) === 'approved').length,
-        rejected: list.filter((a) => stageOf(a) === 'rejected').length
+        rejected: list.filter((a) => stageOf(a) === 'rejected').length,
+        dismissed: list.filter((a) => a.status === 'dismissed').length
       }
     }
   }))
@@ -804,7 +864,7 @@
 
   // ---------- 邮件 ----------
 
-  async function sendRecruitEmail(applicationId: number, kind: 'offer' | 'rejection'): Promise<{ ok: boolean; error?: string }> {
+  async function sendRecruitEmail(applicationId: number, kind: 'offer' | 'rejection' | 'dismissal'): Promise<{ ok: boolean; error?: string }> {
     const { data, error } = await supabase.functions.invoke('recruit-notify', {
       body: { applicationId, kind }
     })
@@ -1122,10 +1182,14 @@
 
   async function sendMail(app: RecruitApplication): Promise<void> {
     if (mailBusyId.value !== null) return
-    const kind = app.status === 'approved' ? 'offer' : 'rejection'
+    const kind = app.status === 'approved' ? 'offer' : app.status === 'dismissed' ? 'dismissal' : 'rejection'
     try {
       await ElMessageBox.confirm(
-        kind === 'offer' ? `给 ${app.qq_email} 重发录用通知邮件？` : `给 ${app.qq_email} 发送婉拒邮件？`,
+        kind === 'offer'
+          ? `给 ${app.qq_email} 重发录用通知邮件？`
+          : kind === 'dismissal'
+            ? `给 ${app.qq_email} 重发离职通知邮件？`
+            : `给 ${app.qq_email} 发送婉拒邮件？`,
         '发送邮件',
         { confirmButtonText: '发送邮件', cancelButtonText: '取消', type: 'warning' }
       )
@@ -1136,7 +1200,7 @@
     try {
       const sent = await sendRecruitEmail(app.id, kind)
       if (sent.ok) {
-        msg.value = kind === 'offer' ? '录用通知邮件已发送。' : '婉拒邮件已发送。'
+        msg.value = kind === 'offer' ? '录用通知邮件已发送。' : kind === 'dismissal' ? '离职通知邮件已发送。' : '婉拒邮件已发送。'
         ElMessage.success(msg.value)
         await load()
       } else {
@@ -1144,6 +1208,79 @@
       }
     } finally {
       mailBusyId.value = null
+    }
+  }
+
+  // ---------- 开除员工 ----------
+
+  async function dismissEmployee(positionId: number, name: string, positionTitle: string): Promise<void> {
+    if (dismissBusyKey.value !== null) return
+    const key = `p:${positionId}:${name}`
+    let reason = ''
+    try {
+      await ElMessageBox.confirm(
+        `开除「${name}」（${positionTitle}）？\n开除后会把他移出这个职位，名额随之释放；如有已通过的申请记录会改成“已离职”留档；并会发离职通知邮件到对方 QQ 邮箱。`,
+        '确认开除',
+        { confirmButtonText: '确认开除', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    try {
+      const { value } = await ElMessageBox.prompt('开除原因（可选，只记在后台备注）', '开除原因', {
+        inputPlaceholder: '例如：违反公司规定',
+        confirmButtonText: '确认开除',
+        cancelButtonText: '取消'
+      })
+      reason = (value ?? '').trim()
+      if (reason.length > 500) {
+        msg.value = '开除原因不能超过 500 字。'
+        return
+      }
+    } catch {
+      return
+    }
+    dismissBusyKey.value = key
+    msg.value = ''
+    try {
+      const { data, error } = await supabase.rpc('admin_dismiss_employee', {
+        p_position_id: positionId,
+        p_name: name,
+        p_reason: reason
+      })
+      if (error) {
+        msg.value = describeDismissError(error.message)
+        return
+      }
+      const result = (data ?? {}) as {
+        dismissed_applications?: { id: number; qq_email: string }[]
+        removed_from_holders?: boolean
+      }
+      const dismissed = Array.isArray(result.dismissed_applications) ? result.dismissed_applications : []
+      await logAdminAction('recruit_dismiss', {
+        position_id: positionId, position: positionTitle, name, reason,
+        dismissed_application_ids: dismissed.map((d) => d.id)
+      })
+      if (dismissed.length === 0) {
+        msg.value = `已开除「${name}」（${positionTitle}）。此人没有申请记录、无邮箱，未发邮件。`
+        ElMessage.success(msg.value)
+        await load()
+        return
+      }
+      const failures: string[] = []
+      for (const d of dismissed) {
+        const sent = await sendRecruitEmail(d.id, 'dismissal')
+        if (!sent.ok) failures.push(d.qq_email)
+      }
+      msg.value = failures.length === 0
+        ? `已开除「${name}」（${positionTitle}），离职通知邮件已发到 ${dismissed.map((d) => d.qq_email).join('、')}。`
+        : `已开除「${name}」（${positionTitle}），但离职通知邮件发送失败（${failures.join('、')}），可在列表里点“重发离职邮件”。`
+      ElMessage.success(msg.value)
+      await load()
+    } catch (e) {
+      msg.value = describeDismissError(e instanceof Error ? e.message : '')
+    } finally {
+      dismissBusyKey.value = null
     }
   }
 
@@ -1451,6 +1588,18 @@
   .kanban-name {
     font-size: 13.5px;
     font-weight: 700;
+  }
+
+  .holder-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin: 2px 6px 2px 0;
+    padding: 0 2px 0 8px;
+    border-radius: 999px;
+    background: var(--el-fill-color-light);
+    border: 1px solid var(--deai-border-subtle);
+    white-space: nowrap;
   }
 
   .interview-editor {
