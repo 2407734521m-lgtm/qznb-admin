@@ -5,8 +5,6 @@
   --main-color: var(--el-color-primary);
   --el-color-white: white !important;
   --el-color-black: white !important;
-  // 输入框边框颜色
-  // --el-border-color: #E4E4E7 !important; // DCDFE6
   // 按钮粗度
   --el-font-weight-primary: 400 !important;
 
@@ -66,7 +64,6 @@ html.dark .el-card {
 
 .el-pager li {
   padding: 0 10px !important;
-  // border: 1px solid red !important;
 }
 
 // 优化菜单折叠展开动画（提升动画流畅度）
