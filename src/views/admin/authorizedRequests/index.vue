@@ -5,7 +5,7 @@
       <div class="art-card deai-card stat-card" @click="filter = 'todo'">
         <div class="stat-value">{{ counts.todo }}</div>
         <div class="stat-label">待办</div>
-        <div class="stat-hint">今日处理中 + 候选中</div>
+        <div class="stat-hint">今日处理中 / 候选中 / 待复核</div>
       </div>
       <div class="art-card deai-card stat-card" @click="filter = 'done'">
         <div class="stat-value">{{ counts.done }}</div>
@@ -23,7 +23,7 @@
       <div class="flex-cb mb-4">
         <div>
           <h3 class="text-base font-bold">开盒申请队列</h3>
-          <p class="text-xs text-g-500 mt-1">按申请时间排序 · 每日最多完成一项 · 通过/驳回需二次确认并留备注</p>
+          <p class="text-xs text-g-500 mt-1">按申请时间排序 · 每日最多完成一项 · 披露须填理由、经第二位管理员复核 · 申请仅当日有效</p>
         </div>
         <ElButton size="small" :loading="loading" @click="() => void load()">刷新</ElButton>
       </div>
@@ -79,17 +79,53 @@
             <span v-else class="text-xs text-g-500">—</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="210" fixed="right">
+        <ElTableColumn label="操作" width="230" fixed="right">
           <template #default="{ row }">
             <span v-if="row.status === 'selected'" style="display: inline-flex; gap: var(--deai-space-1); flex-wrap: wrap">
               <ElButton size="small" type="danger" plain :disabled="busy === row.id" @click="() => void resolveRequest(row, false)">
                 未找到 / 递补
               </ElButton>
               <ElButton size="small" type="primary" :disabled="busy === row.id" @click="() => void resolveRequest(row, true)">
-                标记完成
+                标记完成（待复核）
               </ElButton>
             </span>
-            <span v-else class="text-xs text-g-500">{{ row.status === 'pending' ? '候选中，等待排到今日处理' : '—' }}</span>
+            <span
+              v-else-if="row.status === 'pending_confirm'"
+              style="display: inline-flex; gap: var(--deai-space-1); flex-wrap: wrap"
+            >
+              <template v-if="row.resolved_by && row.resolved_by === me">
+                <span class="text-xs text-g-500">你已提交，等待另一位管理员复核</span>
+              </template>
+              <template v-else>
+                <span class="text-xs text-g-500">
+                  提交人 {{ row.resolved_by ? row.resolved_by.slice(0, 8) : '—' }}…
+                </span>
+                <ElButton
+                  size="small"
+                  type="primary"
+                  :disabled="busy === row.id"
+                  @click="() => void confirmRequest(row, true)"
+                >
+                  复核确认
+                </ElButton>
+                <ElButton
+                  size="small"
+                  type="danger"
+                  plain
+                  :disabled="busy === row.id"
+                  @click="() => void confirmRequest(row, false)"
+                >
+                  驳回复核
+                </ElButton>
+              </template>
+            </span>
+            <span v-else class="text-xs text-g-500">{{
+              row.status === 'pending'
+                ? '候选中，等待排到今日处理'
+                : row.status === 'expired'
+                  ? '已过期，未在当日处理'
+                  : '—'
+            }}</span>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -112,6 +148,10 @@
     status: string
     created_at: string
     resolution_note?: string | null
+    resolved_by?: string | null
+    resolved_at?: string | null
+    confirmed_by?: string | null
+    confirmed_at?: string | null
   }
 
   type Filter = 'all' | 'todo' | 'done'
@@ -119,12 +159,14 @@
   const statusLabel: Record<string, string> = {
     selected: '今日处理中',
     pending: '候选中',
+    pending_confirm: '待复核',
     not_found: '未找到',
     completed: '已完成',
-    closed: '今日名额已用完'
+    closed: '今日名额已用完',
+    expired: '已过期'
   }
-  // 待办 = selected + pending；已办 = completed + not_found + closed（旧站 TODO 集合口径）。
-  const TODO = new Set(['selected', 'pending'])
+  // 待办 = selected + pending + pending_confirm；已办 = completed + not_found + closed + expired（旧站 TODO 集合口径）。
+  const TODO = new Set(['selected', 'pending', 'pending_confirm'])
   function isTodo(status: string): boolean {
     return TODO.has(status)
   }
@@ -141,6 +183,7 @@
   const query = ref('')
   const loading = ref(true)
   const msg = ref('')
+  const me = ref('')
 
   const counts = computed(() => ({
     all: rows.value.length,
@@ -174,16 +217,9 @@
     if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message)
     return String(e)
   }
-  function isMissingFunctionError(e: unknown): boolean {
-    if (!e || typeof e !== 'object') return false
-    const code = (e as { code?: unknown }).code
-    const message = (e as { message?: unknown }).message
-    return code === 'PGRST202' || (typeof message === 'string' && message.includes('Could not find the function'))
-  }
-
   async function load(): Promise<void> {
     loading.value = true
-    // select('*')：resolution_note 列随迁移上线，迁移前行里没有该字段也能正常读（undefined 视为无备注）。
+    // select('*')：resolution_note / resolved_by 等列随迁移上线，迁移前行里没有这些字段也能正常读（undefined 视为无）。
     const { data, error } = await supabase
       .from('authorized_request_queue')
       .select('*')
@@ -199,27 +235,35 @@
   }
 
   async function resolveRequest(item: AuthorizedRequestItem, found: boolean): Promise<void> {
-    // 通过/驳回需二次确认并留备注：先填备注（可留空），再二次确认（旧站 promptDialog + confirmDialog 两步口径）。
+    // 披露（标记完成）须填理由（至少 3 个字）并经第二位管理员复核：先填理由，再二次确认，
+    // 提交后行进入待复核，不直接完成。未找到不披露，备注仍可留空。
     let note: string
     try {
       const { value } = await ElMessageBox.prompt(
-        found ? '标记为已完成，可留备注（申请人可见的处理说明）：' : '标记为未找到并通知申请人、递补下一位，可留备注：',
-        found ? '标记完成' : '标记未找到',
+        found
+          ? '填写披露理由（必填，至少 3 个字，申请人可见）：'
+          : '标记为未找到并通知申请人、递补下一位，可留备注：',
+        found ? '标记完成（待复核）' : '标记未找到',
         {
           confirmButtonText: '下一步',
           cancelButtonText: '取消',
-          inputPlaceholder: '备注（可留空）',
-          inputValue: ''
+          inputPlaceholder: found ? '披露理由（必填，至少 3 个字）' : '备注（可留空）',
+          inputValue: '',
+          inputValidator: found
+            ? (v: string) => (v && v.trim().length >= 3) || '披露理由至少 3 个字'
+            : undefined
         }
       )
       note = value ?? ''
     } catch {
       return
     }
-    const promptText = found ? '确认将这项申请标记为已完成？' : '确认标记为未找到，并通知申请人、递补下一位？'
+    const promptText = found
+      ? '确认提交这项披露待复核？提交后需另一位管理员确认才会正式完成。'
+      : '确认标记为未找到，并通知申请人、递补下一位？'
     try {
       await ElMessageBox.confirm(promptText, '确认操作', {
-        confirmButtonText: found ? '确认完成' : '确认未找到',
+        confirmButtonText: found ? '提交待复核' : '确认未找到',
         cancelButtonText: '取消',
         type: found ? undefined : 'warning'
       })
@@ -228,36 +272,105 @@
     }
     busy.value = item.id
     msg.value = ''
-    // 备注随新签名落库；迁移未执行时新签名不存在（PGRST202），退回旧签名先完成处理，并如实告诉管理员备注没存上。
     const trimmedNote = note.trim().slice(0, 500) || null
-    let result = await supabase.rpc('admin_resolve_authorized_request', {
+    const { data, error } = await supabase.rpc('admin_resolve_authorized_request', {
       p_request_id: item.id,
       p_found: found,
       p_note: trimmedNote
     })
-    let noteDropped = false
-    if (result.error && isMissingFunctionError(result.error)) {
-      noteDropped = trimmedNote !== null
-      result = await supabase.rpc('admin_resolve_authorized_request', {
-        p_request_id: item.id,
-        p_found: found
-      })
-    }
-    const { data, error } = result
     busy.value = null
     if (error) {
       msg.value = '处理失败：' + errMsg(error)
       return
     }
+    // 后端未升级时旧 RPC 直接完成（返回无 status），按返回的 status 选文案，不误导。
+    const dataStatus = (data as { status?: string } | null)?.status
     const dataMessage = (data as { message?: string } | null)?.message
     const text =
-      (dataMessage || (found ? '申请已完成。' : '已标记未找到并处理递补。')) +
-      (noteDropped ? '（备注未保存：数据库迁移尚未执行，请执行迁移后重新备注。）' : '')
+      dataMessage ||
+      (found
+        ? dataStatus === 'pending_confirm'
+          ? '已提交待复核，等待第二位管理员确认。'
+          : '申请已完成。'
+        : '已标记未找到并处理递补。')
     msg.value = text
     await logAdminAction('authorized_request_resolve', {
       id: item.id,
-      found,
-      noteDropped
+      found
+    })
+    ElMessage.success(text)
+    await load()
+  }
+
+  async function confirmRequest(item: AuthorizedRequestItem, confirm: boolean): Promise<void> {
+    // 第二人复核：通过则正式完成（通知申请人、关闭同日候选）；驳回须填理由，退回处理中。
+    // 后端强制复核人不得与提交人相同，前端只做按钮级提示。
+    let note = ''
+    if (!confirm) {
+      try {
+        const { value } = await ElMessageBox.prompt(
+          '填写驳回理由（必填，至少 3 个字）：',
+          '驳回复核',
+          {
+            confirmButtonText: '下一步',
+            cancelButtonText: '取消',
+            inputPlaceholder: '驳回理由（必填，至少 3 个字）',
+            inputValue: '',
+            inputValidator: (v: string) => (v && v.trim().length >= 3) || '驳回理由至少 3 个字'
+          }
+        )
+        note = value ?? ''
+      } catch {
+        return
+      }
+    } else {
+      try {
+        const { value } = await ElMessageBox.prompt(
+          '复核通过，可留备注（可留空，将作为最终处理备注）：',
+          '复核确认',
+          {
+            confirmButtonText: '下一步',
+            cancelButtonText: '取消',
+            inputPlaceholder: '备注（可留空）',
+            inputValue: ''
+          }
+        )
+        note = value ?? ''
+      } catch {
+        return
+      }
+    }
+    const promptText = confirm
+      ? '确认复核通过？确认后这项申请正式完成，并通知申请人。'
+      : '确认驳回复核？申请将退回处理中状态，驳回理由申请人可见。'
+    try {
+      await ElMessageBox.confirm(promptText, '确认操作', {
+        confirmButtonText: confirm ? '确认通过' : '确认驳回',
+        cancelButtonText: '取消',
+        type: confirm ? undefined : 'warning'
+      })
+    } catch {
+      return
+    }
+    busy.value = item.id
+    msg.value = ''
+    const trimmedNote = note.trim().slice(0, 500) || null
+    const { data, error } = await supabase.rpc('admin_confirm_authorized_request', {
+      p_request_id: item.id,
+      p_confirm: confirm,
+      p_note: trimmedNote
+    })
+    busy.value = null
+    if (error) {
+      msg.value = '复核失败：' + errMsg(error)
+      return
+    }
+    const dataMessage = (data as { message?: string } | null)?.message
+    const text = dataMessage || (confirm ? '复核通过，申请已完成。' : '已驳回，申请退回处理中。')
+    msg.value = text
+    await logAdminAction('authorized_request_confirm', {
+      id: item.id,
+      confirm
     })
     ElMessage.success(text)
     await load()
@@ -265,6 +378,10 @@
 
   onMounted(() => {
     void load()
+    void (async () => {
+      const { data } = await supabase.auth.getUser()
+      me.value = data.user?.id ?? ''
+    })()
   })
 </script>
 

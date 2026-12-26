@@ -607,11 +607,28 @@
         </div>
         <div class="text-sm mt-1 item-body">{{ item.row.description }}</div>
         <div class="text-xs text-g-500">申请日期：{{ item.row.request_date }}{{ item.row.resolution_note ? ` · 处理备注：${item.row.resolution_note}` : '' }}</div>
+        <div v-if="item.row.status === 'pending_confirm'" class="text-xs text-g-500">
+          待复核 · 提交人 {{ item.row.resolved_by ? personDisplayName(item.row.resolved_by) : '—' }}
+        </div>
         <div class="row-actions mt-4">
-          <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void contactResolve(item.row, true)">
-            {{ busyKey === item.key ? '处理中…' : '标记完成' }}
-          </ElButton>
-          <ElButton size="small" :disabled="busyKey === item.key" @click="() => void contactResolve(item.row, false)">未找到 / 递补</ElButton>
+          <template v-if="item.row.status === 'pending_confirm'">
+            <template v-if="item.row.resolved_by && item.row.resolved_by === me">
+              <span class="text-xs text-g-500">你已提交，等待另一位管理员复核</span>
+            </template>
+            <template v-else>
+              <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void contactConfirm(item.row, true)">
+                {{ busyKey === item.key ? '处理中…' : '复核确认' }}
+              </ElButton>
+              <ElButton size="small" type="danger" :disabled="busyKey === item.key" @click="() => void contactConfirm(item.row, false)">驳回复核</ElButton>
+            </template>
+          </template>
+          <template v-else-if="item.row.status === 'selected'">
+            <ElButton size="small" type="primary" :disabled="busyKey === item.key" @click="() => void contactResolve(item.row, true)">
+              {{ busyKey === item.key ? '处理中…' : '标记完成（待复核）' }}
+            </ElButton>
+            <ElButton size="small" :disabled="busyKey === item.key" @click="() => void contactResolve(item.row, false)">未找到 / 递补</ElButton>
+          </template>
+          <span v-else class="text-xs text-g-500">{{ item.row.status === 'pending' ? '候选中，等待排到今日处理' : '' }}</span>
         </div>
       </template>
 
@@ -789,9 +806,11 @@
   const contactStatusLabel: Record<string, string> = {
     selected: '今日处理中',
     pending: '候选中',
+    pending_confirm: '待复核',
     not_found: '未找到',
     completed: '已完成',
-    closed: '今日名额已用完'
+    closed: '今日名额已用完',
+    expired: '已过期'
   }
   const reportQuickReasons = ['辱骂他人', '刷屏', '广告引流', '色情低俗', '人身攻击']
   const reviewReplyTemplatesBuiltin: ReviewReplyTemplate[] = [
@@ -925,12 +944,18 @@
       return false
     }
   }
-  async function promptIt(message: string, placeholder = '', confirmText = '确认'): Promise<string | null> {
+  async function promptIt(
+    message: string,
+    placeholder = '',
+    confirmText = '确认',
+    validator?: (v: string) => boolean | string
+  ): Promise<string | null> {
     try {
       const { value } = await ElMessageBox.prompt(message, '请填写', {
         confirmButtonText: confirmText,
         cancelButtonText: '取消',
-        inputPlaceholder: placeholder
+        inputPlaceholder: placeholder,
+        inputValidator: validator
       })
       return value ?? ''
     } catch {
@@ -1106,7 +1131,7 @@
       supabase
         .from('authorized_request_queue')
         .select('*')
-        .in('status', ['selected', 'pending'])
+        .in('status', ['selected', 'pending', 'pending_confirm'])
         .order('created_at', { ascending: true })
         .limit(100),
       isSuper.value
@@ -2029,39 +2054,82 @@
   }
   async function contactResolve(item: { id: string }, found: boolean) {
     if (busyKey.value) return
+    // 披露（标记完成）须填理由（至少 3 个字）并经第二位管理员复核；未找到不披露，备注仍可留空。
     const note = await promptIt(
-      found ? '标记为已完成，可留备注（申请人可见的处理说明）：' : '标记为未找到并通知申请人、递补下一位，可留备注：',
-      '备注（可留空）',
-      '下一步'
+      found
+        ? '填写披露理由（必填，至少 3 个字，申请人可见）：'
+        : '标记为未找到并通知申请人、递补下一位，可留备注：',
+      found ? '披露理由（必填，至少 3 个字）' : '备注（可留空）',
+      '下一步',
+      found ? (v: string) => (v && v.trim().length >= 3) || '披露理由至少 3 个字' : undefined
     )
     if (note === null) return
-    const prompt = found ? '确认将这项申请标记为已完成？' : '确认标记为未找到，并通知申请人、递补下一位？'
-    if (!(await confirmIt(prompt, !found, found ? '确认完成' : '确认未找到'))) return
+    const prompt = found
+      ? '确认提交这项披露待复核？提交后需另一位管理员确认才会正式完成。'
+      : '确认标记为未找到，并通知申请人、递补下一位？'
+    if (!(await confirmIt(prompt, !found, found ? '提交待复核' : '确认未找到'))) return
     busyKey.value = 'contact-' + item.id
     const trimmedNote = note.trim().slice(0, 500) || null
-    let result = await supabase.rpc('admin_resolve_authorized_request', {
+    const { data, error } = await supabase.rpc('admin_resolve_authorized_request', {
       p_request_id: item.id,
       p_found: found,
       p_note: trimmedNote
     })
-    let noteDropped = false
-    const isMissingFunction = (e: unknown) => {
-      const m = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : ''
-      return /function .* does not exist|Could not find the function/i.test(m)
-    }
-    if (result.error && isMissingFunction(result.error)) {
-      noteDropped = trimmedNote !== null
-      result = await supabase.rpc('admin_resolve_authorized_request', { p_request_id: item.id, p_found: found })
-    }
-    const { data, error } = result
     busyKey.value = null
     if (error) {
       setMsg('处理失败：' + errMsg(error))
       return
     }
+    // 后端未升级时旧 RPC 直接完成（返回无 status），按返回的 status 选文案，不误导。
+    const dataStatus = (data as { status?: string } | null)?.status
     setMsg(
-      ((data as { message?: string } | null)?.message || (found ? '申请已完成。' : '已标记未找到并处理递补。')) +
-        (noteDropped ? '（备注未保存：数据库迁移尚未执行，请执行迁移后重新备注。）' : '')
+      (data as { message?: string } | null)?.message ||
+        (found
+          ? dataStatus === 'pending_confirm'
+            ? '已提交待复核，等待第二位管理员确认。'
+            : '申请已完成。'
+          : '已标记未找到并处理递补。')
+    )
+    await load(true)
+  }
+  async function contactConfirm(item: { id: string }, confirm: boolean) {
+    if (busyKey.value) return
+    // 第二人复核：通过则正式完成；驳回须填理由，退回处理中。后端强制复核人不得与提交人相同。
+    let note: string | null
+    if (!confirm) {
+      note = await promptIt(
+        '填写驳回理由（必填，至少 3 个字）：',
+        '驳回理由（必填，至少 3 个字）',
+        '下一步',
+        (v: string) => (v && v.trim().length >= 3) || '驳回理由至少 3 个字'
+      )
+    } else {
+      note = await promptIt(
+        '复核通过，可留备注（可留空，将作为最终处理备注）：',
+        '备注（可留空）',
+        '下一步'
+      )
+    }
+    if (note === null) return
+    const prompt = confirm
+      ? '确认复核通过？确认后这项申请正式完成，并通知申请人。'
+      : '确认驳回复核？申请将退回处理中状态，驳回理由申请人可见。'
+    if (!(await confirmIt(prompt, !confirm, confirm ? '确认通过' : '确认驳回'))) return
+    busyKey.value = 'contact-' + item.id
+    const trimmedNote = note.trim().slice(0, 500) || null
+    const { data, error } = await supabase.rpc('admin_confirm_authorized_request', {
+      p_request_id: item.id,
+      p_confirm: confirm,
+      p_note: trimmedNote
+    })
+    busyKey.value = null
+    if (error) {
+      setMsg('复核失败：' + errMsg(error))
+      return
+    }
+    setMsg(
+      (data as { message?: string } | null)?.message ||
+        (confirm ? '复核通过，申请已完成。' : '已驳回，申请退回处理中。')
     )
     await load(true)
   }
