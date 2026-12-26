@@ -589,7 +589,11 @@
     love: '表白',
     love_wall: '表白墙',
     system: '系统',
-    feedback: '反馈进度'
+    feedback: '反馈进度',
+    // 工单 SLA（#55，wo55-581）：超时升级与快超时提醒的通知类型（后端写通知时用，
+    // 类型名以后端契约为准，见 docs/work-order-sla-admin.md 待对齐项）。
+    sla_escalation: '工单 SLA 升级',
+    sla_reminder: '工单 SLA 提醒'
   }
   // 跳转路径常用预设（站内相对路径，点选填入，仍可手动改）。
   // '/discover' 已在 PR #1120 换成真实路由 /explore（发现页）。

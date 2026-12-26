@@ -142,3 +142,14 @@
 - **抄的内容**：Webhook 模型（订阅 = 目标地址 + 订阅事件类型 + 签名密钥；事件发生即投递；每次投递记状态、响应码、失败原因与重试次数；失败可手动重推；测试推送发一条示例事件）。Svix 服务端是 Rust / Go 栈，无法原样跑在本站 Supabase 架构上，**没有照搬上游的服务端代码**，模型已由后端按原样逐行移植成 SQL（主站 qznb 仓迁移 `supabase/migrations/20261226080000_wo55_big14_webhook.sql`，生产登记 version 20261226002556，后端 PR qznb #1198 已合并 3c4df3a8；Edge Function emit-webhook ACTIVE v1）。事件类型集合（member_joined / report_upheld / event_full / broadcast_published）与订阅字段（event_types / target_url / is_enabled）是本站适配层。
 - **实际做法**：新后台本仓只做前端（「消息与通知」分组「Webhook 订阅」页：订阅新建 / 编辑 / 开关 / 删除、测试推送（通 / 不通当场显示）、投递记录按订阅与状态筛选与失败重推、创建成功页签名密钥只显示一次，`src/utils/webhookSubscriptions.ts`：RPC 封装与类型；`src/views/admin/webhookSubscriptions/index.vue`）。权限：页面仅 admin / 超管（走 `my_role()`，含二级 PIN 门），后端再校验一次。详见 `docs/webhook-subscriptions-admin.md`。
 - **明确声明本站自有代码**：7 个 Webhook RPC（`admin_create_webhook_subscription`、`admin_list_webhook_subscriptions`、`admin_update_webhook_subscription`、`admin_delete_webhook_subscription`、`admin_test_webhook_subscription`、`admin_list_webhook_deliveries`、`admin_retry_webhook_delivery`）与迁移、新后台「Webhook 订阅」页的前端代码、`src/utils/webhookSubscriptions.ts` 与 `src/views/admin/webhookSubscriptions/index.vue`，均为本站自有代码。
+
+---
+
+## FreeScout — 工单 SLA 与自动升级（工单 #55 新后台大功能，wo55-574~581）
+
+- **来源**：freescout-help-desk/freescout，https://github.com/freescout-help-desk/freescout
+- **有没有许可证**：有，**AGPL-3.0**（GitHub API 的 license 字段为 AGPL-3.0；仓库路径经 API 核实，`freescout-helpdesk/freescout` 为 404；**清单记的 AGPL-3.0 与实查一致**）。
+- **抄的内容**：SLA 模型（工单按类型 / 优先级配时限：首次响应、解决；超时前提醒、超时后升级；SLA 达成率进统计）。FreeScout 是 PHP 栈，无法原样跑在本站 TypeScript + Supabase 架构上，**没有照搬上游的 PHP 代码**，模型由后端按原样逐行移植成 SQL + Edge Function（主站 qznb 仓迁移与后端 PR 待后端合并后补）。适用范围经用户 2026-12-26 09:04 确认：SLA 只针对网站后台「给栀的工单」（`zhi_work_orders`），时限、提醒、升级都只针对这些工单；SLA 只管提醒与升级，不自动改工单内容、不自动结单。默认时限普通 24 小时、紧急 4 小时是本站适配层，数值只进配置表、不进代码。
+- **实际做法**：新后台本仓只做前端（「给栀的工单」页：每张卡片直接显示的 SLA 行——剩余时间 / 是否超时 / 升级次数与升级记录明细，SLA 配置区，SLA 达成统计区；待办中心 SLA 超时工单置顶行；通知中心新增「工单 SLA 升级」「工单 SLA 提醒」类型标签；`src/utils/workOrderSla.ts`：RPC 封装与类型；`src/views/admin/zhiOrders/index.vue`、`src/views/admin/todos/index.vue`、`src/views/admin/notifications/index.vue`）。权限：页面仅超管（走 `my_role()`，含二级 PIN 门）；SLA 配置改动只许超管，后端再校验一次。详见 `docs/work-order-sla-admin.md`。
+- **明确声明本站自有代码**：7 个工单 SLA RPC（`admin_list_work_order_slas`、`admin_upsert_work_order_sla`、`admin_delete_work_order_sla`、`admin_list_work_order_sla_status`、`admin_list_work_order_sla_overdue`、`admin_list_work_order_sla_stats`、`admin_list_work_order_sla_events`，RPC 名待后端契约对齐）与迁移、定时 Edge Function、新后台工单 SLA 相关前端代码、`src/utils/workOrderSla.ts`，均为本站自有代码。
+- **用户否决记录（2026-12-26）**：工单页每条工单可展开（默认收起、点展开看全文）用户看了说丑、令以后不要弄了；工单列表按原来正常的样子渲染，不加展开/收起按钮、不改列表结构。本批 SLA 行直接显示在卡片里，不折叠。
