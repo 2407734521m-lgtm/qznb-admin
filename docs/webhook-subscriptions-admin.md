@@ -1,8 +1,8 @@
 # 事件 Webhook 对外推送后台前端接线（工单 #55 第 14 批，wo55-529~537）
 
-> 契约唯一依据：与后端线共用的任务书契约（RPC 名、事件类型、订阅字段）。
-> 后端第一版在写；本页先按契约名做，开 PR 前用 GitHub API 核对后端 PR /
-> 契约，有改名按后端最终版对齐再推；后端未合并前不要合并本线 PR。
+> 契约唯一依据：后端契约 docs/wo55-big14-webhook-contract.md（qznb 主仓，后端 PR #1198
+> 已合并 3c4df3a868e05259bf16663c1ee366168a234b1e，迁移
+> 20261226080000_wo55_big14_webhook，生产登记 version 20261226002556、总数 231 条）。
 > 本页不自拟 RPC 名、参数名、返回值形状或表名。
 
 ## 入口
@@ -19,6 +19,7 @@
 
 - 列表：`admin_list_webhook_subscriptions()`，返回订阅行
   `{id, event_types, target_url, is_enabled, created_at, updated_at}`（列表不含密钥）。
+  **仅超管**；管理员不调该 RPC（页内提示说明）。
 - 新建：`admin_create_webhook_subscription(p_event_types, p_target_url, p_is_enabled)`，
   目标地址须 `https://`、≤2000 字，至少订阅一个事件类型；事件多选
   member_joined（新成员加入）/ report_upheld（举报成立）/ event_full（活动满员）/
@@ -28,28 +29,35 @@
   切页签或点“知道了”即清掉，刷新页面自然消失；**绝不写文件、不留存、不记日志**。
   丢了只能删掉订阅重建。列表里永远不显示密钥。
 - 编辑：点订阅行的“编辑”把该行载入同一表单，保存调
-  `admin_update_webhook_subscription(p_subscription_id, p_event_types, p_target_url, p_is_enabled)`。
-- 开关：行内开关只改 `is_enabled`，调同一 update RPC。
-- 删除：确认后调 `admin_delete_webhook_subscription(p_subscription_id)`，删后该订阅不再收事件。
-- 测试推送（535）：行内“测试推送”调 `admin_test_webhook_subscription(p_subscription_id)`，
-  给该订阅发一条测试事件，行内当场显示“通（响应码 2xx）”或“不通（原因，响应码）”。
+  `admin_update_webhook_subscription(p_id, p_event_types, p_target_url, p_is_enabled)`。
+  **仅超管**。
+- 开关：行内开关只改 `is_enabled`，调同一 update RPC。**仅超管**。
+- 删除：确认后调 `admin_delete_webhook_subscription(p_id)`，删后该订阅不再收事件。
+  **仅超管**。
+- 测试推送（535）：行内“测试推送”先调 `admin_test_webhook_subscription(p_id)`，
+  后端只建一条 pending 测试投递（返回 `{delivery_id, event_type, status: 'pending'}`）；
+  前端随后调 emit-webhook 的 `send` 动作立即发出一次，行内当场显示“通（响应码 2xx）”
+  或“不通（原因，响应码）”；发送失败但可重试时注明将按退避自动重试。
 
 ### 2. 投递记录（536）
 
 - 列表：`admin_list_webhook_deliveries(p_subscription_id=null, p_limit=50, p_offset=0, p_status=null)`，
-  返回 `{total, rows, limit, offset}`（数组返回也兼容）；订阅与状态筛选为下拉框
-  （全部 = 不传过滤值），分页 50 条。
-- 状态：pending 待处理 / sending 发送中 / success（或 sent）已送达 / failed 失败 /
-  skipped 已跳过；失败原因 `error` 字段原文显示。
-- 重推：失败行点“重推”调 `admin_retry_webhook_delivery(p_delivery_id)`，用原事件
-  重新投递一次；非失败行后端返回 `{retried:false}`，不重推。
+  返回 `{total, rows}`（数组返回也兼容）；订阅与状态筛选为下拉框
+  （全部 = 不传过滤值），分页 50 条。行含 `retry_count`（重试次数）、
+  `http_status`（响应码）、`response_summary`（失败原因原文，截断 500 字）。
+- 状态：pending 待处理 / sending 发送中 / sent 已送达 / failed 失败（后端无
+  success、skipped；筛选传 sent）。
+- 重推：失败行点“重推”调 `admin_retry_webhook_delivery(p_id)` 重置回 pending，
+  再调 emit-webhook 的 `send` 动作立即发出一次；非失败行后端返回 `{retried:false}`，不重推。
 
 ## 权限
 
 - 页面仅 admin / 超管：`my_role()` 含二级 PIN 门，未完成二级 PIN 的管理员会话返回
   `member`，页面只显示提示、不发任何 RPC（后端再校验一次）。
-- 创建 / 改动把事件引向外部地址，与改邮件发件域同级风险；权限口径以后端契约
-  最终版为准（待对齐项见下）。
+- 订阅的新建 / 改动 / 删除 / 测试推送 / 重推与订阅列表**只许超管**（后端契约 §5，
+  2026-12-26 按生产库 information_schema 核实）；管理员只能看投递记录，超管专属
+  按钮按 `my_role()` 置灰并说明原因。
+- 创建 / 改动把事件引向外部地址，与改邮件发件域同级风险。
 
 ## 来源与许可证
 
@@ -57,15 +65,19 @@ Webhook 模型照抄 svix/svix-webhooks（MIT，实查与清单一致；旧路�
 live 仓是 `svix-webhooks`），已由后端移植成 SQL，本仓只调 RPC。
 详见 `THIRD_PARTY_NOTICES.md`。
 
-## 待对齐项（开 PR 前逐项核对后端 PR / 契约，改名就改代码再推）
+## 已对齐项（2026-12-26 按后端契约最终版 + 生产库 information_schema 核实）
 
-1. 7 个 RPC 的参数名与返回形状：创建响应里密钥字段名（`secret` / `signing_secret` /
-   `webhook_secret`，本仓三键兼容）；测试推送返回（`ok` / `success` / `status_code`，
-   本仓多键兼容）；投递列表返回（`{total, rows}` 或数组，本仓两者兼容）。
-2. 投递状态值集合：本仓状态筛选传 `pending` / `sending` / `success` / `failed` /
-   `skipped`，若后端用 `sent` 代替 `success`，筛选值与标签一并改。
-3. 权限口径：创建 / 改动 / 删除是否只许超管（后端定）；若只许超管，前端按钮按
-   `my_role()` 置灰并说明原因。
-4. 后端迁移号与后端 PR 号：核对后补进本文件与 `THIRD_PARTY_NOTICES.md` 的 Svix 条目
-   （迁移文件名、后端 PR 号两处占位）。
-5. 后端未合并前不要合并本线 PR；合并后等 Pages 部署 success 再用 `?v=<PR号>` 核对线上。
+1. 7 个 RPC 的参数名与返回形状：创建响应里密钥字段名是 `secret`（另有
+   `secret_fingerprint`，hash 前 12 位；本仓仍三键兼容）；测试推送 RPC 只返回
+   `{delivery_id, event_type, status: 'pending'}`，前端随后调 emit-webhook 的 `send`
+   动作立即发出，通 / 不通按发送结果显示；投递列表返回 `{total, rows}`。
+2. 投递状态值集合：后端是 pending / sending / sent / failed，无 success、skipped；
+   筛选传 `sent`，标签“已送达”。（初版写的 success / skipped 已改掉。）
+3. 权限口径：创建 / 改动 / 删除 / 测试 / 重推与订阅列表只许超管；投递列表
+   admin / 超管。前端超管专属按钮按 `my_role()` 置灰并说明原因。
+4. 后端迁移：`supabase/migrations/20261226080000_wo55_big14_webhook.sql`，生产登记
+   version 20261226002556、总数 231 条；后端 PR：qznb #1198（已合并
+   3c4df3a868e05259bf16663c1ee366168a234b1e）；Edge Function emit-webhook ACTIVE v1；
+   排空 cron webhook-emit-1m 每分钟在跑。
+5. 本线 PR：qznb-admin #63（分支 feat/wo55-big14-webhook-admin）；后端已合并，
+   本线可合并；合并后等 Pages 部署 success 再用 `?v=63` 核对线上。

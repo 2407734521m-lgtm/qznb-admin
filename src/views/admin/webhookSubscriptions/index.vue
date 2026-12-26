@@ -33,7 +33,10 @@
             </div>
           </div>
 
-          <!-- 534：新建 / 编辑订阅 -->
+          <!-- 534：新建 / 编辑订阅（仅超管；管理员只能看投递记录） -->
+          <p v-if="isAdmin && !isSuperAdmin" class="pin-tip">
+            订阅的新建 / 改动 / 删除 / 测试推送只许超管；当前是管理员，只能查看投递记录。
+          </p>
           <div class="sub-form">
             <div class="field-label">{{ editingId === null ? '新建订阅' : `编辑订阅 #${editingId}` }}</div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -42,12 +45,12 @@
                 placeholder="目标地址：https:// 接收事件的地址"
                 clearable
                 style="flex: 1; min-width: 280px"
-                :disabled="!isAdmin || savingForm"
+                :disabled="!isSuperAdmin || savingForm"
               />
             </div>
             <div class="flex items-center gap-2 flex-wrap mt-3">
               <span class="text-sm text-g-500">订阅事件：</span>
-              <ElCheckboxGroup v-model="formTypes" :disabled="!isAdmin || savingForm">
+              <ElCheckboxGroup v-model="formTypes" :disabled="!isSuperAdmin || savingForm">
                 <ElCheckbox v-for="t in WEBHOOK_EVENT_TYPES" :key="t" :label="t">
                   {{ eventTypeNameZh(t) }}
                 </ElCheckbox>
@@ -55,11 +58,11 @@
             </div>
             <div class="flex items-center gap-3 flex-wrap mt-3">
               <span class="text-sm text-g-500">启用：</span>
-              <ElSwitch v-model="formEnabled" :disabled="!isAdmin || savingForm" />
+              <ElSwitch v-model="formEnabled" :disabled="!isSuperAdmin || savingForm" />
               <ElButton
                 type="primary"
                 :loading="savingForm"
-                :disabled="!isAdmin"
+                :disabled="!isSuperAdmin"
                 @click="() => void submitForm()"
               >
                 {{ editingId === null ? '创建订阅' : '保存修改' }}
@@ -103,7 +106,7 @@
                 <ElSwitch
                   :model-value="row.is_enabled"
                   :loading="savingSub === row.id"
-                  :disabled="!isAdmin || savingSub === row.id"
+                  :disabled="!isSuperAdmin || savingSub === row.id"
                   @change="(val: boolean) => void toggleEnabled(row, val)"
                 />
               </template>
@@ -113,11 +116,16 @@
             </ElTableColumn>
             <ElTableColumn label="操作" width="220">
               <template #default="{ row }">
-                <ElButton size="small" :loading="testingId === row.id" @click="() => void testPush(row)">
+                <ElButton
+                  size="small"
+                  :disabled="!isSuperAdmin"
+                  :loading="testingId === row.id"
+                  @click="() => void testPush(row)"
+                >
                   测试推送
                 </ElButton>
-                <ElButton size="small" :disabled="!isAdmin" @click="() => startEdit(row)">编辑</ElButton>
-                <ElButton size="small" type="danger" :disabled="!isAdmin" @click="() => void deleteSub(row)">
+                <ElButton size="small" :disabled="!isSuperAdmin" @click="() => startEdit(row)">编辑</ElButton>
+                <ElButton size="small" type="danger" :disabled="!isSuperAdmin" @click="() => void deleteSub(row)">
                   删除
                 </ElButton>
                 <div v-if="testResults[row.id]" class="text-xs mt-1" :style="{ color: testResults[row.id]?.ok ? '#15803d' : '#be123c' }">
@@ -127,9 +135,10 @@
             </ElTableColumn>
           </ElTable>
           <p class="text-xs text-g-500 mt-3">
-            订阅列表调 admin_list_webhook_subscriptions；开关调 admin_update_webhook_subscription
+            订阅列表调 admin_list_webhook_subscriptions（仅超管）；开关调 admin_update_webhook_subscription
             （只改 is_enabled）；删除调 admin_delete_webhook_subscription（删后该订阅不再收事件）。
-            「测试推送」调 admin_test_webhook_subscription，给该订阅发一条测试事件，通 / 不通当场显示。
+            「测试推送」先调 admin_test_webhook_subscription 建一条测试投递，再调 emit-webhook
+            的 send 动作立即发出一次，通 / 不通当场显示。
           </p>
         </ElTabPane>
 
@@ -144,9 +153,8 @@
               <ElOption label="全部状态" value="" />
               <ElOption label="待处理" value="pending" />
               <ElOption label="发送中" value="sending" />
-              <ElOption label="已送达" value="success" />
+              <ElOption label="已送达" value="sent" />
               <ElOption label="失败" value="failed" />
-              <ElOption label="已跳过" value="skipped" />
             </ElSelect>
             <ElButton size="small" :loading="deliveriesLoading" @click="() => void loadDeliveries(true)">刷新记录</ElButton>
           </div>
@@ -170,15 +178,14 @@
                 <ElTag v-if="row.status === 'success' || row.status === 'sent'" size="small" type="success">已送达</ElTag>
                 <ElTag v-else-if="row.status === 'failed'" size="small" type="danger">失败</ElTag>
                 <ElTag v-else-if="row.status === 'sending'" size="small" type="warning">发送中</ElTag>
-                <ElTag v-else-if="row.status === 'skipped'" size="small" type="info">已跳过</ElTag>
                 <ElTag v-else size="small" type="warning">待处理</ElTag>
               </template>
             </ElTableColumn>
             <ElTableColumn label="响应码" width="90">
               <template #default="{ row }">{{ row.response_status ?? '—' }}</template>
             </ElTableColumn>
-            <ElTableColumn label="尝试次数" width="90">
-              <template #default="{ row }">{{ row.attempt_count }}</template>
+            <ElTableColumn label="重试次数" width="90">
+              <template #default="{ row }">{{ row.retry_count }}</template>
             </ElTableColumn>
             <ElTableColumn label="失败原因" min-width="150">
               <template #default="{ row }">{{ row.error ?? '—' }}</template>
@@ -191,6 +198,7 @@
                 <ElButton
                   v-if="row.status === 'failed'"
                   size="small"
+                  :disabled="!isSuperAdmin"
                   :loading="retryingId === row.id"
                   @click="() => void retryRow(row)"
                 >
@@ -215,8 +223,8 @@
           </div>
           <p class="text-xs text-g-500 mt-3">
             投递记录调 admin_list_webhook_deliveries（按订阅与状态筛选，分页 50 条）；
-            失败行点“重推”调 admin_retry_webhook_delivery，用原事件重新投递一次，
-            非失败行不重推。
+            失败行点“重推”调 admin_retry_webhook_delivery 重置回待处理，再调 emit-webhook
+            的 send 动作立即发一次，非失败行不重推。
           </p>
         </ElTabPane>
       </ElTabs>
@@ -246,6 +254,7 @@
     adminTestWebhookSubscription,
     adminUpdateWebhookSubscription,
     eventTypeNameZh,
+    sendWebhookDeliveryNow,
     webhookDeliveryStatusLabel,
     type TestPushResult,
     type WebhookDeliveryRow,
@@ -258,7 +267,8 @@
    * admin_create_webhook_subscription / admin_update_webhook_subscription /
    * admin_delete_webhook_subscription / admin_test_webhook_subscription /
    * admin_list_webhook_deliveries / admin_retry_webhook_delivery。权限走 my_role()：
-   * 页面仅 admin / 超管；未完成二级 PIN 的管理员返回 member，入口置灰并说明原因
+   * 订阅的新建 / 改动 / 删除 / 测试 / 重推与订阅列表只许超管；投递列表 admin /
+   * 超管。未完成二级 PIN 的管理员返回 member，入口置灰并说明原因
    * （后端再校验一次）。签名密钥（537）只在创建成功后本页内存里显示一次，
    * 切页签 / 点“知道了”即清掉，刷新页面自然消失；绝不写文件、不留存、不记日志。
    */
@@ -271,6 +281,7 @@
   const role = ref<string | null>(null)
   const roleChecked = ref(false)
   const isAdmin = computed(() => role.value === 'admin' || role.value === 'super_admin')
+  const isSuperAdmin = computed(() => role.value === 'super_admin')
 
   function formatShanghai(iso: string | null): string {
     if (!iso) return '—'
@@ -293,7 +304,11 @@
   const savingSub = ref<number | null>(null)
 
   async function loadSubscriptions(): Promise<void> {
-    if (!isAdmin.value) return
+    // 订阅列表 RPC 只许超管；管理员不调，直接留空并由页内提示说明。
+    if (!isSuperAdmin.value) {
+      subscriptions.value = []
+      return
+    }
     subsLoading.value = true
     const res = await adminListWebhookSubscriptions()
     subsLoading.value = false
@@ -459,19 +474,44 @@
 
   async function testPush(row: WebhookSubscriptionRow): Promise<void> {
     testingId.value = row.id
-    const res = await adminTestWebhookSubscription(row.id)
-    testingId.value = null
-    if (res.error || !res.data) {
-      testResults.value = { ...testResults.value, [row.id]: { ok: false, statusCode: null, deliveryId: null, error: res.error ?? '测试推送失败。', message: null } }
-      loadErr.value = `测试推送失败：${res.error ?? '后端未返回结果。'}`
+    const created = await adminTestWebhookSubscription(row.id)
+    if (created.error || !created.data || created.data.deliveryId === null) {
+      testingId.value = null
+      testResults.value = {
+        ...testResults.value,
+        [row.id]: { ok: false, statusCode: null, deliveryId: null, error: created.error ?? '测试推送失败。', message: null }
+      }
+      loadErr.value = `测试推送失败：${created.error ?? '后端未返回投递。'}`
       return
     }
-    testResults.value = { ...testResults.value, [row.id]: res.data }
-    if (res.data.ok) {
-      ElMessage.success(`测试推送已通（响应码 ${res.data.statusCode ?? '—'}）。`)
-    } else {
-      ElMessage.error(`测试推送不通：${res.data.error ?? res.data.message ?? '对方未返回成功'}。`)
+    // 后端只建 pending 测试投递；随后调 emit-webhook 的 send 动作立即发出一次。
+    const sent = await sendWebhookDeliveryNow(created.data.deliveryId)
+    testingId.value = null
+    if (sent.error || !sent.data) {
+      testResults.value = {
+        ...testResults.value,
+        [row.id]: { ok: false, statusCode: null, deliveryId: created.data.deliveryId, error: sent.error ?? '发送失败。', message: null }
+      }
+      loadErr.value = `测试推送发送失败：${sent.error ?? '投递服务未返回结果。'}`
+      return
     }
+    const outcome: TestPushResult = {
+      ok: sent.data.sent,
+      statusCode: sent.data.httpStatus,
+      deliveryId: created.data.deliveryId,
+      error: sent.data.errorCode ?? sent.data.reason,
+      message:
+        !sent.data.sent && sent.data.status === 'pending'
+          ? '对方未返回成功，将按退避自动重试'
+          : null
+    }
+    testResults.value = { ...testResults.value, [row.id]: outcome }
+    if (outcome.ok) {
+      ElMessage.success(`测试推送已通（响应码 ${outcome.statusCode ?? '—'}）。`)
+    } else {
+      ElMessage.error(`测试推送不通：${outcome.error ?? outcome.message ?? '对方未返回成功'}。`)
+    }
+    await loadDeliveries(true)
   }
 
   // ---------- 536：投递记录 ----------
@@ -522,15 +562,30 @@
     }
     retryingId.value = row.id
     const res = await adminRetryWebhookDelivery(row.id)
-    retryingId.value = null
     if (res.error) {
+      retryingId.value = null
       loadErr.value = `重推失败：${res.error}`
       return
     }
-    if (res.data?.retried) {
-      ElMessage.success(`已重推（状态：${webhookDeliveryStatusLabel(res.data.status ?? '')}）。`)
-    } else {
+    if (!res.data?.retried) {
+      retryingId.value = null
       ElMessage.info(res.data?.reason ? `未重推：${res.data.reason}` : '该行不是失败状态，未重推。')
+      await loadDeliveries()
+      return
+    }
+    // 重置回 pending 后立即发一次（emit-webhook 的 send 动作），不等每分钟排空。
+    const sent = await sendWebhookDeliveryNow(row.id)
+    retryingId.value = null
+    if (sent.error || !sent.data) {
+      loadErr.value = `重推已重置、但立即发送失败：${sent.error ?? '投递服务未返回结果。'}（每分钟排空会再发）`
+    } else if (sent.data.sent) {
+      ElMessage.success(`已重推并送达（响应码 ${sent.data.httpStatus ?? '—'}）。`)
+    } else {
+      ElMessage.warning(
+        `已重推（状态：${webhookDeliveryStatusLabel(sent.data.status ?? '')}，${
+          sent.data.errorCode ?? sent.data.reason ?? '对方未返回成功'
+        }），将按退避自动重试。`
+      )
     }
     await loadDeliveries()
   }
