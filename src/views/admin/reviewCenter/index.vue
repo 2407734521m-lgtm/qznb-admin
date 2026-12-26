@@ -284,7 +284,12 @@
           <ElButton size="small" type="primary" :disabled="batchBusy" @click="() => void batchDecide(true)">
             {{ batchBusy ? '处理中…' : '批量通过' }}
           </ElButton>
-          <ElButton size="small" :disabled="batchBusy" @click="() => void batchDecide(false)">
+          <ElButton
+            size="small"
+            :disabled="batchBusy || !batchRejectReason.trim()"
+            title="请先填写批量驳回理由，或点快捷理由模板"
+            @click="() => void batchDecide(false)"
+          >
             {{ batchBusy ? '处理中…' : '批量驳回' }}
           </ElButton>
         </template>
@@ -302,7 +307,10 @@
         <ElButton v-if="selectedTotal > 0" size="small" :disabled="batchBusy" @click="selected = new Set()">清空选择</ElButton>
       </div>
       <div v-if="selectedBatchable.length > 0" class="batch-reason">
-        <label class="batch-reason-label">批量驳回理由（将应用到本次批量驳回的全部 {{ selectedBatchable.length }} 条，可留空）</label>
+        <label class="batch-reason-label"
+          >批量驳回理由（必填，将应用到本次批量驳回的全部
+          {{ selectedBatchable.length }} 条；点快捷理由模板即视为已填）</label
+        >
         <ElInput v-model="batchRejectReason" type="textarea" :rows="2" :maxlength="500" :disabled="batchBusy" placeholder="批量驳回时统一填写的理由，例如：内容不合规请修改后重投" />
         <div class="toolbar mt-2">
           <span class="text-xs">快捷回复：</span>
@@ -1685,68 +1693,48 @@
   }
 
   // —— 批量操作 ——
+  // gap1-1：批量驳回理由必填。前端三道拦：理由框未填时「批量驳回」按钮直接禁用；
+  // 点按仍进到这里时先拦住并提示；后端 admin_batch_review_decide RPC 在更新任何一行
+  // 之前再校验一次（绕过前端也拦得住）。批量通过 / 驳回的审计日志由 RPC 在服务端
+  // 逐条写（与更新同一事务，日志丢不了）；前端不再逐条调 logAdminAction。
   async function batchDecide(approve: boolean) {
     if (!selectedBatchable.value.length || batchBusy.value) return
     const verb = approve ? '通过' : '驳回'
+    const reason = approve ? '' : batchRejectReason.value.trim().slice(0, 500)
+    if (!approve && !reason) {
+      setMsg('批量驳回需要填写理由：请先填写批量驳回理由，或点快捷理由模板。')
+      return
+    }
     if (
       !(await confirmIt(`确认批量${verb}选中的 ${selectedBatchable.value.length} 条待办？反馈与申诉不在此批量范围内。`, !approve, `确认批量${verb}`))
     )
       return
-    const reason = approve ? '' : batchRejectReason.value.trim().slice(0, 500)
-    if (!approve && !reason) {
-      if (!(await confirmIt('不填理由直接批量驳回？', true, '直接批量驳回'))) return
-    }
+    const items = selectedBatchable.value.map((item) => ({
+      kind: item.kind,
+      id: item.kind === 'game' ? item.row.profile_id : item.row.id
+    }))
     batchBusy.value = true
-    let success = 0
-    const fails: { label: string; id: string | number; reason: string }[] = []
-    for (const item of selectedBatchable.value) {
-      let error: unknown = null
-      if (item.kind === 'love') {
-        ;({ error } = await supabase
-          .from('love_wall_posts')
-          .update({ status: approve ? 'published' : 'rejected', updated_at: new Date().toISOString() })
-          .eq('id', item.row.id))
-        if (!error && !approve && reason) await logAdminAction('love_reject', { id: item.row.id, reason, batch: true })
-      } else if (item.kind === 'song') {
-        ;({ error } = await supabase
-          .from('song_posts')
-          .update({ status: approve ? 'published' : 'rejected', updated_at: new Date().toISOString() })
-          .eq('id', item.row.id))
-        if (!error && !approve && reason) await logAdminAction('song_reject', { id: item.row.id, reason, batch: true })
-      } else if (item.kind === 'game') {
-        ;({ error } = await supabase.rpc('review_game_profile', { pid: item.row.profile_id, approve }))
-        if (!error)
-          await logAdminAction(approve ? 'game_approve' : 'game_reject', {
-            pid: item.row.profile_id,
-            batch: true,
-            ...(!approve && reason ? { reason } : {})
-          })
-      } else if (item.kind === 'report') {
-        ;({ error } = await supabase
-          .from('reports')
-          .update({
-            status: approve ? 'done' : 'rejected',
-            ...(!approve && reason ? { handle_note: reason } : {}),
-            handled_at: new Date().toISOString()
-          })
-          .eq('id', item.row.id))
-        if (!error)
-          await logAdminAction('report_handle', {
-            id: item.row.id,
-            result: approve ? 'done' : 'rejected',
-            batch: true,
-            ...(!approve && reason ? { note: reason } : {})
-          })
-      }
-      if (error) fails.push({ label: kindMeta[item.kind].label, id: item.row.id, reason: errMsg(error) })
-      else success++
-    }
+    const { data, error } = await supabase.rpc('admin_batch_review_decide', {
+      p_items: items,
+      p_approve: approve,
+      p_reason: approve ? null : reason
+    })
     batchBusy.value = false
     selected.value = new Set()
     if (!approve) batchRejectReason.value = ''
     await load(true)
+    if (error) {
+      setMsg(`批量${verb}失败：${errMsg(error)}`)
+      return
+    }
+    const result = (data ?? {}) as {
+      success?: number
+      fails?: { kind: string; id: string | number; error: string }[]
+    }
+    const success = typeof result.success === 'number' ? result.success : 0
+    const fails = Array.isArray(result.fails) ? result.fails : []
     setMsg(
-      `批量${verb}完成：成功 ${success} 条，失败 ${fails.length} 条。${!approve && reason ? '统一驳回理由已随本次批量驳回记录。' : ''}${failDetail(fails)}`
+      `批量${verb}完成：成功 ${success} 条，失败 ${fails.length} 条。${!approve && reason ? '统一驳回理由已随本次批量驳回记录。' : ''}${failDetail(fails.map((f) => ({ label: kindMeta[f.kind as Kind]?.label ?? f.kind, id: f.id, reason: f.error })))}`
     )
   }
 
