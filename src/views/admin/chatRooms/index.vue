@@ -311,9 +311,22 @@
         这里不显示。本页不提供真删消息的按钮。
       </p>
       <p v-if="messagesErr" class="text-xs mb-4" style="color: var(--deai-danger)">{{ messagesErr }}</p>
+      <div v-if="messages.length > 0" class="mb-3 flex gap-2 items-center">
+        <ElSelect v-model="messageSenderFilter" placeholder="按发送人筛选" clearable style="width: 240px" aria-label="按发送人筛选群消息">
+          <ElOption label="全部发送人" value="" />
+          <ElOption
+            v-for="s in messageSenders"
+            :key="s.id"
+            :label="`@${s.name}（${s.count} 条）`"
+            :value="s.id"
+          />
+        </ElSelect>
+        <span class="text-xs text-g-500">只筛选已加载的 {{ messages.length }} 条；翻页加载更早消息后可再筛。</span>
+      </div>
       <p v-if="messagesLoading && messages.length === 0" class="text-sm text-g-500">正在读取消息…</p>
       <div v-else-if="messages.length === 0" class="text-sm text-g-500">这个群还没有消息。</div>
-      <div v-for="m in messages" :key="m.id" class="message-row">
+      <div v-else-if="filteredMessages.length === 0" class="text-sm text-g-500">已加载的消息中没有该发送人的消息。</div>
+      <div v-for="m in filteredMessages" :key="m.id" class="message-row">
         <div class="message-head">
           <span class="font-bold text-sm">@{{ m.sender_username || '未知' }}</span>
           <span class="text-xs text-g-500 ml-2">{{ formatShanghai(m.created_at) }}</span>
@@ -367,6 +380,7 @@
 
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
+  import { logAdminAction } from '@/utils/overview'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     adminCreateRoom,
@@ -395,6 +409,13 @@
    * 解散只软删、消息留档：前端不提供真删消息的按钮；撤回后只显示撤回态，不删行。
    * 权限走 my_role()：仅 admin / super_admin；未完成二级 PIN 的管理员返回 member，
    * 此时全部操作按钮置灰并说明原因（后端管理 RPC 会报 42501）。
+   * gap1-4（拉齐大厂差距第 1 批第 4 项）：群消息原文查看此前不落审计日志、
+   * 也不支持按用户筛选，已补——打开查看写 room_messages_view（只记群编号/
+   * 群名/条数，不记正文），弹窗内可按发送人筛选已加载的消息。注意：这是群
+   * 消息（群内成员本来就可见），不是 1v1 私信；1v1 私信无任何管理员查看
+   * 入口，messages 表 RLS（m_sel）只放会话成员读，后端也无相关管理 RPC。
+   * 是否把本页查看收紧为仅超管，需另行定夺并改 admin_list_room_messages
+   * 的角色校验（待执行 SQL，见本批回报），前端不擅自收口。
    */
 
   const canManage = ref(false)
@@ -767,13 +788,36 @@
   const messages = ref<ChatRoomMessage[]>([])
   const messagesLoading = ref(false)
   const messagesErr = ref('')
+  // gap1-4：按发送人筛选（只筛已加载批次；全量按用户查需后端加 p_sender_id 参数，见本批回报）。
+  const messageSenderFilter = ref('')
+  const messageSenders = computed<{ id: string; name: string; count: number }[]>(() => {
+    const counts = new Map<string, { name: string; count: number }>()
+    messages.value.forEach((m) => {
+      const id = m.sender_id ?? ''
+      const entry = counts.get(id) ?? { name: m.sender_username || '未知', count: 0 }
+      entry.count += 1
+      counts.set(id, entry)
+    })
+    return [...counts.entries()]
+      .map(([id, entry]) => ({ id, name: entry.name, count: entry.count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-Hans-CN'))
+  })
+  const filteredMessages = computed<ChatRoomMessage[]>(() => {
+    if (!messageSenderFilter.value) return messages.value
+    return messages.value.filter((m) => (m.sender_id ?? '') === messageSenderFilter.value)
+  })
 
   async function openMessages(row: ChatRoom): Promise<void> {
     messagesRow.value = row
     messages.value = []
     messagesErr.value = ''
+    messageSenderFilter.value = ''
     messagesVisible.value = true
     await loadMessages()
+    // gap1-4：查看群消息原文落审计日志（只记群编号/群名/条数，不记正文）。
+    if (!messagesErr.value) {
+      void logAdminAction('room_messages_view', { room_id: row.id, group_name: row.group_name, count: messages.value.length })
+    }
   }
 
   async function loadMessages(): Promise<void> {
@@ -815,6 +859,7 @@
     messagesLoading.value = false
     messagesRow.value = null
     messages.value = []
+    messageSenderFilter.value = ''
   }
 
   const recallVisible = ref(false)
