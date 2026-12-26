@@ -24,14 +24,16 @@ SLA 后端尚未合并时，7 个 RPC 一律报 PGRST202（函数不存在）。
 - SLA 配置区 / 统计区：显示待上线提示。
 - 待办中心：SLA 超时行显示「待上线」。
 
-## 待对齐项（后端契约 docs/wo55-big17-sla-contract.md 进主仓后逐项核对）
+## 对齐结果（2026-12-26 回读生产库 information_schema 与 pg_get_functiondef 核对，无差异）
 
-1. **规则键**：`zhi_work_orders` 表目前没有 type / priority 列（2026-12-26 实查）。本仓暂定规则键为 `(order_type='zhi_work_order', priority='normal' | 'urgent')`。若后端改用别的键（只按 priority、或按 source 分类型），改 `src/utils/workOrderSla.ts` 的规则解析与 `zhiOrders` 的配置表单。
-2. **7 个 RPC 的名字与参数名**：本仓拟用 `admin_list_work_order_slas`、`admin_upsert_work_order_sla(p_id?, p_order_type, p_priority, p_first_response_minutes, p_resolve_minutes)`、`admin_delete_work_order_sla(p_id)`、`admin_list_work_order_sla_status(p_order_ids)`、`admin_list_work_order_sla_overdue(p_limit)`、`admin_list_work_order_sla_stats()`、`admin_list_work_order_sla_events(p_order_id, p_limit, p_offset)`。以后端契约与生产库 `information_schema` 为准，有改名就改代码、重建、重推。
-3. **返回形状**：状态行的剩余秒数、截止时间、升级次数字段名；统计的 by_type 行键名；事件的 event_type 取值（本仓暂定 reminder / escalation / timeout）。防御式解析已兼容几种常见键名，但新键名要补。
-4. **提醒阈值**：快超时提醒提前多久发（本仓未定，凭后端契约）。
-5. **通知类型名**：升级提醒写通知时用的 `type`（本仓暂定 `sla_escalation` / `sla_reminder`）。
-6. **权限口径**：配置读写只许超管；状态 / 超时列表 / 统计 admin / 超管（本仓按超管页 `my_role()` 置灰配置按钮，后端再校验一次）。
+1. **规则键**：与后端契约 §1.1 一致，`(order_type='zhi_work_order', priority='normal' | 'urgent')`；`zhi_work_orders.priority` 列已由后端新增（默认 `'normal'`）。
+2. **7 个 RPC 的名字与参数名**：与生产库一致，全部 `SECURITY DEFINER`：`admin_list_work_order_slas()`、`admin_upsert_work_order_sla(p_id, p_order_type, p_priority, p_first_response_minutes, p_resolve_minutes)`、`admin_delete_work_order_sla(p_id)`、`admin_list_work_order_sla_status(p_order_ids bigint[])`、`admin_list_work_order_sla_overdue(p_limit)`、`admin_list_work_order_sla_stats()`、`admin_list_work_order_sla_events(p_order_id, p_limit, p_offset)`。
+3. **返回形状**：与 pg_get_functiondef 回读一致；状态行含 `remaining_first_response_seconds / remaining_resolve_seconds / first_response_deadline / resolve_deadline / escalations_count / last_escalation_at`；超时与事件返回 `{total, rows}`；统计返回 `{by_type, total_orders, resolved_orders, avg_resolve_seconds, achievement_rate}`。事件行含 `deadline_kind`（前端未在界面上单独显示，`detail` 文案已含时限说明）。
+4. **提醒阈值**：剩余时间在 `(0, 时限的 25%]` 时提醒（普通 24 小时即截止前 6 小时，紧急 4 小时即截止前 1 小时）；截止一过只走升级，不再补提醒。
+5. **通知类型名**：升级提醒写通知时用的 `type` 为 `sla_escalation` / `sla_reminder`，link 为 `'/admin/zhiOrders'`，与前端标签一致。
+6. **权限口径**：配置读写只许超管；状态 / 超时列表 / 事件 / 统计 admin / 超管（`my_role()` 含二级 PIN 门），与前端置灰口径一致。
+
+另：迁移登记 234 条；种子行普通 1440/1440、紧急 240/240（分钟）。
 
 ## 用户否决记录（2026-12-26）
 

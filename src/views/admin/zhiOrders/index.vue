@@ -342,7 +342,7 @@
 
   // 工单 SLA（#55，wo55-574~581）：577 SLA 列、578 配置区、580 统计区。
   // 列表保持原来正常渲染（用户 2026-12-26 令：不做展开/收起、不改列表结构），
-  // SLA 行直接显示在每张卡片里。RPC 名待后端契约对齐，见 src/utils/workOrderSla.ts。
+  // SLA 行直接显示在每张卡片里。RPC 名已按后端契约对齐（2026-12-26 回读生产库核对无差异），见 src/utils/workOrderSla.ts。
   const slaStatusMap = ref<Record<number, WorkOrderSlaStatus>>({})
   const slaEventsMap = ref<Record<number, WorkOrderSlaEvent[]>>({})
   const slaRules = ref<WorkOrderSlaRule[]>([])

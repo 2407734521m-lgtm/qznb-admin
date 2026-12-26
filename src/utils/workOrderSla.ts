@@ -6,12 +6,11 @@ import { supabase } from '@/utils/supabase'
  * 适用范围（用户 2026-12-26 09:04 确认）：SLA 只针对网站后台「给栀的工单」
  *（public.zhi_work_orders），时限、提醒、升级都只针对这些工单。
  *
- * 契约状态：后端契约 docs/wo55-big17-sla-contract.md 尚未进 qznb 主仓（后端
- * 未合并），以下 RPC 名、参数名、返回值形状是本仓按本站既有命名惯例（第 13
- * 批 notificationChannels、第 14 批 webhookSubscriptions 同款 admin_ 前缀）
- * 拟的，**全部待后端对齐**（见 docs/work-order-sla-admin.md「待对齐项」）。
- * 不自拟之外的名字；后端契约进主仓后逐项核对生产库 information_schema，
- * 有改名就改本文件与调用处、重建、重推。调用方一律做防御式解析。
+ * 契约状态（2026-12-26 已对齐）：后端契约 docs/wo55-big17-sla-contract.md
+ * 已进 qznb 主仓（qznb PR #1199~#1203，迁移 20261226100000/110000/120000
+ * 已登记），以下 RPC 名、参数名、返回值形状已逐项回读生产库
+ * information_schema 与 pg_get_functiondef 核对，无差异（见
+ * docs/work-order-sla-admin.md「对齐结果」）。调用方一律做防御式解析。
  *
  * 拟用的 7 个 RPC：
  * - admin_list_work_order_slas：SLA 规则列表（类型 / 优先级 / 首次响应时限 / 解决时限）。
