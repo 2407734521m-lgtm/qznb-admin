@@ -76,6 +76,19 @@
           确认于 {{ order.confirmed_at.slice(0, 16).replace('T', ' ') }}
         </span>
       </div>
+      <div v-if="slaStatus(order.id)" class="sla-line">
+        <span :class="slaStatus(order.id)!.is_overdue ? 'sla-overdue' : 'sla-ok'">
+          SLA：{{ slaLineText(slaStatus(order.id)!) }}
+        </span>
+        <span v-if="slaStatus(order.id)!.escalations_count > 0" class="text-xs text-g-500">
+          · 已升级 {{ slaStatus(order.id)!.escalations_count }} 次
+        </span>
+      </div>
+      <div v-if="slaEvents(order.id).length > 0" class="sla-events">
+        <p v-for="ev in slaEvents(order.id)" :key="ev.id" class="text-xs text-g-500">
+          {{ slaEventTypeLabel(ev.event_type) }} · {{ (ev.created_at || '').slice(0, 16).replace('T', ' ') }}<span v-if="ev.detail"> · {{ ev.detail }}</span>
+        </p>
+      </div>
       <div class="order-title">{{ order.title }}</div>
       <div v-if="order.status === 'cancelled'" class="text-xs text-g-500 cancelled-note">
         已取消 · 可重新打开、再确认执行
@@ -152,6 +165,76 @@
         <ElButton v-if="isSuper" size="small" type="danger" @click="del(order.id)">删除</ElButton>
       </div>
     </div>
+
+    <div class="art-card deai-card p-4 mb-4">
+      <div class="flex-cb mb-4">
+        <div>
+          <h3 class="text-base font-bold">SLA 配置</h3>
+          <p class="text-xs text-g-500 mt-1">
+            按类型设时限：首次响应多久内要回、解决多久内要办完。快超时提醒、超时自动升级改优先级；只改优先级，不改工单内容、不自动结单。默认普通 24 小时、紧急 4 小时。
+          </p>
+        </div>
+        <ElButton :loading="slaLoading" @click="loadSla">刷新</ElButton>
+      </div>
+      <p v-if="slaNotDeployed" class="text-xs text-g-500">SLA 后端未上线，配置区待后端合并后可用。</p>
+      <p v-else-if="slaConfigError" class="err-text">读取失败：{{ slaConfigError }}</p>
+      <template v-else>
+        <p v-if="slaRules.length === 0" class="empty-text">暂无 SLA 配置</p>
+        <div v-for="rule in slaRules" :key="rule.id" class="sla-rule-row">
+          <span class="text-sm">{{ rule.order_type }} · {{ slaPriorityLabel(rule.priority) }}</span>
+          <span class="text-xs text-g-500">
+            首次响应 {{ formatMinutes(rule.first_response_minutes) }} · 解决 {{ formatMinutes(rule.resolve_minutes) }}
+          </span>
+          <span class="flex-1" />
+          <ElButton v-if="isSuper" size="small" :disabled="cfgBusy" @click="startEditRule(rule)">编辑</ElButton>
+          <ElButton v-if="isSuper" size="small" type="danger" :disabled="cfgBusy" @click="deleteRule(rule)">删除</ElButton>
+        </div>
+        <div v-if="!isSuper" class="text-xs text-g-500 mt-2">只有超管能改 SLA 配置。</div>
+        <div v-if="isSuper" class="actions-row">
+          <ElButton size="small" type="primary" :disabled="cfgBusy" @click="startNewRule">新增配置</ElButton>
+        </div>
+        <div v-if="cfgEditing && isSuper" class="sla-form">
+          <label class="order-label">工单类型</label>
+          <ElInput v-model="cfgForm.order_type" placeholder="比如：zhi_work_order" />
+          <label class="order-label">优先级</label>
+          <ElSelect v-model="cfgForm.priority" placeholder="选优先级">
+            <ElOption label="普通" value="normal" />
+            <ElOption label="紧急" value="urgent" />
+          </ElSelect>
+          <label class="order-label">首次响应时限（分钟）</label>
+          <ElInput v-model.number="cfgForm.first_response_minutes" type="number" :min="1" />
+          <label class="order-label">解决时限（分钟）</label>
+          <ElInput v-model.number="cfgForm.resolve_minutes" type="number" :min="1" />
+          <div class="actions-row">
+            <ElButton size="small" type="primary" :loading="cfgBusy" @click="saveRule">
+              {{ cfgBusy ? '保存中…' : '保存配置' }}
+            </ElButton>
+            <ElButton size="small" :disabled="cfgBusy" @click="cancelEditRule">取消</ElButton>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div class="art-card deai-card p-4 mb-4">
+      <h3 class="text-base font-bold mb-2">SLA 达成统计</h3>
+      <p v-if="slaNotDeployed" class="text-xs text-g-500">SLA 后端未上线，统计区待后端合并后可用。</p>
+      <p v-else-if="slaStatsError" class="err-text">读取失败：{{ slaStatsError }}</p>
+      <div v-else-if="slaStats">
+        <p class="text-sm">
+          {{
+            slaStatRowText({
+              total_orders: slaStats.total_orders,
+              resolved_orders: slaStats.resolved_orders,
+              avg_resolve_seconds: slaStats.avg_resolve_seconds,
+              achievement_rate: slaStats.achievement_rate
+            })
+          }}
+        </p>
+        <p v-for="(row, i) in slaStats.by_type" :key="i" class="text-xs text-g-500 mt-1">
+          {{ slaStatRowText(row) }}
+        </p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -159,6 +242,23 @@
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import {
+    adminListWorkOrderSlas,
+    adminUpsertWorkOrderSla,
+    adminDeleteWorkOrderSla,
+    adminListWorkOrderSlaStatus,
+    adminListWorkOrderSlaEvents,
+    adminListWorkOrderSlaStats,
+    formatRemaining,
+    formatMinutes,
+    slaPriorityLabel,
+    slaEventTypeLabel,
+    SLA_DEFAULTS,
+    type WorkOrderSlaRule,
+    type WorkOrderSlaStatus,
+    type WorkOrderSlaEvent,
+    type WorkOrderSlaStats
+  } from '@/utils/workOrderSla'
 
   /**
    * 给栀的工单：仅超管（旧站 Admin.tsx TABS_ALL 第三列 true，
@@ -240,6 +340,181 @@
   const loading = ref(false)
   const isSuper = ref(false)
 
+  // 工单 SLA（#55，wo55-574~581）：577 SLA 列、578 配置区、580 统计区。
+  // 列表保持原来正常渲染（用户 2026-12-26 令：不做展开/收起、不改列表结构），
+  // SLA 行直接显示在每张卡片里。RPC 名待后端契约对齐，见 src/utils/workOrderSla.ts。
+  const slaStatusMap = ref<Record<number, WorkOrderSlaStatus>>({})
+  const slaEventsMap = ref<Record<number, WorkOrderSlaEvent[]>>({})
+  const slaRules = ref<WorkOrderSlaRule[]>([])
+  const slaStats = ref<WorkOrderSlaStats | null>(null)
+  const slaNotDeployed = ref(false)
+  const slaConfigError = ref('')
+  const slaStatsError = ref('')
+  const slaLoading = ref(false)
+  const cfgEditing = ref(false)
+  const cfgBusy = ref(false)
+  const cfgForm = ref({
+    id: null as number | null,
+    order_type: 'zhi_work_order',
+    priority: 'normal',
+    first_response_minutes: 1440,
+    resolve_minutes: 1440
+  })
+
+  function slaStatus(orderId: number): WorkOrderSlaStatus | null {
+    return slaStatusMap.value[orderId] ?? null
+  }
+
+  function slaEvents(orderId: number): WorkOrderSlaEvent[] {
+    return slaEventsMap.value[orderId] ?? []
+  }
+
+  /** SLA 行文案：已办结的只写状态；进行中的写两路剩余时间；超时写超时时长与种类。 */
+  function slaLineText(s: WorkOrderSlaStatus): string {
+    if (s.status === 'done') return '已完成'
+    if (s.status === 'cancelled') return '已取消'
+    if (s.is_overdue) {
+      const kind = s.overdue_kind === 'first_response' ? '首次响应超时' : '解决超时'
+      const secs =
+        s.overdue_kind === 'first_response'
+          ? s.remaining_first_response_seconds
+          : s.remaining_resolve_seconds
+      return `已超时 ${formatRemaining(secs).replace(/^超时 /, '')}（${kind}）`
+    }
+    return `首次响应 ${formatRemaining(s.remaining_first_response_seconds)} · 解决 ${formatRemaining(s.remaining_resolve_seconds)}`
+  }
+
+  function slaStatRowText(row: Record<string, unknown>): string {
+    const type = typeof row.order_type === 'string' ? row.order_type : ''
+    const priority = typeof row.priority === 'string' ? slaPriorityLabel(row.priority) : ''
+    const total = typeof row.total_orders === 'number' ? row.total_orders : typeof row.total === 'number' ? row.total : 0
+    const resolved = typeof row.resolved_orders === 'number' ? row.resolved_orders : typeof row.resolved === 'number' ? row.resolved : 0
+    const avg = typeof row.avg_resolve_seconds === 'number' ? row.avg_resolve_seconds : null
+    const rate = typeof row.achievement_rate === 'number' ? row.achievement_rate : null
+    const avgText = avg == null ? '—' : formatMinutes(Math.round(avg / 60))
+    const rateText = rate == null ? '—' : `${(rate <= 1 ? rate * 100 : rate).toFixed(1)}%`
+    return `${[type, priority].filter(Boolean).join(' · ') || '全部'}：共 ${total} 条 · 已解决 ${resolved} 条 · 平均处理 ${avgText} · 达成率 ${rateText}`
+  }
+
+  async function loadSla(): Promise<void> {
+    if (slaNotDeployed.value) return
+    slaLoading.value = true
+    const [rulesRes, statsRes, statusRes] = await Promise.all([
+      adminListWorkOrderSlas(),
+      adminListWorkOrderSlaStats(),
+      adminListWorkOrderSlaStatus(list.value.map((item) => item.id))
+    ])
+    slaLoading.value = false
+    const firstNotDeployed = [rulesRes, statsRes, statusRes].find((r) => r.errorCode === 'PGRST202')
+    if (firstNotDeployed) {
+      slaNotDeployed.value = true
+      slaConfigError.value = ''
+      slaStatsError.value = ''
+      return
+    }
+    slaConfigError.value = rulesRes.error ?? ''
+    slaStatsError.value = statsRes.error ?? ''
+    if (rulesRes.data) slaRules.value = rulesRes.data
+    if (statsRes.data) slaStats.value = statsRes.data
+    if (statusRes.data) {
+      const next: Record<number, WorkOrderSlaStatus> = {}
+      statusRes.data.forEach((item) => {
+        next[item.order_id] = item
+      })
+      slaStatusMap.value = next
+      // 有升级记录的工单才拉明细（最多 5 条），直接 inline 显示，不用展开按钮。
+      const escalated = statusRes.data.filter((item) => item.escalations_count > 0)
+      const settled = await Promise.allSettled(
+        escalated.map((item) => adminListWorkOrderSlaEvents(item.order_id, 5, 0))
+      )
+      const eventsNext: Record<number, WorkOrderSlaEvent[]> = {}
+      settled.forEach((r, i) => {
+        if (r.status === 'fulfilled' && r.value.data) eventsNext[escalated[i].order_id] = r.value.data.rows
+      })
+      slaEventsMap.value = eventsNext
+    }
+  }
+
+  function startEditRule(rule: WorkOrderSlaRule): void {
+    cfgForm.value = {
+      id: rule.id,
+      order_type: rule.order_type,
+      priority: rule.priority,
+      first_response_minutes: rule.first_response_minutes,
+      resolve_minutes: rule.resolve_minutes
+    }
+    cfgEditing.value = true
+  }
+
+  function startNewRule(): void {
+    cfgForm.value = {
+      id: null,
+      order_type: 'zhi_work_order',
+      priority: 'normal',
+      first_response_minutes: SLA_DEFAULTS.normalFirstResponseMinutes,
+      resolve_minutes: SLA_DEFAULTS.normalResolveMinutes
+    }
+    cfgEditing.value = true
+  }
+
+  function cancelEditRule(): void {
+    cfgEditing.value = false
+  }
+
+  async function saveRule(): Promise<void> {
+    const f = cfgForm.value
+    if (!f.order_type.trim()) {
+      ElMessage.warning('请先写工单类型。')
+      return
+    }
+    if (!Number.isFinite(f.first_response_minutes) || f.first_response_minutes <= 0) {
+      ElMessage.warning('首次响应时限要是大于 0 的分钟数。')
+      return
+    }
+    if (!Number.isFinite(f.resolve_minutes) || f.resolve_minutes <= 0) {
+      ElMessage.warning('解决时限要是大于 0 的分钟数。')
+      return
+    }
+    if (cfgBusy.value) return
+    cfgBusy.value = true
+    const { error } = await adminUpsertWorkOrderSla({
+      id: f.id,
+      order_type: f.order_type.trim(),
+      priority: f.priority,
+      first_response_minutes: Math.round(f.first_response_minutes),
+      resolve_minutes: Math.round(f.resolve_minutes)
+    })
+    cfgBusy.value = false
+    if (error) {
+      ElMessage.error('保存 SLA 配置失败：' + error)
+      return
+    }
+    await logAdminAction('zhi_work_order_sla_upsert', { order_type: f.order_type, priority: f.priority })
+    cfgEditing.value = false
+    ElMessage.success('SLA 配置已保存。')
+    await loadSla()
+  }
+
+  async function deleteRule(rule: WorkOrderSlaRule): Promise<void> {
+    try {
+      await ElMessageBox.confirm(
+        `删除这条 SLA 配置吗？\n「${rule.order_type} · ${slaPriorityLabel(rule.priority)}」\n删除后该类型工单不再按这条时限算。`,
+        '确认删除',
+        { confirmButtonText: '确认删除', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    const { error } = await adminDeleteWorkOrderSla(rule.id)
+    if (error) {
+      ElMessage.error('删除 SLA 配置失败：' + error)
+      return
+    }
+    await logAdminAction('zhi_work_order_sla_delete', { id: rule.id })
+    ElMessage.success('SLA 配置已删除。')
+    await loadSla()
+  }
+
   const shown = computed(() =>
     filter.value === 'all' ? list.value : list.value.filter((item) => item.status === filter.value)
   )
@@ -281,6 +556,7 @@
       drafts[item.id] = item.admin_reply ?? ''
     })
     replyDrafts.value = drafts
+    void loadSla()
   }
 
   async function refresh(): Promise<void> {
@@ -553,5 +829,43 @@
     gap: 8px;
     flex-wrap: wrap;
     margin-top: var(--deai-space-1);
+  }
+
+  /* 工单 SLA（#55，wo55-574~581）：SLA 行直接显示在卡片里，不折叠。 */
+  .sla-line {
+    font-size: 12px;
+    margin: 2px 0;
+  }
+
+  .sla-ok {
+    color: var(--el-text-color-secondary);
+  }
+
+  .sla-overdue {
+    color: var(--deai-danger);
+    font-weight: 700;
+  }
+
+  .sla-events {
+    margin: 2px 0;
+  }
+
+  .sla-events p {
+    margin: 2px 0;
+  }
+
+  .sla-rule-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+
+  .sla-form {
+    margin-top: var(--deai-space-2);
+    padding-top: var(--deai-space-2);
+    border-top: 1px solid var(--el-border-color-lighter);
   }
 </style>

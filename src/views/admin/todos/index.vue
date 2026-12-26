@@ -35,7 +35,7 @@
         </ElTable>
       </div>
       <p class="text-xs text-g-500 mt-3">
-        待办计数口径与总览页一致；审批、开盒、登录异常、工单与备份行各自独立读取，某一项失败只显示“读取失败”，不影响其他行。
+        待办计数口径与总览页一致；审批、开盒、登录异常、工单、SLA 超时与备份行各自独立读取，某一项失败只显示“读取失败”，不影响其他行。SLA 超时行置顶，超时工单点进去看 SLA 列。
         备份行只反映最近一次人工备份登记的状态，自动备份只做数据库导出，不代表 Storage 文件本体已备份。
       </p>
     </div>
@@ -47,6 +47,7 @@
   import { useRouter } from 'vue-router'
   import { supabase } from '@/utils/supabase'
   import { loadTodoCounts } from '@/utils/overview'
+  import { adminListWorkOrderSlaOverdue } from '@/utils/workOrderSla'
   import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 
   /**
@@ -57,6 +58,7 @@
    * - 开盒：authorized_request_queue（authorizedRequests 页同款表），只数 pending。
    * - 登录异常：admin_list_login_anomalies（security 页同款），只数 pending。
    * - 工单：zhi_work_orders（zhiOrders 页同款表），未处理 = awaiting_confirm / confirmed / in_progress。
+   * - SLA 超时工单：admin_list_work_order_sla_overdue（#55，wo55-579），置顶第一行。
    * - 备份：admin_backup_overview（system 健康检查页同款），取最近一次人工备份登记。
    */
 
@@ -104,7 +106,9 @@
         .select('id', { count: 'exact', head: true })
         .in('status', ['awaiting_confirm', 'confirmed', 'in_progress']),
       // 5: 最近一次备份
-      supabase.rpc('admin_backup_overview')
+      supabase.rpc('admin_backup_overview'),
+      // 6: SLA 超时工单（#55，wo55-579）
+      adminListWorkOrderSlaOverdue(50)
     ])
     loading.value = false
 
@@ -279,6 +283,42 @@
     }
 
     rows.value = next
+    // SLA 超时工单（579）：置顶第一行。SLA 后端未上线时显示“待上线”，不刷失败；
+    // 其它读取失败才标“读取失败”，与其余行互不影响。
+    const sla = settled[6]
+    if (sla.status === 'fulfilled' && sla.value.data) {
+      const overdue = sla.value.data
+      rows.value.unshift({
+        key: 'sla-overdue',
+        label: 'SLA 超时工单',
+        hint: '已超时未处理的工单，点进去看 SLA 列',
+        routeName: 'ZhiOrders',
+        value: `${overdue.length} 条`,
+        isText: true,
+        failed: false,
+        danger: overdue.length > 0
+      })
+    } else if (sla.status === 'fulfilled' && sla.value.errorCode === 'PGRST202') {
+      rows.value.unshift({
+        key: 'sla-overdue',
+        label: 'SLA 超时工单',
+        hint: 'SLA 后端未上线',
+        routeName: 'ZhiOrders',
+        value: '待上线',
+        isText: true,
+        failed: false
+      })
+    } else {
+      rows.value.unshift({
+        key: 'sla-overdue',
+        label: 'SLA 超时工单',
+        hint: '已超时未处理的工单',
+        routeName: 'ZhiOrders',
+        value: 0,
+        isText: false,
+        failed: true
+      })
+    }
     if (next.some((r) => r.failed)) {
       loadError.value =
         '部分队列读取失败（可能为权限不足：审批、工单与备份行仅超管可见），失败行已标“读取失败”，其余行不受影响。' +
