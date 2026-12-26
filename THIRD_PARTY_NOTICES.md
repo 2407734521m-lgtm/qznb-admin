@@ -132,3 +132,13 @@
 - **抄的内容**：通知路由模型（通知 = 模板 + 收件人 + 渠道优先级，先推 A、失败 fallback 到 B；每个渠道一个 Provider；发送记录统一记）。Novu 是 TypeScript 栈，无法原样跑在本站 Supabase 架构上，**没有照搬上游的应用代码**，模型已由后端按原样逐行移植成 SQL + Edge Function（主站 qznb 仓迁移 `supabase/migrations/20261220180000_wo55_big13_notify.sql`，后端 PR #1190；Edge Function `dispatch-notification`）。默认路由 wechat(1) → qq(2) → email(3) → in_app(4)、渠道启用状态、成员默认偏好是本站适配层，数值只进种子行 / 配置，不进代码。
 - **实际做法**：新后台本仓只做前端（「消息与通知」分组「渠道与路由」页：渠道开关、wechat / qq 的 webhook 配置（只许超管）、路由优先级拖拽、发送记录按渠道 / 状态筛选与失败重试，`src/utils/notificationChannels.ts`：RPC 封装与类型；`src/views/admin/notificationChannels/index.vue`；通知中心页加入口链接）。权限：页面仅 admin / 超管（走 `my_role()`，含二级 PIN 门）；wechat / qq 的配置改动只许超管，后端再校验一次。详见 `docs/notify-channels-admin.md`。
 - **明确声明本站自有代码**：5 个通知路由 RPC（`admin_list_notification_channels`、`admin_upsert_notification_channel`、`admin_list_notification_routes`、`admin_set_notification_route`、`admin_list_notification_deliveries`）与迁移、分发 Edge Function、新后台「渠道与路由」页的前端代码、`src/utils/notificationChannels.ts` 与 `src/views/admin/notificationChannels/index.vue`，均为本站自有代码。
+
+---
+
+## Svix — 事件 Webhook 对外推送（工单 #55 新后台大功能第 14 批，wo55-529~537）
+
+- **来源**：svix/svix-webhooks，https://github.com/svix/svix-webhooks
+- **有没有许可证**：有，**MIT**（GitHub API 的 license 字段为 MIT；注意旧路径 `svix/svix` 已 404，live 仓是 `svix-webhooks`；**清单记的 MIT 与实查一致**）。
+- **抄的内容**：Webhook 模型（订阅 = 目标地址 + 订阅事件类型 + 签名密钥；事件发生即投递；每次投递记状态、响应码、失败原因与尝试次数；失败可手动重推；测试推送发一条示例事件）。Svix 服务端是 Rust / Go 栈，无法原样跑在本站 Supabase 架构上，**没有照搬上游的服务端代码**，模型已由后端按原样逐行移植成 SQL（主站 qznb 仓迁移与后端 PR 待补，见 `docs/webhook-subscriptions-admin.md` 待对齐项）。事件类型集合（member_joined / report_upheld / event_full / broadcast_published）与订阅字段（event_types / target_url / is_enabled）是本站适配层。
+- **实际做法**：新后台本仓只做前端（「消息与通知」分组「Webhook 订阅」页：订阅新建 / 编辑 / 开关 / 删除、测试推送（通 / 不通当场显示）、投递记录按订阅与状态筛选与失败重推、创建成功页签名密钥只显示一次，`src/utils/webhookSubscriptions.ts`：RPC 封装与类型；`src/views/admin/webhookSubscriptions/index.vue`）。权限：页面仅 admin / 超管（走 `my_role()`，含二级 PIN 门），后端再校验一次。详见 `docs/webhook-subscriptions-admin.md`。
+- **明确声明本站自有代码**：7 个 Webhook RPC（`admin_create_webhook_subscription`、`admin_list_webhook_subscriptions`、`admin_update_webhook_subscription`、`admin_delete_webhook_subscription`、`admin_test_webhook_subscription`、`admin_list_webhook_deliveries`、`admin_retry_webhook_delivery`）与迁移、新后台「Webhook 订阅」页的前端代码、`src/utils/webhookSubscriptions.ts` 与 `src/views/admin/webhookSubscriptions/index.vue`，均为本站自有代码。

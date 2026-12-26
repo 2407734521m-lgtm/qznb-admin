@@ -115,6 +115,8 @@ export const adminMessagingRoutes: AppRouteRecord = group('AdminMessaging', '/ad
   page('notifications', 'Notifications', '/admin/notifications', 'menus.admin.notifications', 'ri:notification-2-line', ALL),
   // 工单 #55 第 13 批：多渠道通知路由（520~528）。渠道开关 / 路由优先级拖拽 / 发送记录按渠道筛选。
   page('notificationChannels', 'NotificationChannels', '/admin/notificationChannels', 'menus.admin.notificationChannels', 'ri:send-plane-line', ALL),
+  // 工单 #55 第 14 批：事件 Webhook 对外推送（529~537）。订阅管理 / 测试推送 / 投递记录与重推 / 密钥只显示一次。
+  page('webhookSubscriptions', 'WebhookSubscriptions', '/admin/webhookSubscriptions', 'menus.admin.webhookSubscriptions', 'ri:webhook-line', ALL),
   page('broadcast', 'Broadcast', '/admin/broadcast', 'menus.admin.broadcast', 'ri:megaphone-line', ALL),
   page('bulkEmail', 'BulkEmail', '/admin/bulkEmail', 'menus.admin.bulkEmail', 'ri:mail-line', ALL),
   page('zhiOrders', 'ZhiOrders', '/admin/zhiOrders', 'menus.admin.zhiOrders', 'ri:clipboard-line', SUPER),

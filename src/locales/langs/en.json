@@ -248,6 +248,7 @@
         "broadcast": "Broadcast",
         "notifications": "Notification Center",
         "notificationChannels": "Channels & Routes",
+        "webhookSubscriptions": "Webhook Subscriptions",
         "bulkEmail": "Bulk Email",
         "maintenanceSubscribers": "Maintenance Subscribers",
         "reportSubscriptions": "Report Subscriptions",
