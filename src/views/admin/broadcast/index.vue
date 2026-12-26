@@ -1699,6 +1699,8 @@
       ElMessage.error('模板删除失败：' + errMsg(error))
       return
     }
+    // gap1-2：删模板此前无审计记录（同页分组删除有 broadcast_member_group_delete），补写。
+    await logAdminAction('broadcast_template_delete', { id: t.id, name: t.name })
     templatePick.value = ''
     ElMessage.success('模板已删除')
     void loadTemplates()
