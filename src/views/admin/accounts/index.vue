@@ -2283,6 +2283,8 @@
     const text = [`用户名：${account.username}`, `QQ 号：${qq}`, `入班日期：${joinedDate}`].join('\n')
     try {
       await navigator.clipboard.writeText(text)
+      // gap1-2：复制成员信息含 QQ 号（站外可用的联系方式），属披露类操作，补写审计。
+      void logAdminAction('member_info_copy', { target: account.id })
       ElMessage.success('已复制 ' + (account.display_name || account.username) + ' 的成员信息。')
     } catch {
       ElMessage.warning('复制失败，请重试或手动复制成员信息。')
@@ -2308,6 +2310,8 @@
     }
     try {
       await navigator.clipboard.writeText(qqList.join('\n'))
+      // gap1-2：批量复制成员 QQ 号（站外群发用），属披露类操作，补写审计；导出成员已有 member_export，此处是复制路径的同类缺口。
+      void logAdminAction('member_qq_copy', { count: qqList.length, skipped })
       ElMessage.success(`已复制 ${qqList.length} 个 QQ 号（每行一个，方便粘贴到 QQ 群发）${skipped > 0 ? `；已选成员中有 ${skipped} 位无 QQ 号，已跳过` : ''}。`)
     } catch {
       ElMessage.warning('复制失败，请重试或手动复制 QQ 号。')

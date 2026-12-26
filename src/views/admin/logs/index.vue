@@ -488,7 +488,10 @@
     member_ban: '封禁成员',
     member_unban: '解封成员',
     delete_storage_files: '删除附件文件',
-    reassign_file_reference: '改引用到保留文件'
+    reassign_file_reference: '改引用到保留文件',
+    broadcast_template_delete: '删除广播模板',
+    member_qq_copy: '复制成员 QQ 号',
+    member_info_copy: '复制成员信息'
   }
 
   // detail 里常见字段的中文名；未收录的显示原字段名。
