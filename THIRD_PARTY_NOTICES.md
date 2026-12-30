@@ -145,6 +145,26 @@
 
 ---
 
+## Kong — 开放 API（工单 #55 新后台大功能第 15 批，wo55-538~546）
+
+- **来源**：kong/kong，https://github.com/Kong/kong
+- **有没有许可证**：有，**Apache-2.0**（仓库根 `LICENSE` 原文即 Apache License 2.0 全文，Copyright 2016-2026 Kong Inc.；GitHub API 的 license 字段为 Apache-2.0；**清单记的 Apache-2.0 与实查一致**）。
+- **抄的内容**：开放 API 模型（Consumer 消费者 + key-auth credential 一行 = 一个 Key + rate-limiting 每分钟限额、超限 429 + `RateLimit-Limit` / `RateLimit-Remaining` / `RateLimit-Reset` 头；Key 认 `X-API-Key` 头或 `apikey` 查询参数）。Kong 是 OpenResty/Nginx 网关 + Lua 插件，无法原样跑在本站 Supabase 架构上，**没有照搬上游的网关代码**，模型已由后端按原样逐行移植成 SQL + Edge Function public-api（主站 qznb 仓迁移 `supabase/migrations/20261231020000_wo55_big15_openapi_recycle.sql`，后端 PR 待合并；Edge Function public-api 待部署）。权限范围集合（先只读两项：posts.read 公开动态列表、members.stats 成员统计）与 Key 格式（`cm_live_` + 24 字节随机 hex）是本站适配层；库里只存 SHA-256 哈希（按 539 规格收紧 Kong 的明文存库）。
+- **实际做法**：新后台本仓只做前端（「消息与通知」分组「开放 API」页：消费者新建 / 列表、发 Key 表单含权限范围勾选 + 每分钟限额 + 过期时间、Key 明文只显示一次 + 复制、Key 列表 + 吊销、用量按天表 + 429 单列，`src/utils/openApi.ts`：RPC 封装与类型；`src/views/admin/openApi/index.vue`）。权限：页面全部操作只许超管（走 `my_role()`，含二级 PIN 门），后端再校验一次。详见 `docs/open-api-admin.md`。
+- **明确声明本站自有代码**：6 个开放 API RPC（`admin_create_api_consumer`、`admin_list_api_consumers`、`admin_issue_api_key`、`admin_list_api_keys`、`admin_revoke_api_key`、`admin_list_api_key_usage`）与迁移、开放 API Edge Function、新后台「开放 API」页的前端代码、`src/utils/openApi.ts` 与 `src/views/admin/openApi/index.vue`，均为本站自有代码。
+
+---
+
+## Directus — 回收站（工单 #55 新后台大功能第 16 批，wo55-547~555）
+
+- **来源**：directus/directus，https://github.com/directus/directus
+- **有没有许可证**：有，**MSCL-1.0-GPL**（自 v12.0.0（2026-06-10）起 Monospace Sustainable Core License，source-available、非 OSI 开源、四周年后转 GPL-3.0；**清单记的 MSCL-1.0-GPL 与实查一致**）。MSCL 全文见 https://github.com/directus/directus/blob/main/LICENSE.md。
+- **抄的内容**：修订快照模型（每次内容变动记一条快照，删改可按快照恢复）。Directus 是 Node 服务 + 自有 schema，无法原样跑在本站 Supabase 架构上，**没有照搬上游的服务端代码**，模型已由后端按原样逐行移植成 SQL + Edge Function trash-cleanup（主站 qznb 仓迁移 `supabase/migrations/20261231020000_wo55_big15_openapi_recycle.sql`，后端 PR 待合并；Edge Function trash-cleanup 待部署）。Directus 本身没有回收站页，本批的恢复 RPC / 每日清理 / 后台页签 / 成员端找回是清单 550~553 的本站实现；回收站类型集合（动态 / 表白 / 公告 / 照片）与 30 天保留期是本站适配层。
+- **实际做法**：新后台本仓只做前端（「内容管理」分组「回收站」页：按类型 / 状态筛选、删除人 / 时间、超期倒计时、单条恢复、批量清空，`src/utils/recycleBin.ts`：RPC 封装与类型；`src/views/admin/recycleBin/index.vue`；另在「应用与版本」分组「应用管理」页的软件公告记录上补了删除按钮，调 trash_delete_content('announcement', id) 进回收站）。权限：列表 admin / 超管，恢复只许删除本人或超管（前端按当前用户 id 比对 deleted_by 置灰），彻底删除与批量清空只许超管，后端再校验一次。详见 `docs/recycle-bin-admin.md`。
+- **明确声明本站自有代码**：6 个回收站 RPC（`trash_delete_content`、`restore_trash_item`、`list_my_trash_items`、`admin_list_trash_items`、`admin_purge_trash_item`、`admin_purge_trash_items`）与迁移、每日清理 Edge Function、新后台「回收站」页的前端代码、`src/utils/recycleBin.ts` 与 `src/views/admin/recycleBin/index.vue`，均为本站自有代码。
+
+---
+
 ## FreeScout — 工单 SLA 与自动升级（工单 #55 新后台大功能，wo55-574~581）
 
 - **来源**：freescout-help-desk/freescout，https://github.com/freescout-help-desk/freescout

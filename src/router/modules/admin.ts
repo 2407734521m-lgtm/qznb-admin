@@ -94,6 +94,8 @@ export const adminContentRoutes: AppRouteRecord = group('AdminContent', '/admin/
   page('board', 'Board', '/admin/board', 'menus.admin.board', 'ri:notification-3-line', ALL),
   page('events', 'Events', '/admin/events', 'menus.admin.events', 'ri:calendar-event-line', ALL),
   page('contentManager', 'ContentManager', '/admin/contentManager', 'menus.admin.contentManager', 'ri:image-line', ALL),
+  // 工单 #55 第 16 批：回收站（547~555）。按类型筛选 / 单条恢复 / 批量清空 / 超期倒计时。
+  page('recycleBin', 'RecycleBin', '/admin/recycleBin', 'menus.admin.recycleBin', 'ri:delete-bin-line', ALL),
   page('surveys', 'Surveys', '/admin/surveys', 'menus.admin.surveys', 'ri:question-answer-line', ALL),
   page('recruit', 'Recruit', '/admin/recruit', 'menus.admin.recruit', 'ri:briefcase-line', SUPER),
   page('cardsAdmin', 'CardsAdmin', '/admin/cardsAdmin', 'menus.admin.cardsAdmin', 'ri:gift-line', SUPER),
@@ -117,6 +119,8 @@ export const adminMessagingRoutes: AppRouteRecord = group('AdminMessaging', '/ad
   page('notificationChannels', 'NotificationChannels', '/admin/notificationChannels', 'menus.admin.notificationChannels', 'ri:send-plane-line', ALL),
   // 工单 #55 第 14 批：事件 Webhook 对外推送（529~537）。订阅管理 / 测试推送 / 投递记录与重推 / 密钥只显示一次。
   page('webhookSubscriptions', 'WebhookSubscriptions', '/admin/webhookSubscriptions', 'menus.admin.webhookSubscriptions', 'ri:webhook-line', ALL),
+  // 工单 #55 第 15 批：开放 API（538~546）。消费者管理 / 发 Key（明文只显示一次）/ 用量统计。
+  page('openApi', 'OpenApi', '/admin/openApi', 'menus.admin.openApi', 'ri:key-line', ALL),
   page('broadcast', 'Broadcast', '/admin/broadcast', 'menus.admin.broadcast', 'ri:megaphone-line', ALL),
   page('bulkEmail', 'BulkEmail', '/admin/bulkEmail', 'menus.admin.bulkEmail', 'ri:mail-line', ALL),
   page('zhiOrders', 'ZhiOrders', '/admin/zhiOrders', 'menus.admin.zhiOrders', 'ri:clipboard-line', SUPER),
