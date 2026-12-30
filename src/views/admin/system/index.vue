@@ -253,6 +253,42 @@
           免费版参考上限为 Supabase 免费套餐的数据库 500MB 与文件存储 1GB，接近上限时需要清理或升级。
         </p>
       </div>
+
+      <div class="sub-block">
+        <div class="sub-title">服务器运行指标</div>
+        <p v-if="serverMetricsError" class="text-xs text-g-500">
+          读取失败：服务器指标接口未就绪（对应数据库迁移未执行或当前账号不是超管），此处不显示推测数字。
+        </p>
+        <p v-else-if="!serverMetrics" class="text-xs text-g-500">正在读取服务器运行指标…</p>
+        <div v-else style="display: grid; gap: var(--deai-space-1)">
+          <div class="flex-cb text-sm">
+            <span>数据库已连续运行</span>
+            <span class="text-xs text-g-500">{{ formatUptime(serverMetrics.uptime_seconds) }}</span>
+          </div>
+          <div class="flex-cb text-sm">
+            <span>数据库活跃连接</span>
+            <span class="text-xs text-g-500">
+              {{ serverMetrics.active_connections.toLocaleString() }} / {{ serverMetrics.max_connections.toLocaleString() }} 个
+            </span>
+          </div>
+          <div class="flex-cb text-sm">
+            <span>待处理举报</span>
+            <span class="text-xs text-g-500">{{ serverMetrics.counts.reports_pending.toLocaleString() }} 条</span>
+          </div>
+          <div class="flex-cb text-sm">
+            <span>未处理反馈</span>
+            <span class="text-xs text-g-500">{{ serverMetrics.counts.feedbacks_open.toLocaleString() }} 条</span>
+          </div>
+          <div class="flex-cb text-sm">
+            <span>维护恢复通知已确认订阅</span>
+            <span class="text-xs text-g-500">{{ serverMetrics.counts.maintenance_subscribers_confirmed.toLocaleString() }} 个</span>
+          </div>
+          <p class="text-xs text-g-500" style="margin: 0">
+            指标由 admin_server_metrics 只读聚合返回，仅超管可见；只含计数与体积，不含任何个人信息与行内容。
+            更新时间：{{ fmtTime(serverMetrics.generated_at) }}。
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- 维护状态 -->
@@ -444,6 +480,22 @@
     members_total?: number
     posts_total?: number
   }
+  // 服务器运行指标（admin_server_metrics RPC，只读聚合，仅超管可调）。
+  type ServerMetrics = {
+    generated_at: string
+    database_size_bytes: number
+    uptime_seconds: number
+    active_connections: number
+    max_connections: number
+    top_tables: Array<{ table_name: string; total_bytes: number; table_bytes: number }>
+    counts: {
+      profiles: number
+      posts: number
+      reports_pending: number
+      feedbacks_open: number
+      maintenance_subscribers_confirmed: number
+    }
+  }
   type PresenceSnapshot = {
     status: 'connecting' | 'connected' | 'error' | 'closed'
     online: number | null
@@ -482,6 +534,8 @@
   const showAbnormalOnly = ref(false)
   const msg = ref('')
   const usage = ref<ResourceUsage | null>(null)
+  const serverMetrics = ref<ServerMetrics | null>(null)
+  const serverMetricsError = ref(false)
   const probes = ref<Record<string, ProbeState>>({})
   const presence = ref<PresenceSnapshot>({ status: 'connecting', online: null, updatedAt: null })
   const guestPresence = ref<PresenceSnapshot>({ status: 'connecting', online: null, updatedAt: null })
@@ -557,6 +611,17 @@
     let index = 0
     while (size >= 1024 && index < units.length - 1) { size /= 1024; index++ }
     return `${size.toFixed(size >= 100 ? 0 : 1)} ${units[index]}`
+  }
+
+  function formatUptime(seconds: number | null | undefined): string {
+    if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return '未验证'
+    const total = Math.floor(seconds)
+    const days = Math.floor(total / 86400)
+    const hours = Math.floor((total % 86400) / 3600)
+    const minutes = Math.floor((total % 3600) / 60)
+    if (days > 0) return `${days} 天 ${hours} 小时 ${minutes} 分钟`
+    if (hours > 0) return `${hours} 小时 ${minutes} 分钟`
+    return `${minutes} 分钟`
   }
 
   function formatExportScope(scope: string): string {
@@ -1053,6 +1118,15 @@
   onMounted(() => {
     void supabase.rpc('admin_resource_usage').then(({ data, error }) => {
       if (!error && data) usage.value = data as ResourceUsage
+    })
+    void supabase.rpc('admin_server_metrics').then(({ data, error }) => {
+      if (!error && data) {
+        serverMetrics.value = data as ServerMetrics
+        serverMetricsError.value = false
+      } else {
+        serverMetrics.value = null
+        serverMetricsError.value = true
+      }
     })
     stopLoginPresence = createPresenceConnection('site-presence', true, presence)
     stopGuestPresence = createPresenceConnection('site-presence-guest', false, guestPresence)
