@@ -360,6 +360,9 @@
           <ElButton size="small" :loading="annBusy" @click="() => void setAnnouncementStatus(item)">
             {{ item.is_published ? '撤下公告' : '重新发布' }}
           </ElButton>
+          <ElButton size="small" type="danger" :loading="annBusy" @click="() => void deleteAnnouncement(item)">
+            删除
+          </ElButton>
         </article>
       </template>
       <p v-else class="text-xs text-g-500 mt-2">暂无软件公告。</p>
@@ -856,6 +859,38 @@
       await load()
     } catch (error) {
       ElMessage.error('公告状态更新失败：' + errMsg(error))
+    } finally {
+      annBusy.value = false
+    }
+  }
+
+  /**
+   * 2026-12-31 工单 #55 第 16 批回收站（wo55-549）：删公告进回收站。
+   * 调 trash_delete_content('announcement', id)，公告进回收站、30 天内可在
+   * 「回收站」页恢复；不是硬删。成员端无公告删除入口（后端 42501）。
+   */
+  async function deleteAnnouncement(item: AppAnnouncement): Promise<void> {
+    try {
+      await ElMessageBox.confirm(
+        `删除这条软件公告「${item.title}」？公告会进回收站，30 天内可在「回收站」页恢复；超过 30 天自动彻底删除。`,
+        '确认删除公告',
+        { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    annBusy.value = true
+    try {
+      const { error } = await supabase.rpc('trash_delete_content', {
+        p_kind: 'announcement',
+        p_original_id: String(item.id)
+      })
+      if (error) throw error
+      await logAdminAction('app_announcement_delete', { id: item.id })
+      ElMessage.success('公告已进回收站，30 天内可恢复。')
+      await load()
+    } catch (error) {
+      ElMessage.error('公告删除失败：' + errMsg(error))
     } finally {
       annBusy.value = false
     }
