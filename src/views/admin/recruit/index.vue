@@ -1,5 +1,21 @@
 <template>
   <div class="admin-recruit-page">
+    <!-- 二级 PIN 未验证：my_role() 对未完成二级 PIN 的超管返回 member，
+      服务端各招聘 RPC 只回空数据，页面会误显示“暂无职位”。先给明确提示，不渲染空列表。 -->
+    <ElAlert
+      v-if="needsPin && !loading"
+      type="warning"
+      :closable="false"
+      class="mb-4"
+      title="请先完成二级验证再查看职位"
+    >
+      <p>当前会话还没通过 6 位二级密码验证，职位和申请都暂时看不到——不是真的没有职位。</p>
+      <div class="toolbar mt-2">
+        <ElButton type="primary" size="small" @click="goVerifyPin">去验证</ElButton>
+        <ElButton size="small" @click="() => void recheckPin()">我已验证，重新检查</ElButton>
+      </div>
+    </ElAlert>
+    <template v-if="!needsPin">
     <!-- 汇总：口径与旧站 AdminRecruit.tsx 一致 -->
     <div class="art-card deai-card p-4 mb-4">
       <div class="flex-cb mb-4">
@@ -465,12 +481,15 @@
       event-title=""
       @imported="() => void load()"
     />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
   import { supabase } from '@/utils/supabase'
   import { logAdminAction } from '@/utils/overview'
+  import { useRouter } from 'vue-router'
+  import { RoutesAlias } from '@/router/routesAlias'
   import { buildExcelImportTemplate, getExcelImportSpec } from '@/utils/excelImport'
   import ExcelImportDialog from '../ExcelImportDialog.vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -708,6 +727,10 @@
   // 工单 #55 第 8 批（478/480）：招聘申请 Excel 导入；仅超管可见，
   // my_role() 对未完成二级 PIN 的超管返回 member，同样置灰（后端再校验一次）。
   const canExcelImport = ref(false)
+  // 未完成二级 PIN：my_role() 返回 member，服务端各招聘 RPC 只回空数据；
+  // 此时不渲染“暂无职位”这类空列表，改在页顶提示先验证。
+  const needsPin = ref(false)
+  const router = useRouter()
   const recruitImportOpen = ref(false)
   const templateBusy = ref(false)
   const positionFilter = ref('all')
@@ -827,6 +850,11 @@
   // ---------- 加载 ----------
 
   async function load(): Promise<void> {
+    // 没过二级 PIN 时服务端只回空数据，不发请求、不渲染空列表，等提示横幅处理。
+    if (needsPin.value) {
+      loading.value = false
+      return
+    }
     loading.value = true
     try {
       const [statRes, posRes, appRes, reqRes] = await Promise.all([
@@ -1374,8 +1402,23 @@
   // ---------- 工单 #55 第 8 批：招聘申请 Excel 导入 ----------
 
   async function detectExcelImportRole(): Promise<void> {
-    const { data: role } = await supabase.rpc('my_role')
+    const { data: role, error } = await supabase.rpc('my_role')
+    // 角色查不到时不拦：按原有流程走，loadErr 会兜底。
+    if (error) return
     canExcelImport.value = role === 'super_admin'
+    needsPin.value = role !== 'super_admin'
+  }
+
+  /** 去登录页完成二级验证（登录流程里含 PIN 步骤）。 */
+  function goVerifyPin(): void {
+    void router.push(RoutesAlias.Login)
+  }
+
+  /** 在别处完成验证后回来，不用重新进页，直接重查角色与数据。 */
+  async function recheckPin(): Promise<void> {
+    needsPin.value = false
+    await detectExcelImportRole()
+    await load()
   }
 
   async function downloadRecruitTemplate(): Promise<void> {
@@ -1412,9 +1455,10 @@
   watch(statusFilter, () => void load())
   watch(requestFilter, () => void load())
 
-  onMounted(() => {
-    void load()
-    void detectExcelImportRole()
+  onMounted(async () => {
+    // 先查角色再拉数据：没过二级 PIN 时 load() 直接早退，只显示验证提示。
+    await detectExcelImportRole()
+    await load()
   })
 </script>
 
