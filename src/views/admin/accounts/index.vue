@@ -1971,7 +1971,6 @@
       '注册时间',
       '入班天数',
       '注册月份',
-      '最近上线',
       '最后活跃',
       '最后活跃距今天数',
       '禁言状态',
@@ -1997,7 +1996,6 @@
           const created = Date.parse(account.created_at)
           return Number.isFinite(created) ? shanghaiDateKey(new Date(created)).slice(0, 7) : '未统计'
         })(),
-        lastSeenAt(account) || '',
         lastSeenAt(account) ? stamp(lastSeenAt(account)) : '从未上线',
         (() => {
           const days = lastActiveDaysAgo(account)
@@ -2040,7 +2038,6 @@
         const days = daysSinceJoined(account.created_at)
         return days === null ? '未统计' : days
       })(),
-      最近上线: lastSeenAt(account) || '',
       last_active: lastSeenAt(account) || '从未上线',
       最后活跃距今天数: (() => {
         const days = lastActiveDaysAgo(account)
