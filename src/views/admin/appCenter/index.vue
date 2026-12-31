@@ -331,7 +331,7 @@
       </div>
       <div class="field">
         <label>跳转站内路径（可选）</label>
-        <ElInput v-model="annActionUrl" :maxlength="300" placeholder="/discover" />
+        <ElInput v-model="annActionUrl" :maxlength="300" placeholder="/explore" />
       </div>
       <div v-if="annActionUrl.trim()" class="field">
         <label>跳转按钮文字</label>
@@ -777,7 +777,7 @@
       startsAtIso = at.toISOString()
     }
     if (annImageUrl.value.trim() && !/^https:\/\//i.test(annImageUrl.value.trim())) { ElMessage.warning('图片地址必须使用 HTTPS。'); return }
-    if (annActionUrl.value.trim() && (!annActionUrl.value.trim().startsWith('/') || annActionUrl.value.trim().startsWith('//'))) { ElMessage.warning('跳转地址只能填写站内路径，例如 /discover。'); return }
+    if (annActionUrl.value.trim() && (!annActionUrl.value.trim().startsWith('/') || annActionUrl.value.trim().startsWith('//'))) { ElMessage.warning('跳转地址只能填写站内路径，例如 /explore。'); return }
     const days = Number(annExpDays.value)
     // 有效期从发布时间起算：定时发布按预约时间往后数天，立即发布按现在往后数天。
     const baseTime = startsAtIso ? new Date(startsAtIso).getTime() : Date.now()

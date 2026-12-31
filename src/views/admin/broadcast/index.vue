@@ -264,7 +264,7 @@
       <div v-if="kind === 'popup' || kind === 'app_update'" class="media-fields">
         <ElInput v-model="buttonLabel" :maxlength="12" placeholder="关闭按钮文字（默认「知道了」）" />
         <ElInput v-model="imageUrl" :maxlength="1000" placeholder="图片 HTTPS 地址（可选）" />
-        <ElInput v-model="actionUrl" :maxlength="300" placeholder="按钮跳转站内路径，例如 /discover（可选）" />
+        <ElInput v-model="actionUrl" :maxlength="300" placeholder="按钮跳转站内路径，例如 /explore（可选）" />
         <ElInput v-if="actionUrl.trim()" v-model="actionLabel" :maxlength="20" placeholder="跳转按钮文字，例如 查看详情" />
         <div class="chip-row">
           <ElSelect v-model="visualStyle" style="width: 150px">
@@ -1962,7 +1962,7 @@
       return
     }
     if (withMedia && actionUrl.value.trim() && (!actionUrl.value.trim().startsWith('/') || actionUrl.value.trim().startsWith('//'))) {
-      ElMessage.warning('跳转地址只能填写站内路径，例如 /discover')
+      ElMessage.warning('跳转地址只能填写站内路径，例如 /explore')
       return
     }
     let startsAtIso: string | null = null

@@ -13,7 +13,7 @@
       <label class="field-label">图片 HTTPS 地址（可选）</label>
       <ElInput v-model="imageUrl" :maxlength="1000" placeholder="https://…" />
       <label class="field-label">站内跳转路径（可选）</label>
-      <ElInput v-model="actionUrl" :maxlength="300" placeholder="/discover" />
+      <ElInput v-model="actionUrl" :maxlength="300" placeholder="/explore" />
       <template v-if="actionUrl.trim()">
         <label class="field-label">跳转按钮文字</label>
         <ElInput v-model="actionLabel" :maxlength="20" />
@@ -145,7 +145,7 @@
       return
     }
     if (actionUrl.value.trim() && (!actionUrl.value.trim().startsWith('/') || actionUrl.value.trim().startsWith('//'))) {
-      ElMessage.warning('跳转地址只能填写站内路径，例如 /discover。')
+      ElMessage.warning('跳转地址只能填写站内路径，例如 /explore。')
       return
     }
     const { data: eligibleMember, error: memberError } = await supabase
