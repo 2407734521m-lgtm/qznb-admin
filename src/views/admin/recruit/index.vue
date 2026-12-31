@@ -1471,7 +1471,7 @@
   }
 
   .stat-card {
-    padding: 16px;
+    padding: var(--deai-space-2);
   }
 
   .stat-value {
@@ -1494,20 +1494,19 @@
 
   .callout {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
     font-size: 13.5px;
     line-height: 1.6;
     padding: var(--deai-space-1) var(--deai-space-2);
-    border-radius: 10px;
+    border-radius: var(--deai-radius-sm);
     background: var(--el-fill-color-light);
-    border: 1px solid var(--deai-border-subtle);
   }
 
   .toolbar {
     display: flex;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     align-items: center;
   }
@@ -1540,15 +1539,15 @@
     box-sizing: border-box;
     font: inherit;
     font-size: 13.5px;
-    padding: var(--deai-space-1) 11px;
+    padding: var(--deai-space-1) var(--deai-space-2);
     border: 1px solid var(--deai-border-subtle);
-    border-radius: 8px;
+    border-radius: var(--deai-radius-sm);
     background: var(--el-fill-color-blank);
     color: var(--el-text-color-regular);
   }
 
   .list {
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
   }
 
   .list-row {
@@ -1584,7 +1583,7 @@
   .pipeline-row {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--deai-space-1);
     flex-wrap: wrap;
     font-size: 12.5px;
     padding: var(--deai-space-1) 0;
@@ -1599,8 +1598,7 @@
   }
 
   .kanban-col {
-    border: 1px solid var(--deai-border-subtle);
-    border-radius: 12px;
+    border-radius: var(--deai-radius-card);
     padding: var(--deai-space-2);
     background: var(--el-fill-color-light);
     min-width: 0;
@@ -1621,10 +1619,9 @@
 
   .kanban-card {
     background: var(--el-fill-color-blank);
-    border: 1px solid var(--deai-border-subtle);
-    border-radius: 10px;
+    border-radius: var(--deai-radius-sm);
     padding: var(--deai-space-1) var(--deai-space-2);
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
     line-height: 1.7;
     overflow-wrap: anywhere;
   }
@@ -1639,18 +1636,16 @@
     align-items: center;
     gap: 2px;
     margin: 2px 6px 2px 0;
-    padding: 0 2px 0 8px;
+    padding: 0 2px 0 var(--deai-space-1);
     border-radius: 999px;
     background: var(--el-fill-color-light);
-    border: 1px solid var(--deai-border-subtle);
     white-space: nowrap;
   }
 
   .interview-editor {
-    margin-top: 8px;
+    margin-top: var(--deai-space-1);
     padding: var(--deai-space-2);
-    border-radius: 10px;
-    border: 1px solid var(--deai-border-subtle);
+    border-radius: var(--deai-radius-sm);
     background: var(--el-fill-color-light);
   }
   .deai-inline-icon {
