@@ -109,11 +109,22 @@
         </span>
       </div>
       <div class="order-content">{{ order.content }}</div>
-      <label class="order-label">处理说明（最多 500 字）</label>
+      <div class="reply-label-row">
+        <label class="order-label reply-label">处理说明（最多 500 字）</label>
+        <button
+          v-if="replyNeedsExpand(order)"
+          type="button"
+          class="reply-expand-btn"
+          @click="toggleReplyExpand(order.id)"
+        >
+          {{ expandedReplies[order.id] ? '收起' : '展开全文' }}
+        </button>
+      </div>
       <ElInput
         v-model="replyDrafts[order.id]"
         type="textarea"
         :rows="2"
+        :autosize="expandedReplies[order.id] ? { minRows: 2, maxRows: 20 } : undefined"
         :maxlength="500"
         show-word-limit
         placeholder="栀处理完会在这里留说明…"
@@ -336,6 +347,19 @@
   const submitBusy = ref(false)
   const busyId = ref<number | null>(null)
   const replyDrafts = ref<Record<number, string>>({})
+  // 工单 #68：处理说明框默认只有 2 行，回复一长就得在小框里翻。
+  // 点「展开全文」后输入框自动撑高到能看完整个回复（最多 20 行），再点收起。
+  // 只改这一个框的高度，不改列表结构、不做可展开行。
+  const expandedReplies = ref<Record<number, boolean>>({})
+
+  function replyNeedsExpand(order: Order): boolean {
+    const text = (replyDrafts.value[order.id] ?? '').trim()
+    return text.length > 60 || text.includes('\n')
+  }
+
+  function toggleReplyExpand(id: number): void {
+    expandedReplies.value[id] = !expandedReplies.value[id]
+  }
   const loadError = ref('')
   const loading = ref(false)
   const isSuper = ref(false)
@@ -723,6 +747,28 @@
 
   .order-label:first-of-type {
     margin-top: 0;
+  }
+
+  .reply-label-row {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 12px 0 6px;
+  }
+
+  .reply-label-row .reply-label {
+    margin: 0;
+  }
+
+  .reply-expand-btn {
+    flex-shrink: 0;
+    padding: 0;
+    font-size: 12px;
+    color: var(--el-color-primary);
+    cursor: pointer;
+    background: none;
+    border: none;
   }
 
   .filter-row {
