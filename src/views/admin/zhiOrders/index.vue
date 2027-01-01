@@ -111,20 +111,14 @@
       <div class="order-content">{{ order.content }}</div>
       <div class="reply-label-row">
         <label class="order-label reply-label">处理说明（最多 500 字）</label>
-        <button
-          v-if="replyNeedsExpand(order)"
-          type="button"
-          class="reply-expand-btn"
-          @click="toggleReplyExpand(order.id)"
-        >
+        <button type="button" class="reply-expand-btn" @click="toggleReplyExpand(order.id)">
           {{ expandedReplies[order.id] ? '收起' : '展开全文' }}
         </button>
       </div>
       <ElInput
         v-model="replyDrafts[order.id]"
         type="textarea"
-        :rows="2"
-        :autosize="expandedReplies[order.id] ? { minRows: 2, maxRows: 20 } : undefined"
+        :rows="expandedReplies[order.id] ? replyRows(order) : 2"
         :maxlength="500"
         show-word-limit
         placeholder="栀处理完会在这里留说明…"
@@ -347,14 +341,23 @@
   const submitBusy = ref(false)
   const busyId = ref<number | null>(null)
   const replyDrafts = ref<Record<number, string>>({})
-  // 工单 #68：处理说明框默认只有 2 行，回复一长就得在小框里翻。
-  // 点「展开全文」后输入框自动撑高到能看完整个回复（最多 20 行），再点收起。
-  // 只改这一个框的高度，不改列表结构、不做可展开行。
+  // 工单 #69（#68 的跟进）：#68 的「展开全文」只在回复超 60 字或含换行时
+  // 出现，且用 :autosize 切换高度——Element Plus 2.11.4 只在挂载、输入、
+  // type 变化时重算 textarea 高度，不监听 autosize，点展开后框高根本
+  // 不变，用户看到的就是「展开没有效果」；且只有刚那单（#68 回复 190 字）
+  // 有按钮，别的卡片没有。改法：①按钮每张卡片都有；②展开改用 :rows 切换
+  // （原生 rows 属性即时生效，不依赖 autosize 重算），行数按回复换行与
+  // 长度估算（手机上一行约 22 字），上限 20 行，空回复展开给 8 行方便写；
+  // ③仍只改这一个框的高度，不改列表结构、不做可展开行。
   const expandedReplies = ref<Record<number, boolean>>({})
 
-  function replyNeedsExpand(order: Order): boolean {
-    const text = (replyDrafts.value[order.id] ?? '').trim()
-    return text.length > 60 || text.includes('\n')
+  function replyRows(order: Order): number {
+    const text = replyDrafts.value[order.id] ?? ''
+    if (!text.trim()) return 8
+    const lines = text
+      .split('\n')
+      .reduce((n, seg) => n + Math.max(1, Math.ceil(seg.length / 22)), 0)
+    return Math.min(20, Math.max(2, lines))
   }
 
   function toggleReplyExpand(id: number): void {
